@@ -11,36 +11,53 @@
   #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
   #hurt{position:fixed;inset:0;background:radial-gradient(ellipse at center,rgba(255,0,0,0) 45%,rgba(255,0,0,.75) 100%);opacity:0;pointer-events:none}
   #stats{position:fixed;right:20px;top:72px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:13px;text-shadow:0 1px 3px #000}
-  #hpbar{width:180px;height:12px;border-radius:6px;background:rgba(0,0,0,.4);overflow:hidden;border:1px solid rgba(255,255,255,.5)}
+  #hpbar,#enbar{width:180px;height:12px;border-radius:6px;background:rgba(0,0,0,.4);overflow:hidden;border:1px solid rgba(255,255,255,.5)}
   #hpfill{height:100%;width:100%;background:linear-gradient(90deg,#ff5a5a,#ffb15a);transition:width .15s}
+  #enfill{height:100%;width:0;background:linear-gradient(90deg,#ffcf6b,#fff3b0);transition:width .2s}
+  #enbar.full{box-shadow:0 0 12px #ffcf6b;border-color:#ffcf6b}
   #score{font-size:16px;font-weight:600;color:#ffd36b}
   #pip{position:fixed;left:20px;bottom:20px;width:300px;height:225px;border-radius:12px;overflow:hidden;border:2px solid rgba(255,255,255,.6);background:#111;box-shadow:0 6px 24px rgba(0,0,0,.4)}
   #pip video,#pip canvas{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);object-fit:cover}
   #legend{position:fixed;left:20px;bottom:250px;font-size:12px;opacity:.85;text-shadow:0 1px 3px #000}
   #legend .l{color:#7fe3ff}#legend .r{color:#ffd36b}
-  #hud{position:fixed;left:20px;top:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:calc(50vw - 200px)}
-  .spell{min-width:44px;height:40px;padding:0 10px;border-radius:20px;display:flex;gap:6px;align-items:center;justify-content:center;font-size:14px;background:rgba(20,20,40,.55);border:2px solid rgba(255,215,120,.35);white-space:nowrap}
-  .spell.on{border-color:#ffd36b;box-shadow:0 0 14px #ffd36b;background:rgba(80,60,20,.75)}
-  #ninja{position:fixed;left:50%;top:16px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;font-size:14px;background:rgba(10,10,25,.55);padding:6px 10px;border-radius:20px}
+  #hud{position:fixed;left:20px;top:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:calc(50vw - 220px)}
+  .chip{height:36px;padding:0 12px;border-radius:18px;display:flex;gap:6px;align-items:center;font-size:14px;background:rgba(20,20,40,.55);border:2px solid rgba(255,215,120,.35);white-space:nowrap}
+  .chip.on{border-color:#ffd36b;box-shadow:0 0 14px #ffd36b;background:rgba(80,60,20,.75)}
+  #ninja{position:fixed;left:50%;top:16px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;font-size:14px;background:rgba(10,10,25,.6);padding:6px 10px;border-radius:20px}
   #ninja .step{padding:4px 10px;border-radius:12px;opacity:.45}
   #ninja .step.on{opacity:1;background:#ffd36b;color:#222;font-weight:600}
   #ninja .step.done{opacity:.9;background:rgba(255,211,107,.3)}
   #jutsu{min-width:5em;text-align:center;color:#ffd36b;font-weight:600}
+  #seq{position:fixed;left:50%;top:64px;transform:translateX(-50%);font-size:40px;letter-spacing:4px;text-shadow:0 2px 12px rgba(0,0,0,.6);white-space:nowrap;pointer-events:none}
+  #seq .arrow{font-size:24px;opacity:.6;margin:0 2px}
+  #seq .next{opacity:.35}
+  #splash{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(1);font-size:64px;font-weight:800;letter-spacing:8px;opacity:0;pointer-events:none;text-shadow:0 0 24px currentColor,0 4px 12px #000}
+  #splash.go{animation:splash 1.1s ease-out}
+  @keyframes splash{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}70%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+  #spells{position:fixed;right:20px;top:50%;transform:translateY(-40%);background:rgba(10,10,25,.6);border-radius:14px;padding:10px 12px;font-size:14px;min-width:210px}
+  #spells .cls{font-size:12px;opacity:.7;margin-bottom:6px}
+  #spells .row{display:flex;justify-content:space-between;gap:10px;padding:5px 8px;border-radius:8px;transition:opacity .15s,background .15s}
+  #spells .row .s{letter-spacing:2px}
+  #spells.active .row{opacity:.3}
+  #spells.active .row.cand{opacity:1;background:rgba(255,255,255,.08)}
+  #spells .row.armed{opacity:1!important;background:rgba(255,211,107,.3)!important;box-shadow:0 0 10px rgba(255,211,107,.6)}
+  #spells .row.locked .n::after{content:" 🔒";font-size:11px}
   #state{position:fixed;right:20px;top:46px;font-size:13px;opacity:.85;text-align:right;text-shadow:0 1px 3px #000}
   #hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);font-size:18px;text-shadow:0 2px 6px #000;opacity:.95;white-space:nowrap}
   #reset{position:fixed;right:20px;top:18px;font-size:13px;opacity:.8}
   #reset b{border:1px solid #fff;border-radius:4px;padding:0 5px;margin:0 3px}
-  #help{position:fixed;right:20px;bottom:20px;width:340px;max-height:60vh;overflow:auto;background:rgba(15,15,30,.85);border-radius:12px;padding:12px 16px;font-size:13px;line-height:1.6;display:none}
+  #reset .lnk{cursor:pointer;text-decoration:underline;margin-left:6px}
+  #help{position:fixed;right:250px;bottom:20px;width:340px;max-height:60vh;overflow:auto;background:rgba(15,15,30,.9);border-radius:12px;padding:12px 16px;font-size:13px;line-height:1.6;display:none;z-index:6}
   #help.show{display:block}
   #help h3,#start h3{margin:10px 0 2px;font-size:15px;color:#ffd36b}
   #start{position:fixed;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.6);z-index:10}
-  #start .card{background:rgba(25,25,40,.94);padding:24px 30px;border-radius:16px;max-width:580px;line-height:1.65;font-size:14px;max-height:90vh;overflow:auto}
+  #start .card{background:rgba(25,25,40,.94);padding:24px 30px;border-radius:16px;max-width:600px;line-height:1.65;font-size:14px;max-height:90vh;overflow:auto}
   #start h1{margin:0 0 6px;font-size:22px}
   #start button{margin-top:14px;font-size:16px;padding:10px 20px;border-radius:10px;border:0;background:#ffd36b;color:#222;cursor:pointer}
   #start .sub{opacity:.7;font-size:12px}
   #start details{margin-top:10px;background:rgba(255,255,255,.05);border-radius:10px;padding:6px 12px}
   #start summary{cursor:pointer;color:#ffd36b}
-  #tut{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);width:min(560px,92vw);background:rgba(18,16,40,.9);border:2px solid #ffd36b;border-radius:16px;padding:14px 18px 12px;box-shadow:0 8px 30px rgba(0,0,0,.45);display:none;z-index:5}
+  #tut{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);width:min(580px,92vw);background:rgba(18,16,40,.92);border:2px solid #ffd36b;border-radius:16px;padding:14px 18px 12px;box-shadow:0 8px 30px rgba(0,0,0,.45);display:none;z-index:5}
   #tut.show{display:block}
   #tut .top{display:flex;justify-content:space-between;font-size:12px;opacity:.75}
   #tut h2{margin:4px 0 6px;font-size:20px;display:flex;gap:10px;align-items:center}
@@ -53,7 +70,6 @@
   #tut button{font-size:13px;padding:6px 12px;border-radius:8px;border:0;cursor:pointer;background:#444;color:#fff}
   #tut.ok{border-color:#7dff8a}
   #tut.ok h2::after{content:"✓ 很好！";color:#7dff8a;font-size:16px;margin-left:auto}
-  #reset .lnk{cursor:pointer;text-decoration:underline;margin-left:6px}
 </style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
@@ -64,26 +80,31 @@
 <canvas id="fx"></canvas>
 <div id="flash"></div>
 <div id="hurt"></div>
-<div id="stats"><div>生命</div><div id="hpbar"><div id="hpfill"></div></div><div id="score">擊倒 0 隻</div></div>
+<div id="stats">
+  <div>生命</div><div id="hpbar"><div id="hpfill"></div></div>
+  <div id="entxt">隕石能量 0 / 10</div><div id="enbar"><div id="enfill"></div></div>
+  <div id="score">擊倒 0 隻</div>
+</div>
 <div id="hud">
-  <div class="spell" id="sp-move">🧭 方向</div>
-  <div class="spell" id="sp-fly">🕊️ 飛行</div>
-  <div class="spell" id="sp-rift">🌀 空間斬</div>
-  <div class="spell" id="sp-ninja">🥷 忍術</div>
-  <div class="spell" id="sp-scope">🔭 望遠鏡</div>
+  <div class="chip" id="sp-move">🚶 左手比 1 前進</div>
+  <div class="chip" id="sp-rift">🌀 空間斬</div>
+  <div class="chip" id="sp-scope">🔭 望遠鏡</div>
 </div>
 <div id="ninja">
-  <span class="step" id="st-1">① 預備</span><span class="step" id="st-2">② 解印</span><span class="step" id="st-3">③ 施放</span>
+  <span class="step" id="st-1">① 預備 🤞</span><span class="step" id="st-2">② 解印</span><span class="step" id="st-3">③ 施放 ✋</span>
   <span id="jutsu">—</span>
 </div>
-<div id="reset"><b>R</b>重置 <b>H</b>左右手對調 <b>?</b>說明 <span class="lnk" id="replay">重看教學</span></div>
+<div id="seq"></div>
+<div id="splash"></div>
+<div id="spells"></div>
+<div id="reset"><b>R</b>重置 <b>H</b>左右手對調 <b>?</b>說明 <span class="lnk" id="replay" style="display:none">重看教學</span></div>
 <div id="state">尚未偵測到手</div>
 <div id="hint">按下「開始」並允許攝影機</div>
 <div id="legend"><span class="l">■ 左手</span>　<span class="r">■ 右手</span>　顏色對不上請按 H</div>
 <div id="pip"><video id="video" playsinline muted></video><canvas id="pipc"></canvas></div>
 <div id="help"></div>
 <div id="tut">
-  <div class="top"><span>新手教學</span><span id="tut-n">1 / 12</span></div>
+  <div class="top"><span>新手教學</span><span id="tut-n">1 / 10</span></div>
   <h2><span class="ic" id="tut-ic">👋</span><span id="tut-title"></span></h2>
   <div class="body" id="tut-body"></div>
   <div class="tip" id="tut-tip"></div>
@@ -92,30 +113,31 @@
 </div>
 <div id="start"><div class="card">
   <h1>手勢魔法</h1>
-  <div>用電腦的視訊鏡頭玩：舉起雙手，用手勢移動、飛行、施放忍術、斬斷空間，打倒怪獸。</div>
+  <div>用電腦的視訊鏡頭玩：右手結印施放忍術，左手控制前進，打倒怪獸。</div>
   <div class="sub" style="margin-top:6px">需要允許瀏覽器使用攝影機，影像只在你的電腦上辨識，不會上傳。建議用 Chrome、光線充足、雙手離鏡頭約一個手臂遠。</div>
-  <button id="go">開始（含新手教學）</button>
-  <button id="goSkip" style="background:#8a7a4a;color:#fff;margin-left:8px">我玩過了，直接開始</button>
+  <button id="go">開始（開啟攝影機）</button>
   <button id="nocam" style="background:#555;color:#fff;margin-left:8px">沒有攝影機，用鍵盤滑鼠</button>
   <details><summary>所有手勢一覽</summary>
   <div id="howto">
-  <h3>左手：移動</h3>
-  <div>・手剛出現的位置是中心點。手往左右移＝左右平移，往上／往下移＝前進／後退（視角不會轉，轉向用鍵盤 A/D）</div>
-  <div>・握拳＝停下，鬆開後重新抓中心點</div>
-  <div>・手心朝上＝飛起來，手心朝下＝降落</div>
-  <h3>右手：空間斬</h3>
-  <div>・拇指和食指捏住，拖曳劃出一道空間裂縫，放開後裂縫會留著</div>
-  <div>・手掌往前推並張開，斬斷剛剛那道裂縫</div>
-  <h3>右手：忍術（三步驟）</h3>
-  <div>① 預備：食指和中指併攏伸直（其他手指收起），停住一下</div>
-  <div>② 解印：用指尖畫　⚡閃電＝雷電術　—橫線＝風魔手裡劍　｜直線＝水刃　◯畫圓＝土遁・土牆　或 手心朝上＝火球術</div>
-  <div>③ 施放：手掌往前張開</div>
-  <h3>怪獸</h3>
-  <div>・場上有史萊姆、角獸、蝙蝠會朝你靠近，被碰到會扣血。所有法術都能打傷牠們，蝙蝠會飛，可以飛上去或用雷電打</div>
-  <h3>雙手：望遠鏡</h3>
-  <div>・雙手一起往前推並張開，放大兩手中間的區域；再推一次或雙手握拳就恢復</div>
+  <h3>結印三步驟（右手）</h3>
+  <div>① 預備：🤞 食指和中指伸直（其他手指收起），停一下</div>
+  <div>② 解印：比出招式的印，每個印停約 0.3 秒</div>
+  <div>③ 施放：✋ 手掌往前張開</div>
+  <div>每一步之間有 2.5 秒可以接，太慢或比錯就會中斷</div>
+  <h3>招式（解印的印）</h3>
+  <div>🔥 火球術：✊ 握拳</div>
+  <div>⚡ 落雷：☝️ 比 1</div>
+  <div>🌪️ 風刃：👌 捏住（拇指＋食指）</div>
+  <div>🧊 冰牆：✊✊ 雙手一起握拳</div>
+  <div>☄️ 隕石：✊ → ☝️ → 👌（打倒 10 隻怪獸集滿能量才能用）</div>
+  <h3>瞄準</h3>
+  <div>準心在右手掌心，會跟著你的手移動；靠近怪獸會自動鎖定（出現框框），招式就會打向那裡</div>
+  <h3>其他</h3>
+  <div>・左手比 1＝往前走，放下就停（轉向用鍵盤 A/D，升降用空白鍵／Shift）</div>
+  <div>・空間斬：平常狀態下右手捏住拖曳劃出裂縫，手掌往前推張開就斬斷</div>
+  <div>・望遠鏡：雙手一起往前推並張開；雙手握拳或再推一次關閉</div>
   </div>
-  <div class="sub" style="margin-top:8px">鍵盤滑鼠：滑鼠拖曳＝裂縫，C＝斬斷；WASD 移動，空白鍵上升、Shift 下降；1～5 選忍術、F 施放；T 望遠鏡；G 震波。</div>
+  <div class="sub" style="margin-top:8px">鍵盤滑鼠：1～5 選招式、F 施放（打向滑鼠位置）；滑鼠拖曳＝裂縫、C＝斬斷；WASD 移動、空白／Shift 升降；T 望遠鏡。</div>
   </details>
 </div></div>
 
@@ -237,8 +259,7 @@ function updateCamera(dt) {
   act.move = move; act.strafe = strafe; act.lift = lift;
   camPos.x = Math.max(-120, Math.min(120, camPos.x));
   camPos.z = Math.max(-140, Math.min(60, camPos.z));
-  setOn("sp-move", Math.abs(turn) + Math.abs(move) + Math.abs(strafe) > 0.05);
-  setOn("sp-fly", Math.abs(lift) > 0.05);
+  setOn("sp-move", Math.abs(turn) + Math.abs(move) + Math.abs(strafe) + Math.abs(lift) > 0.05);
 
   // 高度越高越往下看；望遠鏡時轉向選定區域
   const basePitch = -0.06 - (camPos.y - 4) * 0.012;
@@ -422,6 +443,7 @@ function hurtMonster(m, dmg, push) {
   sparks(m.g.position.clone().add(new THREE.Vector3(0, 1.2, 0)), 0xff6b6b, 6, 6, .5);
   if (m.hp <= 0) {
     m.dying = 0.001; score++;
+    energy = Math.min(ENERGY_MAX, energy + 1); updateEnergy();
     document.getElementById("score").textContent = `擊倒 ${score} 隻`;
     sparks(m.g.position.clone().add(new THREE.Vector3(0, 1, 0)), m.type === "slime" ? 0x7dff6e : m.type === "bat" ? 0xb59cff : 0xc58bff, 28, 10, 1);
   }
@@ -460,6 +482,25 @@ function updateMonsters(dt) {
     // 朝玩家前進
     const to = target.clone().sub(g.position); to.y = 0;
     const dist = to.length(); to.normalize();
+    if (m.frozen > 0) {
+      m.frozen -= dt;
+      for (const mat of m.mats) if (mat.emissive) mat.emissive.setHex(m.frozen > 0 ? 0x2266aa : 0x000000);
+      m.vel.set(0, 0, 0);
+      continue;
+    }
+    // 撞到冰牆：被彈回並凍住
+    let hitIce = false;
+    for (const b of blocks) {
+      if (!b.ice || b.dyn) continue;
+      const dx = g.position.x - b.mesh.position.x, dz = g.position.z - b.mesh.position.z;
+      if (dx * dx + dz * dz < (m.T.radius + 0.6) ** 2 && Math.abs(g.position.y - b.mesh.position.y) < 3) {
+        const n = Math.hypot(dx, dz) || 1;
+        g.position.x += dx / n * 0.8; g.position.z += dz / n * 0.8;
+        m.frozen = 2.5; hitIce = true; sparks(g.position.clone().add(new THREE.Vector3(0, 1, 0)), 0x9fe6ff, 10, 5, .6);
+        break;
+      }
+    }
+    if (hitIce) continue;
     const want = to.multiplyScalar(downT > 0 ? -m.T.speed : m.T.speed);
     m.vel.x += (want.x - m.vel.x) * Math.min(1, dt * 2);
     m.vel.z += (want.z - m.vel.z) * Math.min(1, dt * 2);
@@ -510,107 +551,149 @@ function drawMonsterBars() {
 }
 
 // =====================================================================
-// 忍術
+// 職業與招式（之後新增職業：在 CLASSES 加一組即可）
 // =====================================================================
-const JUTSU = {
-  lightning: { name: "雷電術", key: "Digit1" },
-  fire: { name: "火球術", key: "Digit2" },
-  wind: { name: "風魔手裡劍", key: "Digit3" },
-  water: { name: "水刃", key: "Digit4" },
-  earth: { name: "土遁・土牆", key: "Digit5" },
+const G_ICON = { two: "🤞", fist: "✊", point: "☝️", pinch: "👌", open: "✋", bfist: "✊✊" };
+const CLASSES = {
+  ninja: {
+    name: "忍者／法師",
+    ready: "two",          // ① 預備
+    cast: "open",          // ③ 施放
+    spells: [
+      { id: "fire", icon: "🔥", name: "火球術", seals: ["fist"], color: "#ff8a3a" },
+      { id: "lightning", icon: "⚡", name: "落雷", seals: ["point"], color: "#cfe3ff" },
+      { id: "wind", icon: "🌪️", name: "風刃", seals: ["pinch"], color: "#b8ffd8" },
+      { id: "ice", icon: "🧊", name: "冰牆", seals: ["bfist"], color: "#9fe6ff" },
+      { id: "meteor", icon: "☄️", name: "隕石", seals: ["fist", "point", "pinch"], color: "#ffcf6b", energy: 10 },
+    ],
+  },
 };
-const projectiles = [], bolts = [], rising = [];
-const raycaster = new THREE.Raycaster();
-function aimRay(pt) {
-  const ndc = pt ? new THREE.Vector2(pt.x / innerWidth * 2 - 1, -(pt.y / innerHeight) * 2 + 1) : new THREE.Vector2(0, 0);
-  raycaster.setFromCamera(ndc, camera);
-  return raycaster.ray;
+let cls = CLASSES.ninja;
+let energy = 0;
+const ENERGY_MAX = 10;
+const castCount = {};
+const SEAL_TOKENS = new Set(["fist", "point", "pinch", "bfist"]);
+const startsWith = (arr, pre) => pre.length <= arr.length && pre.every((v, i) => arr[i] === v);
+
+// ---------- 招式表（畫面右側） ----------
+const spellsEl = document.getElementById("spells");
+function renderSpellList() {
+  spellsEl.innerHTML = `<div class="cls">${cls.name}　🤞 → 印 → ✋</div>` + cls.spells.map(s =>
+    `<div class="row" data-id="${s.id}"><span class="n">${s.icon} ${s.name}</span><span class="s">${s.seals.map(t => G_ICON[t]).join(" ")}</span></div>`).join("");
 }
-function castJutsu(type, pt) {
-  const ray = aimRay(pt);
-  const dir = ray.direction.clone();
-  const origin = camera.position.clone().addScaledVector(dir, 2).addScaledVector(rightVec(), 0.6).add(new THREE.Vector3(0, -0.6, 0));
-  if (type === "lightning") {
-    const hits = raycaster.intersectObjects([ground, ...blocks.map(b => b.mesh), ...monsters.map(m => m.g)], true);
-    const target = hits.length ? hits[0].point.clone() : camera.position.clone().addScaledVector(dir, 40).setY(0);
-    const pts = []; const top = target.clone().add(new THREE.Vector3(0, 45, 0));
+renderSpellList();
+
+// ---------- 招式效果 ----------
+const projectiles = [], bolts = [], rising = [], meteors = [];
+const raycaster = new THREE.Raycaster();
+let shakeT = 0;
+function aimPoint(aim) {
+  if (aim.monster && !aim.monster.dying) {
+    const p = aim.monster.g.position.clone().add(new THREE.Vector3(0, aim.monster.T.fly ? 0 : 1, 0));
+    return { point: p, dir: p.clone().sub(camera.position).normalize() };
+  }
+  const pt = aim.pt || { x: innerWidth / 2, y: innerHeight / 2 };
+  raycaster.setFromCamera(new THREE.Vector2(pt.x / innerWidth * 2 - 1, -(pt.y / innerHeight) * 2 + 1), camera);
+  const hits = raycaster.intersectObjects([ground, ...blocks.map(b => b.mesh), ...monsters.map(m => m.g)], true);
+  const dir = raycaster.ray.direction.clone();
+  const point = hits.length && hits[0].distance < 120 ? hits[0].point.clone() : camera.position.clone().addScaledVector(dir, 45).setY(Math.max(0, camera.position.y + dir.y * 45));
+  return { point, dir };
+}
+function spellOrigin(dir) {
+  return camera.position.clone().addScaledVector(dir, 2).addScaledVector(rightVec(), 0.7).add(new THREE.Vector3(0, -0.7, 0));
+}
+const SPELL_FX = {
+  fire(aim) {
+    const { dir } = aimPoint(aim);
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.9, 16, 12), new THREE.MeshBasicMaterial({ color: 0xff7a1a }));
+    m.add(new THREE.Mesh(new THREE.SphereGeometry(1.4, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffc04a, transparent: true, opacity: .35 })));
+    m.position.copy(spellOrigin(dir)); scene.add(m);
+    projectiles.push({ type: "fire", mesh: m, vel: dir.multiplyScalar(32), life: 3, target: aim.monster });
+  },
+  lightning(aim) {
+    const { point } = aimPoint(aim);
+    const target = point.clone();
+    const top = target.clone().add(new THREE.Vector3(0, 45, 0)), pts = [];
     for (let i = 0; i <= 14; i++) {
       const p = top.clone().lerp(target, i / 14);
       if (i && i < 14) p.add(new THREE.Vector3((Math.random() - .5) * 3, 0, (Math.random() - .5) * 3));
       pts.push(p);
     }
     const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xe6f0ff, transparent: true }));
-    const glow = new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 8), new THREE.MeshBasicMaterial({ color: 0xbcd8ff, transparent: true, opacity: .7 }));
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(2.4, 12, 8), new THREE.MeshBasicMaterial({ color: 0xbcd8ff, transparent: true, opacity: .7 }));
     glow.position.copy(target);
     scene.add(line, glow); bolts.push({ line, glow, t: 0 });
-    flash(.8); explode(target, 5, 1.3, 0xcfe3ff);
-  } else if (type === "fire") {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.9, 16, 12), new THREE.MeshBasicMaterial({ color: 0xff7a1a }));
-    const halo = new THREE.Mesh(new THREE.SphereGeometry(1.4, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffc04a, transparent: true, opacity: .35 }));
-    m.add(halo); m.position.copy(origin); scene.add(m);
-    projectiles.push({ type, mesh: m, vel: dir.multiplyScalar(30), life: 3 });
-  } else if (type === "wind") {
-    const g = new THREE.Group();
-    for (let i = 0; i < 4; i++) {
-      const blade = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.8, 4), new THREE.MeshLambertMaterial({ color: 0x9aa8b8 }));
-      const a = i * Math.PI / 2;
-      blade.rotation.z = a; blade.position.set(-Math.sin(a) * 0.9, Math.cos(a) * 0.9, 0);
-      g.add(blade);
-    }
-    g.position.copy(origin); g.lookAt(origin.clone().add(new THREE.Vector3(0, 1, 0)));
-    scene.add(g);
-    projectiles.push({ type, mesh: g, vel: dir.multiplyScalar(38), life: 2.5 });
-  } else if (type === "water") {
-    const m = new THREE.Mesh(new THREE.TorusGeometry(3, 0.22, 8, 32, Math.PI), new THREE.MeshBasicMaterial({ color: 0x5cc8ff, transparent: true, opacity: .85 }));
+    flash(.8); shakeT = Math.max(shakeT, .25);
+    if (aim.monster) hurtMonster(aim.monster, 4);
+    explode(target, 5, 1.3, 0xcfe3ff);
+  },
+  wind(aim) {
+    const { dir } = aimPoint(aim);
     const flat = dir.clone().setY(0).normalize();
-    m.position.copy(origin).setY(3);
-    m.lookAt(m.position.clone().add(flat)); m.rotateZ(Math.PI / 2);
+    const m = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.2, 8, 32, Math.PI * 0.9), new THREE.MeshBasicMaterial({ color: 0xd8fff0, transparent: true, opacity: .85 }));
+    const o = spellOrigin(dir); m.position.set(o.x, Math.max(1.5, Math.min(o.y, 4)), o.z);
+    m.lookAt(m.position.clone().add(new THREE.Vector3(0, 1, 0)));
+    m.rotation.z = Math.atan2(flat.x, flat.z) + Math.PI * 1.05;
     scene.add(m);
-    projectiles.push({ type, mesh: m, vel: flat.multiplyScalar(30), life: 2.5 });
-  } else if (type === "earth") {
+    projectiles.push({ type: "wind", mesh: m, vel: flat.multiplyScalar(34), life: 2.2, hit: new Set() });
+  },
+  ice(aim) {
     const f = forwardVec(), r = rightVec();
     const foot = new THREE.Vector3(camPos.x, 0, camPos.z);
-    const hits = raycaster.intersectObject(ground, false);
-    let c = hits.length ? hits[0].point.clone() : foot.clone().addScaledVector(f, 12);
-    if (c.distanceTo(foot) > 40) c = foot.clone().addScaledVector(f, 12);
+    let c = aimPoint(aim).point.setY(0);
+    const d = c.distanceTo(foot);
+    if (d < 8 || d > 35) c = foot.clone().addScaledVector(f, Math.max(8, Math.min(35, d || 12)));
     const id = Math.random();
     for (let i = -5; i <= 5; i++) for (let y = 0; y < 4; y++) {
-      const p = c.clone().addScaledVector(r, i).setY(y + .5);
-      const b = addBlock(p, (i + y) % 2 ? 0x8b6b45 : 0x7a5c3a, id, true);
+      const b = addBlock(c.clone().addScaledVector(r, i).setY(y + .5), (i + y) % 2 ? 0xbfefff : 0x8fd8f5, id, true);
+      b.mesh.material.transparent = true; b.mesh.material.opacity = .82; b.ice = true;
       b.mesh.position.y -= 5; rising.push({ b, t: -Math.abs(i) * 0.04 });
     }
-    sparks(c.clone().setY(0.5), 0xa58358, 30, 9, 1);
-  }
-  flashHint(JUTSU[type].name + "！");
+    sparks(c.clone().setY(0.5), 0xdff8ff, 30, 9, 1);
+  },
+  meteor(aim) {
+    const { point } = aimPoint(aim);
+    const target = point.clone().setY(0);
+    const m = new THREE.Mesh(new THREE.SphereGeometry(3.2, 20, 16), new THREE.MeshBasicMaterial({ color: 0xff6a20 }));
+    m.add(new THREE.Mesh(new THREE.SphereGeometry(4.6, 20, 16), new THREE.MeshBasicMaterial({ color: 0xffc04a, transparent: true, opacity: .3 })));
+    const start = target.clone().add(new THREE.Vector3(25, 70, -20));
+    m.position.copy(start); scene.add(m);
+    meteors.push({ mesh: m, start, target, t: 0 });
+    scene.background.setHex(0xe8a070);
+  },
+};
+function castSpell(spell, aim) {
+  SPELL_FX[spell.id](aim);
+  castCount[spell.id] = (castCount[spell.id] || 0) + 1;
   stats.casts++;
+  if (spell.energy) { energy = 0; updateEnergy(); }
+  splash(spell.name + "！", spell.color);
 }
-function updateJutsuFx(dt) {
+function updateSpellFx(dt) {
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const p = projectiles[i]; p.life -= dt;
+    if (p.type === "fire" && p.target && !p.target.dying) {   // 輕微追蹤鎖定的怪獸
+      const want = p.target.g.position.clone().add(new THREE.Vector3(0, p.target.T.fly ? 0 : 1, 0)).sub(p.mesh.position).normalize().multiplyScalar(32);
+      p.vel.lerp(want, Math.min(1, dt * 4));
+    }
     p.mesh.position.addScaledVector(p.vel, dt);
     const pos = p.mesh.position;
     let done = p.life <= 0;
     if (p.type === "fire") {
       if (Math.random() < .6) sparks(pos, 0xffa040, 1, 2, .4);
-      if (pos.y < 0.6 || blocks.some(b => !b.dyn && b.mesh.position.distanceTo(pos) < 1.4) || monsters.some(m => !m.dying && m.g.position.clone().add(new THREE.Vector3(0, m.T.fly ? 0 : 1, 0)).distanceTo(pos) < m.T.radius + 1)) { explode(pos.clone(), 6, 1.2); flash(.35); done = true; }
+      const hitM = monsters.some(m => !m.dying && m.g.position.clone().add(new THREE.Vector3(0, m.T.fly ? 0 : 1, 0)).distanceTo(pos) < m.T.radius + 1);
+      if (pos.y < 0.6 || hitM || blocks.some(b => !b.dyn && b.mesh.position.distanceTo(pos) < 1.4)) { explode(pos.clone(), 6, 1.2); flash(.35); done = true; }
     } else if (p.type === "wind") {
-      p.mesh.rotateZ(dt * 25);
-      for (const b of blocks) if (b.mesh.position.distanceTo(pos) < 1.8) knock(b, p.vel.clone().multiplyScalar(.5).add(new THREE.Vector3(0, 4, 0)));
-      p.hit = p.hit || new Set();
-      for (const m of monsters) if (!p.hit.has(m) && m.g.position.clone().add(new THREE.Vector3(0, m.T.fly ? 0 : 1, 0)).distanceTo(pos) < m.T.radius + 1.2) { p.hit.add(m); hurtMonster(m, 3, p.vel.clone().setY(0).normalize().multiplyScalar(8)); }
-      if (pos.y < 0.5) done = true;
-    } else if (p.type === "water") {
-      if (Math.random() < .7) sparks(pos.clone().add(new THREE.Vector3(0, (Math.random() - .5) * 5, 0)), 0x9fdcff, 1, 3, .5);
+      if (Math.random() < .7) sparks(pos.clone().add(rightVec().multiplyScalar((Math.random() - .5) * 6)), 0xe8fff4, 1, 3, .4);
       const n = p.vel.clone().normalize();
       for (const b of blocks) {
         const d = b.mesh.position.clone().sub(pos);
-        if (Math.abs(d.dot(n)) < 1.2 && Math.abs(d.y) < 3.2 && Math.hypot(d.x, d.z) < 3.5) knock(b, n.clone().multiplyScalar(14).add(new THREE.Vector3(0, 3, 0)));
+        if (Math.abs(d.dot(n)) < 1.3 && Math.abs(d.y - 0.5) < 3 && Math.hypot(d.x, d.z) < 3.6) knock(b, n.clone().multiplyScalar(14).add(new THREE.Vector3(0, 4, 0)));
       }
-      p.hit = p.hit || new Set();
       for (const m of monsters) {
         if (p.hit.has(m)) continue;
         const d = m.g.position.clone().sub(pos);
-        if (Math.abs(d.dot(n)) < 1.5 + m.T.radius && Math.hypot(d.x, d.z) < 4 + m.T.radius && d.y < 4 && d.y > -5) { p.hit.add(m); hurtMonster(m, 4, n.clone().multiplyScalar(10)); }
+        if (Math.abs(d.dot(n)) < 1.5 + m.T.radius && Math.hypot(d.x, d.z) < 3.8 + m.T.radius && d.y < 4 && d.y > -6) { p.hit.add(m); hurtMonster(m, 3, n.clone().multiplyScalar(10)); }
       }
     }
     if (done) { scene.remove(p.mesh); projectiles.splice(i, 1); collapseAbove(); }
@@ -624,10 +707,24 @@ function updateJutsuFx(dt) {
   for (let i = rising.length - 1; i >= 0; i--) {
     const r = rising[i]; r.t += dt;
     if (r.t <= 0) continue;
-    const m = r.b.mesh;
     if (r.b.dyn) { rising.splice(i, 1); continue; }
+    const m = r.b.mesh;
     m.position.y = Math.min(r.b.home.y, m.position.y + dt * 14);
     if (m.position.y >= r.b.home.y) rising.splice(i, 1);
+  }
+  for (let i = meteors.length - 1; i >= 0; i--) {
+    const m = meteors[i]; m.t += dt;
+    const k = Math.min(1, m.t / 1.3);
+    m.mesh.position.lerpVectors(m.start, m.target, k * k);
+    m.mesh.rotation.x += dt * 3;
+    sparks(m.mesh.position, 0xff9a40, 3, 6, .6);
+    if (k >= 1) {
+      scene.remove(m.mesh); meteors.splice(i, 1);
+      explode(m.target.clone().setY(1), 15, 2.2, 0xff8a3a);
+      damageArea(m.target.clone().setY(1), 15, 8, 18);
+      flash(1); shakeT = 0.8;
+      scene.background.setHex(0x9fd3ff);
+    }
   }
 }
 
@@ -644,10 +741,7 @@ function resize() {
   g2.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
 }
 addEventListener("resize", resize); resize();
-const STYLES = {
-  rift: { glow: "200,140,255", core: "255,240,255", w: 9 },
-  seal: { glow: "120,230,255", core: "230,250,255", w: 7 },
-};
+const RIFT = { glow: "200,140,255", core: "255,240,255", w: 9 };
 function strokePath(pts, alpha, st, jitter = 0) {
   if (!pts || pts.length < 2) return;
   g2.save();
@@ -677,46 +771,44 @@ function drawHand(ctx, pts, w, h, mirror, style) {
   for (let i = 0; i < 21; i++) { const p = P(i); ctx.beginPath(); ctx.arc(p.x, p.y, style.r, 0, 7); ctx.fill(); }
   ctx.restore();
 }
+const splashEl = document.getElementById("splash");
+function splash(text, color = "#fff") {
+  splashEl.textContent = text; splashEl.style.color = color;
+  splashEl.classList.remove("go"); void splashEl.offsetWidth; splashEl.classList.add("go");
+}
+function updateEnergy() {
+  document.getElementById("entxt").textContent = energy >= ENERGY_MAX ? "隕石能量已滿！" : `隕石能量 ${energy} / ${ENERGY_MAX}`;
+  document.getElementById("enfill").style.width = (energy / ENERGY_MAX * 100) + "%";
+  document.getElementById("enbar").classList.toggle("full", energy >= ENERGY_MAX);
+}
 
 // =====================================================================
-// 手部幾何判斷
+// 手勢判斷
 // =====================================================================
-const AR = 640 / 480;   // 攝影機畫面寬高比，讓 x、y 用同一個尺度
+const AR = 640 / 480;
 const V = p => ({ x: p.x * AR, y: p.y, z: p.z * AR });
-const sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
-const len3 = a => Math.hypot(a.x, a.y, a.z);
-const cross = (a, b) => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
-const dist = (a, b) => len3(sub(V(a), V(b)));
-const extended = (lm, tip, pip) => dist(lm[0], lm[tip]) > dist(lm[0], lm[pip]) * 1.15;
-// 手心法線（攝影機畫面沒鏡像）：右手直接用，左手反向
-function palmNormal(lm, isRight) {
-  const n = cross(sub(V(lm[5]), V(lm[0])), sub(V(lm[17]), V(lm[0])));
-  const l = len3(n) || 1, s = isRight ? 1 : -1;
-  return { x: n.x / l * s, y: n.y / l * s, z: n.z / l * s };
-}
+const dist = (a, b) => { const A = V(a), B = V(b); return Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z); };
+const extended = (lm, tip, pip) => dist(lm[0], lm[tip]) > dist(lm[0], lm[pip]) * 1.12;
 function analyze(h, lm) {
   const size = dist(lm[0], lm[9]) || 1e-3;
   const pr = dist(lm[4], lm[8]) / size;
-  if (!h.pinching && pr < 0.3) h.pinching = true;
-  else if (h.pinching && pr > 0.48) h.pinching = false;
+  if (!h.pinching && pr < 0.32) h.pinching = true;
+  else if (h.pinching && pr > 0.5) h.pinching = false;
   const idx = extended(lm, 8, 6), mid = extended(lm, 12, 10), ring = extended(lm, 16, 14), pky = extended(lm, 20, 18);
-  const n = palmNormal(lm, h.rawRight ?? h.side === "R");
+  // 拇指伸出：拇指尖離手掌中心夠遠
+  const thumbOut = dist(lm[4], lm[9]) / size > 0.85;
+  const thumbDy = (lm[4].y - lm[2].y) / size;   // 負＝朝上
   let g = "other";
-  if (h.pinching) g = "pinch";
+  if (h.pinching && !(mid && ring && pky)) g = "pinch";
   else if (idx && mid && ring && pky) g = "open";
-  else if (idx && mid && !ring && !pky) g = dist(lm[8], lm[12]) / size < 0.4 ? "two" : "vsign";
+  else if (idx && mid && !ring && !pky) g = "two";            // 併指或 YA 都算預備
   else if (idx && !mid && !ring && !pky) g = "point";
-  else if (!idx && !mid && !ring && !pky) g = "fist";
-  return { g, size, n, palmUp: n.y < -0.6, palmDown: n.y > 0.6, palmFwd: n.z < -0.45 };
+  else if (!idx && !mid && !ring && !pky) g = thumbOut && thumbDy < -0.55 ? "thumbup" : thumbOut && thumbDy > 0.55 ? "thumbdown" : "fist";
+  return { g, size };
 }
-
-// =====================================================================
-// 雙手狀態
-// =====================================================================
 function newHand(side) {
   return { side, pinching: false, stable: "none", cand: "none", candN: 0, pts: null, info: null,
-    cursor: null, smooth: null, last: "none", hist: [], pushCd: 0, upT: 0, downT: 0, openT: 0,
-    anchor: null, trail: [] };
+    cursor: null, smooth: null, palm: null, last: "none", hist: [], pushCd: 0, holdG: "none", holdT: 0, openT: 0, trail: [], anchorX: null };
 }
 const H = { L: newHand("L"), R: newHand("R") };
 let swapHands = false;
@@ -726,7 +818,6 @@ function stabilize(h, g) {
   if (h.candN >= need) h.stable = h.cand;
   return h.stable;
 }
-// 往前推：0.5 秒內手在畫面中變大 15% 以上（離鏡頭變近）
 function pushed(h) {
   if (h.pushCd > 0 || !h.info || h.hist.length < 3) return false;
   const min = Math.min(...h.hist.map(e => e.s));
@@ -734,121 +825,119 @@ function pushed(h) {
 }
 const mapX = x => Math.min(1, Math.max(0, ((1 - x) - 0.15) / 0.7));
 const mapY = y => Math.min(1, Math.max(0, (y - 0.1) / 0.7));
-const LABEL = { pinch: "捏住", open: "張開", point: "比 1", two: "併指", vsign: "比 YA", fist: "握拳", other: "…", none: "—" };
+const LABEL = { pinch: "捏住", open: "張開", point: "比 1", two: "併指", fist: "握拳", thumbup: "比讚", thumbdown: "拇指朝下", other: "…", none: "—" };
 
 // =====================================================================
-// 左手：方向搖桿＋飛行
+// 左手：看手勢不看位置（每個手勢停 0.3 秒才生效）
 // =====================================================================
 function updateLeft(h, dt) {
   ctrl.turn = ctrl.move = ctrl.lift = ctrl.strafe = 0;
-  if (!h.pts) { h.anchor = null; h.upT = h.downT = 0; return; }
-  const g = h.stable, info = h.info;
-  const wrist = { x: 1 - h.pts[0].x, y: h.pts[0].y };    // 鏡像後的手腕位置
-  if (g === "fist") { h.anchor = null; return; }          // 握拳＝停下
-  if (!h.anchor) { h.anchor = { ...wrist }; return; }     // 剛出現就把這裡當中心
-  const dz = (v, d) => Math.abs(v) < d ? 0 : (v - Math.sign(v) * d);
-  const dx = dz(wrist.x - h.anchor.x, 0.035), dy = dz(wrist.y - h.anchor.y, 0.035);
-  // 左右只平移，不轉動視角（轉向改用鍵盤 A/D）
-  ctrl.strafe = Math.max(-1, Math.min(1, dx / 0.12));
-  ctrl.move = Math.max(-1, Math.min(1, -dy / 0.1));
-  // 手心朝上／朝下要維持一下才算，避免換手勢時誤觸
-  h.upT = info.palmUp ? h.upT + dt : 0;
-  h.downT = info.palmDown ? h.downT + dt : 0;
-  if (h.upT > 0.25) ctrl.lift = 1;
-  if (h.downT > 0.25) ctrl.lift = -1;
-  if (ctrl.lift) ctrl.move *= 0.5;
+  if (!h.pts) { h.anchorX = null; h.holdT = 0; return; }
+  const g = h.stable;
+  if (g === h.holdG) h.holdT += dt; else { h.holdG = g; h.holdT = 0; h.anchorX = null; }
+  if (h.holdT < 0.3) return;
+  if (g === "point") ctrl.move = 1;
+  else if (g === "two") ctrl.move = -0.7;
+  else if (g === "thumbup") ctrl.lift = 1;
+  else if (g === "thumbdown") ctrl.lift = -1;
+  else if (g === "fist" && seal.stage === "idle") {
+    // 握拳轉向：握拳那一刻的位置是中心，左右偏移越多轉越快
+    const x = 1 - h.pts[0].x;
+    if (h.anchorX === null) h.anchorX = x;
+    const dx = x - h.anchorX, dead = 0.04;
+    if (Math.abs(dx) > dead) ctrl.turn = Math.max(-1, Math.min(1, -(dx - Math.sign(dx) * dead) / 0.12));
+  }
 }
 
 // =====================================================================
-// 右手：空間斬、忍術
+// 右手：結印（預備 → 解印 → 施放）
 // =====================================================================
-let rift = null;                  // 劃好、等待斬斷的空間裂縫
+const seal = { stage: "idle", seq: [], t: 0, readyT: 0, holdTok: null, holdT: 0, lastAddT: 0, openT: 0, cd: 0, target: null };
+function armedSpell() {
+  return cls.spells.find(s => s.seals.length === seal.seq.length && startsWith(s.seals, seal.seq)) || null;
+}
+function candidates() { return cls.spells.filter(s => startsWith(s.seals, seal.seq)); }
+function sealReset() { seal.stage = "idle"; seal.seq = []; seal.t = 0; seal.readyT = 0; seal.holdTok = null; seal.holdT = 0; seal.openT = 0; }
+function sealFail(msg) {
+  sealReset(); seal.cd = 0.4;
+  flashHint(msg, 1.8);
+  if (H.R.palm) fading.push({ puff: { ...H.R.palm }, a: 1 });
+}
+function sealReady() {
+  seal.stage = "ready"; seal.seq = []; seal.t = 0; seal.holdTok = null; seal.holdT = 0; seal.openT = 0;
+  flashHint("預備！比出招式的印");
+}
+function sealAdd(tok, now) {
+  const last = seal.seq[seal.seq.length - 1];
+  if (tok === "bfist" && last === "fist" && now - seal.lastAddT < 1000 && seal.seq.length === 1) seal.seq[seal.seq.length - 1] = "bfist";
+  else seal.seq.push(tok);
+  if (!candidates().length) { sealFail("沒有這個印，重新預備"); return; }
+  seal.t = 0; seal.lastAddT = now;
+  const a = armedSpell();
+  flashHint(a ? `解印：${a.name}　✋ 手掌往前張開施放` : "繼續結印…");
+}
+function trySpellCast(aim) {
+  const s = armedSpell();
+  if (!s) { sealFail(seal.seq.length ? "印還沒結完" : "還沒解印"); return; }
+  if (s.energy && energy < s.energy) { sealFail(`隕石能量不足（${energy} / ${s.energy}）`); return; }
+  castSpell(s, aim);
+  sealReset(); seal.cd = 0.5;
+}
+function sealToken() {
+  const R = H.R, L = H.L;
+  if (!R.pts) return null;
+  if (R.stable === "fist" && L.pts && L.stable === "fist") return "bfist";
+  return R.stable;
+}
+function updateSeal(dt, now) {
+  seal.cd -= dt;
+  const R = H.R;
+  if (!R.pts) { if (seal.stage !== "idle") { seal.t += dt; if (seal.t > 2.5) sealFail("右手不見了，結印中斷"); } return; }
+  const g = R.stable;
+  if (seal.stage === "idle") {
+    if (g === cls.ready && seal.cd <= 0) { seal.readyT += dt; if (seal.readyT > 0.3) sealReady(); }
+    else seal.readyT = 0;
+    return;
+  }
+  // ready（解印中）
+  seal.t += dt;
+  const tok = sealToken();
+  if (tok === cls.cast) {
+    seal.openT += dt;
+    if (seal.openT > 0.12) trySpellCast({ pt: R.palm, monster: seal.target });
+    return;
+  }
+  seal.openT = 0;
+  if (SEAL_TOKENS.has(tok)) {
+    if (tok === seal.holdTok) seal.holdT += dt; else { seal.holdTok = tok; seal.holdT = 0; }
+    const last = seal.seq[seal.seq.length - 1];
+    if (seal.holdT >= 0.3 && tok !== last) sealAdd(tok, now);
+  } else { seal.holdTok = null; seal.holdT = 0; }
+  if (seal.t > 2.5) sealFail("太慢了，結印中斷");
+}
+// 瞄準輔助：準心附近的怪獸
+function findTarget(pt, radius = 110) {
+  if (!pt) return null;
+  let best = null, bd = radius;
+  for (const m of monsters) {
+    if (m.dying || m.g.scale.x < 0.5) continue;
+    const s = toScreen(m.g.position.clone().add(new THREE.Vector3(0, m.T.fly ? 0 : 1, 0)));
+    if (!s.front) continue;
+    const d = Math.hypot(s.x - pt.x, s.y - pt.y);
+    if (d < bd) { bd = d; best = m; }
+  }
+  return best;
+}
+
+// =====================================================================
+// 右手：空間斬（只在沒有結印時）
+// =====================================================================
+let rift = null;
 const mouseTrail = { pts: [] };
-const ninja = { stage: "idle", t: 0, path: [], still: 0, type: null };
-function setNinja(stage, type = null) {
-  if (stage === "sealed") stats.seals++;
-  ninja.stage = stage; ninja.t = 0; ninja.path = []; ninja.still = 0; ninja.type = type;
-}
-function classifySeal(path) {
-  if (path.length < 6) return null;
-  const xs = path.map(p => p.x), ys = path.map(p => p.y);
-  const w = Math.max(...xs) - Math.min(...xs), hgt = Math.max(...ys) - Math.min(...ys);
-  let L = 0; for (let i = 1; i < path.length; i++) L += Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y);
-  const reversals = axis => {
-    let n = 0, dirS = 0, acc = 0;
-    for (let i = 1; i < path.length; i++) {
-      acc += path[i][axis] - path[i - 1][axis];
-      if (Math.abs(acc) > 18) { const s = Math.sign(acc); if (dirS && s !== dirS) n++; dirS = s; acc = 0; }
-    }
-    return n;
-  };
-  const xr = reversals("x");
-  const big = Math.max(w, hgt);
-  const closeEnd = Math.hypot(path[0].x - path[path.length - 1].x, path[0].y - path[path.length - 1].y);
-  if (big > 90 && closeEnd < big * 0.35 && L > big * 2.4 && w > hgt * 0.5 && hgt > w * 0.5) return "earth";
-  if (hgt > 90 && xr >= 2 && hgt > w * 0.7) return "lightning";
-  if (w > 110 && w > hgt * 2.2) return "wind";
-  if (hgt > 110 && hgt > w * 2.2) return "water";
-  return null;
-}
-const STAGE_TXT = {
-  ready: "解印：用指尖畫 ⚡閃電／—橫線／｜直線／◯圓，或手心朝上",
-  sealed: "手掌往前張開＝施放",
-};
-function updateRight(h, dt) {
-  const g = h.stable, info = h.info;
-  ninja.t += dt;
-  if (g === "open" && !info.palmUp) h.openT += dt; else if (g !== "open") h.openT = 0;
-
-  // ---- 忍術狀態機 ----
-  if (ninja.stage === "idle") {
-    if (g === "two") { ninja.still += dt; if (ninja.still > 0.35) { setNinja("ready"); flashHint("預備！"); } }
-    else ninja.still = 0;
-  } else if (ninja.stage === "ready") {
-    if (ninja.t > 7) { setNinja("idle"); flashHint("忍術逾時，重新預備"); }
-    else if (info.palmUp && g !== "two" && g !== "point") {
-      h.upT += dt;
-      if (h.upT > 0.3) { setNinja("sealed", "fire"); h.openT = -0.4; flashHint("解印：火球術"); }
-    } else {
-      h.upT = 0;
-      if ((g === "two" || g === "point") && h.cursor) {
-        const last = ninja.path[ninja.path.length - 1];
-        const mv = last ? Math.hypot(h.cursor.x - last.x, h.cursor.y - last.y) : 99;
-        if (mv > 4) { ninja.path.push(h.cursor); ninja.still = 0; } else ninja.still += dt;
-        if (ninja.path.length > 8 && ninja.still > 0.35) trySeal(false);
-      } else if (ninja.path.length > 8) trySeal(g === "open");
-    }
-  } else if (ninja.stage === "sealed") {
-    if (ninja.t > 8) { setNinja("idle"); flashHint("忍術逾時"); }
-  }
-  function trySeal(castNow) {
-    const t = classifySeal(ninja.path);
-    fading.push({ pts: ninja.path, a: 1, st: STYLES.seal });
-    if (t) {
-      setNinja("sealed", t); flashHint("解印：" + JUTSU[t].name);
-      if (castNow) { castJutsu(t, h.cursor); setNinja("idle"); h.openT = -10; }
-    } else { ninja.path = []; ninja.still = 0; flashHint("看不出是哪個印，再畫一次"); }
-  }
-
-  // ---- 手掌往前張開：施放忍術，或斬斷裂縫 ----
-  const push = g === "open" && pushed(h);
-  if (ninja.stage === "sealed" && g === "open" && !info.palmUp && (push || (info.palmFwd && h.openT > 0.25) || h.openT > 0.6)) {
-    castJutsu(ninja.type, h.cursor); setNinja("idle"); h.pushCd = 0.8; h.openT = -10;
-  } else if (rift && ninja.stage !== "sealed" && g === "open" && (push || h.openT > 0.7)) {
-    cutRift(); h.pushCd = 0.8; h.openT = -10;
-  }
-
-  // ---- 捏住：劃空間裂縫 ----
-  if (g === "pinch" && h.cursor) {
-    const last = h.trail[h.trail.length - 1];
-    if (!last || Math.hypot(h.cursor.x - last.x, h.cursor.y - last.y) > 4) h.trail.push(h.cursor);
-  }
-  if (h.last === "pinch" && g !== "pinch") { finishTrail(h.trail); h.trail = []; }
-}
 function finishTrail(pts) {
   if (!pts || pts.length < 2) return;
   const a = pts[0], b = pts[pts.length - 1];
-  if (Math.hypot(b.x - a.x, b.y - a.y) < 60) { fading.push({ pts, a: 1, st: STYLES.rift }); return; }
+  if (Math.hypot(b.x - a.x, b.y - a.y) < 60) { fading.push({ pts, a: 1, st: RIFT }); return; }
   rift = { pts, t: 0 }; stats.rifts++;
   flashHint("裂縫劃好了：手掌往前推並張開＝斬斷");
 }
@@ -857,9 +946,20 @@ function cutRift() {
   stats.cuts++;
   const n = slice(rift.pts);
   flash(.5);
-  fading.push({ pts: rift.pts, a: 1.4, st: STYLES.rift, jit: 18 });
-  flashHint(n ? "空間斬！" : "空間斬（沒切到東西）");
+  fading.push({ pts: rift.pts, a: 1.4, st: RIFT, jit: 18 });
+  splash(n ? "空間斬！" : "空間斬", "#d8b4ff");
   rift = null;
+}
+function updateRift(dt) {
+  const h = H.R, g = h.stable;
+  if (seal.stage !== "idle") { if (h.trail.length) h.trail = []; return; }
+  if (g === "open") h.openT += dt; else h.openT = 0;
+  if (rift && g === "open" && (pushed(h) || h.openT > 0.7)) { cutRift(); h.pushCd = 0.8; h.openT = -10; }
+  if (g === "pinch" && h.cursor) {
+    const last = h.trail[h.trail.length - 1];
+    if (!last || Math.hypot(h.cursor.x - last.x, h.cursor.y - last.y) > 4) h.trail.push(h.cursor);
+  }
+  if (h.last === "pinch" && g !== "pinch") { finishTrail(h.trail); h.trail = []; }
 }
 
 // =====================================================================
@@ -870,11 +970,11 @@ function aimScope(pt) {
   scopeYaw = -(pt.x / innerWidth - 0.5) * hf;
   scopePitch = -(pt.y / innerHeight - 0.5) * THREE.MathUtils.degToRad(60);
   scopeOn = true;
-  flashHint("望遠鏡：放大選定區域（雙手握拳或再推一次關閉）", 2.5);
+  flashHint("望遠鏡：雙手握拳或再推一次關閉", 2.5);
 }
 function updateScope() {
   const L = H.L, R = H.R;
-  if (!L.pts || !R.pts) return false;
+  if (!L.pts || !R.pts || seal.stage !== "idle") return false;
   if (scopeOn && L.stable === "fist" && R.stable === "fist") { scopeOn = false; flashHint("望遠鏡關閉"); return true; }
   if (L.stable === "open" && R.stable === "open" && pushed(L) && pushed(R)) {
     L.pushCd = R.pushCd = 1; L.openT = R.openT = -10;
@@ -886,14 +986,14 @@ function updateScope() {
 }
 
 // =====================================================================
-// 鍵盤／滑鼠備援
+// 鍵盤／滑鼠
 // =====================================================================
 let mouseDown = false, mousePt = null;
 canvas.addEventListener("pointerdown", e => { mouseDown = true; mouseTrail.pts = [{ x: e.clientX, y: e.clientY }]; });
 addEventListener("pointermove", e => { mousePt = { x: e.clientX, y: e.clientY }; if (mouseDown) mouseTrail.pts.push(mousePt); });
 addEventListener("pointerup", () => { if (mouseDown) { mouseDown = false; finishTrail(mouseTrail.pts); mouseTrail.pts = []; } });
 function resetWorld() {
-  camPos.set(0, 4, 12); yaw = 0; scopeOn = false; rift = null; setNinja("idle");
+  camPos.set(0, 4, 12); yaw = 0; scopeOn = false; rift = null; sealReset();
   for (let i = blocks.length - 1; i >= 0; i--) {
     const b = blocks[i];
     if (b.temp) { scene.remove(b.mesh); blocks.splice(i, 1); continue; }
@@ -901,9 +1001,11 @@ function resetWorld() {
     b.mesh.position.copy(b.home); b.mesh.rotation.set(0, 0, 0);
   }
   rising.length = 0;
-  for (const arr of [particles, projectiles]) { arr.forEach(p => scene.remove(p.mesh)); arr.length = 0; }
+  for (const arr of [particles, projectiles, meteors]) { arr.forEach(p => scene.remove(p.mesh)); arr.length = 0; }
   monsters.forEach(m => scene.remove(m.g)); monsters.length = 0;
-  score = 0; playerHp = 100; downT = 0; document.getElementById("score").textContent = "擊倒 0 隻";
+  score = 0; playerHp = 100; downT = 0; energy = 0; updateEnergy();
+  scene.background.setHex(0x9fd3ff);
+  document.getElementById("score").textContent = "擊倒 0 隻";
 }
 addEventListener("keydown", e => {
   if (e.code === "KeyR") resetWorld();
@@ -912,44 +1014,43 @@ addEventListener("keydown", e => {
   if (e.code === "KeyH") { swapHands = !swapHands; flashHint(swapHands ? "左右手已對調" : "左右手恢復預設"); }
   if (e.code === "KeyT") { if (scopeOn) scopeOn = false; else aimScope(mousePt || { x: innerWidth / 2, y: innerHeight / 2 }); }
   if (e.key === "?" || e.code === "Slash") document.getElementById("help").classList.toggle("show");
-  for (const [k, j] of Object.entries(JUTSU)) if (e.code === j.key) { setNinja("sealed", k); flashHint("解印：" + j.name + "（按 F 施放）"); }
-  if (e.code === "KeyF" && ninja.stage === "sealed") { castJutsu(ninja.type, mousePt); setNinja("idle"); }
+  const n = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5"].indexOf(e.code);
+  if (n >= 0 && cls.spells[n]) { const s = cls.spells[n]; seal.stage = "ready"; seal.seq = [...s.seals]; seal.t = -999; flashHint(`解印：${s.name}（按 F 施放）`); }
+  if (e.code === "KeyF" && seal.stage === "ready") {
+    const pt = mousePt || { x: innerWidth / 2, y: innerHeight / 2 };
+    trySpellCast({ pt, monster: findTarget(pt) });
+  }
 });
 
 // =====================================================================
-// 新手教學：做對動作才會進下一步
+// 新手教學
 // =====================================================================
 const tut = { active: false, i: 0, acc: 0, base: null, okT: 0, kb: false, monsters: false };
 const hold = (cond, sec) => (dt) => { tut.acc = cond() ? tut.acc + dt : Math.max(0, tut.acc - dt * 0.5); return tut.acc / sec; };
+const castStep = (id) => ({ start: () => ({ c: castCount[id] || 0 }), check: () => (castCount[id] || 0) > tut.base.c ? 1 : 0 });
 const TUT = [
   { ic: "👋", title: "舉起雙手", hand: "把雙手舉到鏡頭前，手掌打開，離鏡頭大約一個手臂遠。",
-    tip: "左下角小視窗會畫出手的骨架：青色是左手、金色是右手。顏色對不上就按 H 對調。",
-    key: "按一下 W、A、S、D 任一個鍵。",
+    tip: "左下角小視窗會畫出手的骨架：青色是左手、金色是右手。顏色對不上就按 H 對調。", key: "按一下 W、A、S、D 任一個鍵。",
     check: dt => tut.kb ? (["KeyW","KeyA","KeyS","KeyD"].some(k => keys.has(k)) ? 1 : 0) : hold(() => H.L.pts && H.R.pts, 1)(dt) },
-  { ic: "🧭", title: "左手：前進", hand: "左手剛出現的位置會變成中心點（畫面上的青色圓圈）。把左手<b>往上</b>移一點，就會往前走；往下是後退。",
-    tip: "握拳可以停下，鬆開後會重新抓中心點。", key: "按住 W 往前走。",
+  { ic: "☝️", title: "左手：前進", hand: "左手<b>比 1</b>，停一下就會往前走；手掌張開就停下。",
+    tip: "左手 ✌️ 後退、👍 上升、👎 下降、✊ 握拳左右移是轉向。", key: "按住 W 往前走。",
     check: hold(() => act.move > 0.3, 1.2) },
-  { ic: "↔️", title: "左手：左右平移", hand: "左手往<b>左或右</b>移，就會往那邊平移。", tip: "視角不會轉，要轉向可以用鍵盤 A／D。", key: "按住 Q 或 E 平移。",
-    check: hold(() => Math.abs(act.strafe) > 0.3, 1) },
-  { ic: "🕊️", title: "飛起來", hand: "把左手翻成<b>手心朝上</b>（像捧著東西），就會往上飛。", tip: "右上角會顯示「左手：張開（手心上）」代表有抓到。", key: "按住空白鍵往上飛。",
-    check: hold(() => act.lift > 0.3, 1.2) },
-  { ic: "🪂", title: "降落", hand: "左手翻成<b>手心朝下</b>，就會慢慢降落。", tip: "", key: "按住 Shift 降落。",
-    check: hold(() => act.lift < -0.3 || (camPos.y <= 4.05 && tut.acc > 0), 0.8) },
-  { ic: "🌀", title: "空間斬：劃出裂縫", hand: "右手<b>拇指和食指捏住</b>，在空中拖一條線（經過建築），然後放開。", tip: "放開後會留下一道紫色裂縫。", key: "用滑鼠在建築上拖一條線。",
-    start: () => ({ r: stats.rifts }), check: () => stats.rifts > tut.base.r ? 1 : 0 },
-  { ic: "✋", title: "空間斬：斬斷", hand: "右手<b>往前推，同時把手掌張開</b>，就會沿著裂縫斬下去。", tip: "裂縫 10 秒後會消失，消失的話就再劃一條。", key: "按 C 斬斷。",
-    start: () => ({ c: stats.cuts }), check: () => { if (!rift && stats.cuts === tut.base.c) { tutGo(tut.i - 1); return 0; } return stats.cuts > tut.base.c ? 1 : 0; } },
-  { ic: "🥷", title: "忍術①：預備", hand: "右手<b>食指和中指併攏伸直</b>，其他手指收起來，停一下。", tip: "畫面上方的「① 預備」會亮起來。", key: "按 3 選擇風魔手裡劍。",
-    check: () => ninja.stage !== "idle" ? 1 : 0 },
-  { ic: "✍️", title: "忍術②：解印", hand: "維持併指，用指尖在空中<b>畫一條橫線</b>，然後停住。",
-    tip: "其他印：⚡閃電＝雷電術、｜直線＝水刃、◯畫圓＝土牆、手心朝上＝火球術。", key: "（已經選好了）",
-    check: () => { if (ninja.stage === "idle") { tutGo(tut.i - 1); return 0; } return ninja.stage === "sealed" ? 1 : 0; } },
-  { ic: "💨", title: "忍術③：施放", hand: "右手掌<b>往前張開</b>，把忍術放出去！", tip: "", key: "按 F 施放。",
-    start: () => ({ c: stats.casts }), check: () => { if (stats.casts > tut.base.c) return 1; if (ninja.stage === "idle") tutGo(tut.i - 2); return 0; } },
-  { ic: "🔭", title: "望遠鏡", hand: "<b>雙手一起往前推並張開</b>，會放大兩手中間的區域。", tip: "雙手握拳或再推一次就恢復。", key: "按 T 打開望遠鏡（再按一次關閉）。",
-    check: () => scopeOn ? 1 : 0, done: () => { setTimeout(() => { scopeOn = false; }, 1500); } },
-  { ic: "👾", title: "打倒怪獸", hand: "前方來了一隻史萊姆！用任何學過的招式打倒牠。", tip: "正式開始後會有史萊姆、角獸、蝙蝠，被碰到會扣血。", key: "按 1～5 選忍術再按 F，或按 G 放震波。",
+  { ic: "🤞", title: "結印①：預備", hand: "右手<b>食指和中指伸直</b>，其他手指收起來，停一下。",
+    tip: "畫面上方「① 預備」亮起，掌心會出現準心圈。", key: "按 1 選擇火球術。",
+    check: () => seal.stage === "ready" ? 1 : 0 },
+  { ic: "🔥", title: "火球術：🤞 → ✊ → ✋", hand: "預備之後右手<b>握拳</b>（解印），再把<b>手掌往前張開</b>（施放）。",
+    tip: "每個印停約 0.3 秒，兩步之間有 2.5 秒可以接。畫面中間會顯示你結到哪裡。", key: "按 F 施放（打向滑鼠位置）。",
+    ...castStep("fire") },
+  { ic: "⚡", title: "落雷：🤞 → ☝️ → ✋", hand: "預備，右手<b>比 1</b>，再手掌往前張開。閃電會打在準心的位置。", tip: "", key: "按 2 再按 F。", ...castStep("lightning") },
+  { ic: "🌪️", title: "風刃：🤞 → 👌 → ✋", hand: "預備，右手<b>拇指和食指捏住</b>，再手掌往前張開。", tip: "風刃會往前斬開一整排東西。", key: "按 3 再按 F。", ...castStep("wind") },
+  { ic: "🧊", title: "冰牆：🤞 → ✊✊ → ✋", hand: "預備，<b>雙手一起握拳</b>，再右手往前張開。", tip: "冰牆會擋住怪獸，撞上的怪獸會被凍住。", key: "按 4 再按 F。", ...castStep("ice") },
+  { ic: "🎯", title: "瞄準並打倒怪獸", hand: "前方來了一隻史萊姆。結印時<b>移動右手</b>，準心會跟著掌心；靠近怪獸會自動鎖定（出現框框），再施放打倒牠！",
+    tip: "", key: "按 1～4 選招式，把滑鼠移到史萊姆身上再按 F。",
     start: () => { tut.monsters = true; return { s: score }; }, check: () => score > tut.base.s ? 1 : 0 },
+  { ic: "🌀", title: "空間斬：劃出裂縫", hand: "不結印的時候，右手<b>拇指和食指捏住</b>拖一條線再放開。", tip: "", key: "用滑鼠在建築上拖一條線。",
+    start: () => ({ r: stats.rifts }), check: () => stats.rifts > tut.base.r ? 1 : 0 },
+  { ic: "✋", title: "空間斬：斬斷", hand: "右手<b>往前推並張開手掌</b>，沿著裂縫斬下去。", tip: "打倒 10 隻怪獸後可以用大招隕石：🤞 → ✊ → ☝️ → 👌 → ✋", key: "按 C 斬斷。",
+    start: () => ({ c: stats.cuts }), check: () => { if (!rift && stats.cuts === tut.base.c) { tutGo(tut.i - 1); return 0; } return stats.cuts > tut.base.c ? 1 : 0; } },
 ];
 const $ = id => document.getElementById(id);
 function tutGo(i) {
@@ -960,7 +1061,7 @@ function tutGo(i) {
   $("tut-ic").textContent = st.ic;
   $("tut-title").textContent = st.title;
   $("tut-body").innerHTML = tut.kb ? st.key : st.hand;
-  $("tut-tip").textContent = tut.kb ? "" : st.tip;
+  $("tut-tip").textContent = st.tip;
   $("tut-bar").style.width = "0%";
   $("tut").classList.remove("ok");
 }
@@ -980,11 +1081,11 @@ function updateTutorial(dt) {
   const st = TUT[tut.i];
   if (tut.okT > 0) {
     tut.okT -= dt;
-    if (tut.okT <= 0) { if (st.done) st.done(); tut.i + 1 < TUT.length ? tutGo(tut.i + 1) : tutEnd(true); }
+    if (tut.okT <= 0) { tut.i + 1 < TUT.length ? tutGo(tut.i + 1) : tutEnd(true); }
     return;
   }
   const p = Math.min(1, st.check(dt));
-  if (!tut.active || TUT[tut.i] !== st) return;   // check 裡可能退回上一步
+  if (!tut.active || TUT[tut.i] !== st) return;
   $("tut-bar").style.width = (p * 100) + "%";
   if (p >= 1) { tut.okT = 0.9; $("tut").classList.add("ok"); }
 }
@@ -1016,7 +1117,7 @@ async function startCamera() {
 function keyboardMode() {
   document.getElementById("pip").style.display = "none";
   document.getElementById("legend").style.display = "none";
-  setHint("WASD 移動　空白／Shift 升降　拖曳＋C 空間斬　1～5＋F 忍術　T 望遠鏡　G 震波");
+  setHint("1～5 選招式＋F 施放　WASD 移動　空白／Shift 升降　拖曳＋C 空間斬　T 望遠鏡");
 }
 async function begin(withTutorial) {
   document.getElementById("start").remove();
@@ -1028,13 +1129,9 @@ async function begin(withTutorial) {
     if (withTutorial) tutStart(true);
   }
 }
-document.getElementById("go").onclick = () => begin(true);
-document.getElementById("goSkip").onclick = () => begin(false);
-document.getElementById("nocam").onclick = () => {
-  document.getElementById("start").remove();
-  keyboardMode();
-  tutStart(true);
-};
+// 新手教學暫時關閉，等操作確認後再開
+document.getElementById("go").onclick = () => begin(false);
+document.getElementById("nocam").onclick = () => { document.getElementById("start").remove(); keyboardMode(); };
 
 function trackHands(now) {
   if (!landmarker || video.readyState < 2 || video.currentTime === lastVideoTime) return;
@@ -1043,21 +1140,19 @@ function trackHands(now) {
   const hd = res.handedness || res.handednesses || [];
   const seen = new Set();
   (res.landmarks || []).forEach((lm, i) => {
-    // MediaPipe 標的左右就是使用者實際的左右手（實測確認）
     const raw = hd[i] && hd[i][0] ? hd[i][0].categoryName : "Right";
     let side = raw === "Left" ? "L" : "R";
     if (swapHands) side = side === "R" ? "L" : "R";
     if (seen.has(side)) side = side === "R" ? "L" : "R";
     seen.add(side);
     H[side].pts = lm;
-    H[side].rawRight = raw === "Right";   // 手心方向用模型判斷的實際左右，不受 H 對調影響
   });
   for (const k in H) if (!seen.has(k)) H[k].pts = null;
   pg.clearRect(0, 0, pipc.width, pipc.height);
   for (const k in H) if (H[k].pts)
     drawHand(pg, H[k].pts, pipc.width, pipc.height, false, { line: k === "L" ? "rgba(127,227,255,.95)" : "rgba(255,211,107,.95)", width: 3, dot: "#fff", r: 3 });
 }
-
+const sm = (prev, t, k) => prev ? { x: prev.x + (t.x - prev.x) * k, y: prev.y + (t.y - prev.y) * k } : t;
 function updateHands(dt, now) {
   for (const h of Object.values(H)) {
     h.pushCd -= dt;
@@ -1065,44 +1160,99 @@ function updateHands(dt, now) {
       h.info = analyze(h, h.pts);
       const g = stabilize(h, h.info.g);
       const P = h.pts;
-      const tip = g === "pinch" ? { x: (P[4].x + P[8].x) / 2, y: (P[4].y + P[8].y) / 2 }
-        : g === "two" ? { x: (P[8].x + P[12].x) / 2, y: (P[8].y + P[12].y) / 2 }
-        : (g === "open" || g === "fist") ? P[9] : P[8];
-      const target = { x: mapX(tip.x) * innerWidth, y: mapY(tip.y) * innerHeight };
-      h.smooth = h.smooth ? { x: h.smooth.x + (target.x - h.smooth.x) * 0.5, y: h.smooth.y + (target.y - h.smooth.y) * 0.5 } : target;
+      const tip = g === "pinch" ? { x: (P[4].x + P[8].x) / 2, y: (P[4].y + P[8].y) / 2 } : g === "open" || g === "fist" ? P[9] : P[8];
+      h.smooth = sm(h.smooth, { x: mapX(tip.x) * innerWidth, y: mapY(tip.y) * innerHeight }, 0.5);
       h.cursor = h.smooth;
+      // 掌心＝手腕和中指根部的中點，平滑一點讓準心穩定
+      const pc = { x: (P[0].x + P[9].x) / 2, y: (P[0].y + P[9].y) / 2 };
+      h.palm = sm(h.palm, { x: mapX(pc.x) * innerWidth, y: mapY(pc.y) * innerHeight }, 0.35);
       h.hist.push({ t: now, s: h.info.size });
       while (h.hist.length && now - h.hist[0].t > 500) h.hist.shift();
     } else {
-      stabilize(h, "none"); h.smooth = h.cursor = h.info = null; h.hist = []; h.pinching = false;
+      stabilize(h, "none"); h.smooth = h.cursor = h.info = h.palm = null; h.hist = []; h.pinching = false;
       if (h.side === "R" && h.trail.length) { finishTrail(h.trail); h.trail = []; }
     }
   }
-  const scopeAct = updateScope();
+  updateScope();
+  updateSeal(dt, now);
   updateLeft(H.L, dt);
-  if (H.R.pts && !scopeAct) updateRight(H.R, dt);
-  else if (!H.R.pts) { ninja.t += dt; if (ninja.stage !== "idle" && ninja.t > 8) setNinja("idle"); }
+  if (H.R.pts) updateRift(dt);
+  seal.target = seal.stage === "ready" ? findTarget(H.R.palm) : null;
   for (const h of Object.values(H)) h.last = h.stable;
 
-  const palm = i => i && i.palmUp ? "（手心上）" : i && i.palmDown ? "（手心下）" : "";
-  stateEl.textContent = `左手：${H.L.pts ? LABEL[H.L.stable] + palm(H.L.info) : "未偵測"}　右手：${H.R.pts ? LABEL[H.R.stable] + palm(H.R.info) : "未偵測"}`;
+  stateEl.textContent = `左手：${H.L.pts ? LABEL[H.L.stable] : "未偵測"}　右手：${H.R.pts ? LABEL[H.R.stable] : "未偵測"}`;
   if (!H.L.pts && !H.R.pts) setHint("把雙手舉到攝影機前面");
+  else if (seal.stage === "ready") setHint(armedSpell() ? "✋ 手掌往前張開＝施放" : "比出招式的印（看右邊招式表）");
   else if (H.R.stable === "pinch") setHint("劃出空間裂縫，放開後手掌往前推張開＝斬斷");
-  else if (ninja.stage !== "idle") setHint(STAGE_TXT[ninja.stage]);
   else if (rift) setHint("手掌往前推並張開＝斬斷裂縫");
-  else setHint("左手移動／飛行　右手捏住＝空間斬、併指＝忍術　雙手推出＝望遠鏡");
+  else setHint("右手 🤞 預備結印　左手 ☝️ 前進");
 }
 
 function updateHud() {
-  const s = ninja.stage;
-  const cls = (id, on, done) => { const el = document.getElementById(id); el.classList.toggle("on", on); el.classList.toggle("done", done); };
-  cls("st-1", s === "idle" && ninja.still > 0, s === "ready" || s === "sealed");
-  cls("st-2", s === "ready", s === "sealed");
-  cls("st-3", s === "sealed", false);
-  document.getElementById("jutsu").textContent = ninja.type && s === "sealed" ? JUTSU[ninja.type].name : "—";
-  setOn("sp-ninja", s !== "idle");
+  const s = seal.stage, a = s === "ready" ? armedSpell() : null;
+  const cls2 = (id, on, done) => { const el = $(id); el.classList.toggle("on", on); el.classList.toggle("done", done); };
+  cls2("st-1", s === "idle" && seal.readyT > 0, s === "ready");
+  cls2("st-2", s === "ready" && !a, !!a);
+  cls2("st-3", !!a, false);
+  $("jutsu").textContent = a ? a.name : s === "ready" ? candidates().map(c => c.name).join("／") : "—";
+  // 招式表高亮
+  spellsEl.classList.toggle("active", s === "ready");
+  const cand = s === "ready" ? new Set(candidates().map(c => c.id)) : new Set();
+  for (const row of spellsEl.querySelectorAll(".row")) {
+    const sp = cls.spells.find(x => x.id === row.dataset.id);
+    row.classList.toggle("cand", cand.has(sp.id));
+    row.classList.toggle("armed", !!a && a.id === sp.id);
+    row.classList.toggle("locked", !!sp.energy && energy < sp.energy);
+  }
+  // 中間的大字結印順序
+  const seqEl = $("seq");
+  if (s === "ready") {
+    const nexts = candidates().filter(c => c.seals.length > seal.seq.length).map(c => G_ICON[c.seals[seal.seq.length]]);
+    seqEl.innerHTML = [G_ICON.two, ...seal.seq.map(t => G_ICON[t])].join('<span class="arrow">→</span>') +
+      '<span class="arrow">→</span>' + (a ? "✋" : `<span class="next">${[...new Set(nexts)].join(" ") || "?"}</span>`);
+  } else seqEl.innerHTML = "";
   setOn("sp-scope", scopeOn);
-  setOn("sp-rift", H.R.stable === "pinch" || rift || mouseTrail.pts.length);
+  setOn("sp-rift", H.R.stable === "pinch" && s === "idle" || rift || mouseTrail.pts.length);
+  setOn("sp-move", Math.abs(act.move) + Math.abs(act.lift) + Math.abs(ctrl.turn) > 0.05);
+}
+
+// 準心與鎖定框
+function drawReticle(t) {
+  const R = H.R;
+  const pt = R.palm || (tut.kb || !landmarker ? mousePt : null);
+  if (!pt) return;
+  const ready = seal.stage === "ready", a = ready ? armedSpell() : null;
+  const col = a ? a.color : ready ? "#ffffff" : "rgba(255,255,255,.35)";
+  g2.save();
+  g2.strokeStyle = col; g2.shadowColor = col; g2.shadowBlur = ready ? 16 : 0;
+  g2.lineWidth = ready ? 3 : 1.5;
+  const r = ready ? 26 + Math.sin(t * 6) * 3 : 14;
+  g2.beginPath(); g2.arc(pt.x, pt.y, r, 0, 7); g2.stroke();
+  if (ready) {
+    for (let k = 0; k < 4; k++) {
+      const ang = k * Math.PI / 2 + t * 1.5;
+      g2.beginPath(); g2.moveTo(pt.x + Math.cos(ang) * (r + 4), pt.y + Math.sin(ang) * (r + 4)); g2.lineTo(pt.x + Math.cos(ang) * (r + 14), pt.y + Math.sin(ang) * (r + 14)); g2.stroke();
+    }
+    g2.fillStyle = col; g2.beginPath(); g2.arc(pt.x, pt.y, 3, 0, 7); g2.fill();
+  }
+  const m = ready ? seal.target : (tut.kb || !landmarker) && seal.stage === "ready" ? findTarget(pt) : null;
+  if (m) {
+    const s = toScreen(m.g.position.clone().add(new THREE.Vector3(0, m.T.fly ? 0 : m.type === "beast" ? 2 : 1, 0)));
+    const dd = camera.position.distanceTo(m.g.position);
+    const half = Math.max(22, 900 / dd * m.T.radius);
+    g2.strokeStyle = "#ff5a5a"; g2.shadowColor = "#ff5a5a"; g2.shadowBlur = 12; g2.lineWidth = 3;
+    const c = half * 0.35;
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      g2.beginPath();
+      g2.moveTo(s.x + sx * half, s.y + sy * (half - c)); g2.lineTo(s.x + sx * half, s.y + sy * half); g2.lineTo(s.x + sx * (half - c), s.y + sy * half);
+      g2.stroke();
+    }
+    g2.setLineDash([6, 6]); g2.lineWidth = 1.5;
+    g2.beginPath(); g2.moveTo(pt.x, pt.y); g2.lineTo(s.x, s.y); g2.stroke(); g2.setLineDash([]);
+    g2.fillStyle = "#ff8a8a"; g2.font = "bold 13px sans-serif"; g2.textAlign = "center";
+    g2.fillText("鎖定", s.x, s.y - half - 6);
+  }
+  g2.restore();
 }
 
 // =====================================================================
@@ -1110,7 +1260,7 @@ function updateHud() {
 // =====================================================================
 const clock = new THREE.Clock();
 function loop() {
-  const rawDt = Math.min(clock.getDelta(), 0.25);   // 教學計時用真實時間
+  const rawDt = Math.min(clock.getDelta(), 0.25);
   const dt = Math.min(rawDt, 0.05);
   const now = performance.now();
   hintHold -= dt;
@@ -1118,9 +1268,11 @@ function loop() {
 
   trackHands(now);
   if (landmarker) updateHands(dt, now);
+  else if (seal.stage === "ready" && seal.t > -100) { seal.t += dt; if (seal.t > 8) sealReset(); }
   updateHud();
   updateCamera(dt);
-  updateJutsuFx(dt);
+  if (shakeT > 0) { shakeT -= dt; camera.position.add(new THREE.Vector3((Math.random() - .5), (Math.random() - .5), 0).multiplyScalar(shakeT * 1.5)); }
+  updateSpellFx(dt);
   updateMonsters(dt);
   updateTutorial(rawDt);
 
@@ -1152,40 +1304,32 @@ function loop() {
   renderer.render(scene, camera);
 
   // ---- 2D 層 ----
+  const t = now / 1000;
   g2.clearRect(0, 0, innerWidth, innerHeight);
   fading = fading.filter(f => (f.a -= dt * 2.2) > 0);
-  fading.forEach(f => strokePath(f.pts, Math.min(1, f.a), f.st, f.jit || 0));
+  for (const f of fading) {
+    if (f.puff) { g2.save(); g2.fillStyle = `rgba(200,200,200,${f.a * .5})`; g2.beginPath(); g2.arc(f.puff.x, f.puff.y, 40 * (2 - f.a), 0, 7); g2.fill(); g2.restore(); }
+    else strokePath(f.pts, Math.min(1, f.a), f.st, f.jit || 0);
+  }
   if (rift) {
     rift.t += dt;
-    strokePath(rift.pts, 0.65 + Math.sin(rift.t * 8) * 0.3, STYLES.rift, 3);
-    if (rift.t > 10) { fading.push({ pts: rift.pts, a: 1, st: STYLES.rift }); rift = null; flashHint("裂縫消失了"); }
+    strokePath(rift.pts, 0.65 + Math.sin(rift.t * 8) * 0.3, RIFT, 3);
+    if (rift.t > 10) { fading.push({ pts: rift.pts, a: 1, st: RIFT }); rift = null; flashHint("裂縫消失了"); }
   }
-  strokePath(mouseTrail.pts, 1, STYLES.rift);
-  strokePath(H.R.trail, 1, STYLES.rift);
-  strokePath(ninja.path, 1, STYLES.seal);
+  strokePath(mouseTrail.pts, 1, RIFT);
+  strokePath(H.R.trail, 1, RIFT);
   for (const k in H) {
     const h = H[k];
     if (!h.pts) continue;
     const map = h.pts.map(p => ({ x: 1 - mapX(p.x), y: mapY(p.y), z: p.z }));
-    const col = k === "L" ? ["rgba(127,227,255,.45)", "#7fe3ff"] : ["rgba(190,150,255,.55)", "#b48cff"];
+    const col = k === "L" ? ["rgba(127,227,255,.4)", "#7fe3ff"] : ["rgba(190,150,255,.5)", "#b48cff"];
     drawHand(g2, map, innerWidth, innerHeight, true, { line: col[0], width: 10, dot: "rgba(240,230,255,.8)", r: 5, glow: col[1] });
-    if (h.cursor && k === "R") {
-      g2.save(); g2.strokeStyle = "#fff"; g2.lineWidth = 2; g2.shadowColor = "#ffd36b"; g2.shadowBlur = 12;
-      g2.beginPath(); g2.arc(h.cursor.x, h.cursor.y, h.stable === "pinch" ? 6 : 14, 0, 7); g2.stroke(); g2.restore();
-    }
   }
   drawMonsterBars();
-  // 左手搖桿：中心點和目前偏移
-  if (H.L.anchor && H.L.pts) {
-    const ax = mapX(1 - H.L.anchor.x) * innerWidth, ay = mapY(H.L.anchor.y) * innerHeight;
-    const cx = mapX(H.L.pts[0].x) * innerWidth, cy = mapY(H.L.pts[0].y) * innerHeight;
-    g2.save(); g2.strokeStyle = "rgba(127,227,255,.8)"; g2.lineWidth = 2;
-    g2.beginPath(); g2.arc(ax, ay, 30, 0, 7); g2.stroke();
-    g2.beginPath(); g2.moveTo(ax, ay); g2.lineTo(cx, cy); g2.stroke();
-    g2.fillStyle = "#7fe3ff"; g2.beginPath(); g2.arc(cx, cy, 6, 0, 7); g2.fill(); g2.restore();
-  }
+  drawReticle(t);
   requestAnimationFrame(loop);
 }
+updateEnergy();
 updateCamera(0);
 loop();
 }
