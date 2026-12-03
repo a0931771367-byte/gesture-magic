@@ -127,9 +127,9 @@
   <h3>招式（解印的印）</h3>
   <div>🔥 火球術：✊ 握拳</div>
   <div>⚡ 落雷：☝️ 比 1</div>
-  <div>🌪️ 風刃：👌 捏住（拇指＋食指）</div>
+  <div>🌪️ 風刃：👍 比讚（握拳、拇指朝上）</div>
   <div>🧊 冰牆：✊✊ 雙手一起握拳</div>
-  <div>☄️ 隕石：✊ → ☝️ → 👌（打倒 10 隻怪獸集滿能量才能用）</div>
+  <div>☄️ 隕石：✊ → ☝️ → 👍（打倒 10 隻怪獸集滿能量才能用）</div>
   <h3>瞄準</h3>
   <div>準心在右手掌心，會跟著你的手移動；靠近怪獸會自動鎖定（出現框框），招式就會打向那裡</div>
   <h3>其他</h3>
@@ -553,7 +553,7 @@ function drawMonsterBars() {
 // =====================================================================
 // 職業與招式（之後新增職業：在 CLASSES 加一組即可）
 // =====================================================================
-const G_ICON = { two: "🤞", fist: "✊", point: "☝️", pinch: "👌", open: "✋", bfist: "✊✊" };
+const G_ICON = { two: "🤞", fist: "✊", point: "☝️", pinch: "👌", thumbup: "👍", open: "✋", bfist: "✊✊" };
 const CLASSES = {
   ninja: {
     name: "忍者／法師",
@@ -562,9 +562,9 @@ const CLASSES = {
     spells: [
       { id: "fire", icon: "🔥", name: "火球術", seals: ["fist"], color: "#ff8a3a" },
       { id: "lightning", icon: "⚡", name: "落雷", seals: ["point"], color: "#cfe3ff" },
-      { id: "wind", icon: "🌪️", name: "風刃", seals: ["pinch"], color: "#b8ffd8" },
+      { id: "wind", icon: "🌪️", name: "風刃", seals: ["thumbup"], color: "#b8ffd8" },
       { id: "ice", icon: "🧊", name: "冰牆", seals: ["bfist"], color: "#9fe6ff" },
-      { id: "meteor", icon: "☄️", name: "隕石", seals: ["fist", "point", "pinch"], color: "#ffcf6b", energy: 10 },
+      { id: "meteor", icon: "☄️", name: "隕石", seals: ["fist", "point", "thumbup"], color: "#ffcf6b", energy: 10 },
     ],
   },
 };
@@ -572,7 +572,7 @@ let cls = CLASSES.ninja;
 let energy = 0;
 const ENERGY_MAX = 10;
 const castCount = {};
-const SEAL_TOKENS = new Set(["fist", "point", "pinch", "bfist"]);
+const SEAL_TOKENS = new Set(["fist", "point", "thumbup", "bfist"]);
 const startsWith = (arr, pre) => pre.length <= arr.length && pre.every((v, i) => arr[i] === v);
 
 // ---------- 招式表（畫面右側） ----------
@@ -792,14 +792,14 @@ const extended = (lm, tip, pip) => dist(lm[0], lm[tip]) > dist(lm[0], lm[pip]) *
 function analyze(h, lm) {
   const size = dist(lm[0], lm[9]) || 1e-3;
   const pr = dist(lm[4], lm[8]) / size;
-  if (!h.pinching && pr < 0.32) h.pinching = true;
-  else if (h.pinching && pr > 0.5) h.pinching = false;
+  if (!h.pinching && pr < 0.3) h.pinching = true;
+  else if (h.pinching && pr > 0.48) h.pinching = false;
   const idx = extended(lm, 8, 6), mid = extended(lm, 12, 10), ring = extended(lm, 16, 14), pky = extended(lm, 20, 18);
   // 拇指伸出：拇指尖離手掌中心夠遠
   const thumbOut = dist(lm[4], lm[9]) / size > 0.85;
   const thumbDy = (lm[4].y - lm[2].y) / size;   // 負＝朝上
   let g = "other";
-  if (h.pinching && !(mid && ring && pky)) g = "pinch";
+  if (h.pinching) g = "pinch";
   else if (idx && mid && ring && pky) g = "open";
   else if (idx && mid && !ring && !pky) g = "two";            // 併指或 YA 都算預備
   else if (idx && !mid && !ring && !pky) g = "point";
@@ -886,7 +886,7 @@ function trySpellCast(aim) {
 function sealToken() {
   const R = H.R, L = H.L;
   if (!R.pts) return null;
-  if (R.stable === "fist" && L.pts && L.stable === "fist") return "bfist";
+  if (R.stable === "fist" && L.pts && ["fist", "thumbup", "thumbdown"].includes(L.stable)) return "bfist";
   return R.stable;
 }
 function updateSeal(dt, now) {
@@ -1042,14 +1042,14 @@ const TUT = [
     tip: "每個印停約 0.3 秒，兩步之間有 2.5 秒可以接。畫面中間會顯示你結到哪裡。", key: "按 F 施放（打向滑鼠位置）。",
     ...castStep("fire") },
   { ic: "⚡", title: "落雷：🤞 → ☝️ → ✋", hand: "預備，右手<b>比 1</b>，再手掌往前張開。閃電會打在準心的位置。", tip: "", key: "按 2 再按 F。", ...castStep("lightning") },
-  { ic: "🌪️", title: "風刃：🤞 → 👌 → ✋", hand: "預備，右手<b>拇指和食指捏住</b>，再手掌往前張開。", tip: "風刃會往前斬開一整排東西。", key: "按 3 再按 F。", ...castStep("wind") },
+  { ic: "🌪️", title: "風刃：🤞 → 👍 → ✋", hand: "預備，右手<b>比讚</b>（握拳、拇指朝上），再手掌往前張開。", tip: "風刃會往前斬開一整排東西。", key: "按 3 再按 F。", ...castStep("wind") },
   { ic: "🧊", title: "冰牆：🤞 → ✊✊ → ✋", hand: "預備，<b>雙手一起握拳</b>，再右手往前張開。", tip: "冰牆會擋住怪獸，撞上的怪獸會被凍住。", key: "按 4 再按 F。", ...castStep("ice") },
   { ic: "🎯", title: "瞄準並打倒怪獸", hand: "前方來了一隻史萊姆。結印時<b>移動右手</b>，準心會跟著掌心；靠近怪獸會自動鎖定（出現框框），再施放打倒牠！",
     tip: "", key: "按 1～4 選招式，把滑鼠移到史萊姆身上再按 F。",
     start: () => { tut.monsters = true; return { s: score }; }, check: () => score > tut.base.s ? 1 : 0 },
   { ic: "🌀", title: "空間斬：劃出裂縫", hand: "不結印的時候，右手<b>拇指和食指捏住</b>拖一條線再放開。", tip: "", key: "用滑鼠在建築上拖一條線。",
     start: () => ({ r: stats.rifts }), check: () => stats.rifts > tut.base.r ? 1 : 0 },
-  { ic: "✋", title: "空間斬：斬斷", hand: "右手<b>往前推並張開手掌</b>，沿著裂縫斬下去。", tip: "打倒 10 隻怪獸後可以用大招隕石：🤞 → ✊ → ☝️ → 👌 → ✋", key: "按 C 斬斷。",
+  { ic: "✋", title: "空間斬：斬斷", hand: "右手<b>往前推並張開手掌</b>，沿著裂縫斬下去。", tip: "打倒 10 隻怪獸後可以用大招隕石：🤞 → ✊ → ☝️ → 👍 → ✋", key: "按 C 斬斷。",
     start: () => ({ c: stats.cuts }), check: () => { if (!rift && stats.cuts === tut.base.c) { tutGo(tut.i - 1); return 0; } return stats.cuts > tut.base.c ? 1 : 0; } },
 ];
 const $ = id => document.getElementById(id);
