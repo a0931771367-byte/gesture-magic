@@ -83,6 +83,7 @@ export function createGestureInput({
         if (path) cmd.path = path.map(toAim);
         if (latencyMs != null) { cmd.latencyMs = Math.round(latencyMs); stats.latency.push(cmd.latencyMs); if (stats.latency.length > 200) stats.latency.shift(); }
         stats.casts++;
+        hint = { text: "", level: "info", t: now }; // 出招後清掉「解印完成」之類的舊提示
         emit(cmd);
       },
     };
