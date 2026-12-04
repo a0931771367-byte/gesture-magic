@@ -1,0 +1,103 @@
+// 單手狀態：分類結果去抖動、游標／掌心座標、往前推偵測。
+import { classify } from "./classify.js";
+
+// 游標可達範圍（原始座標）。校準後會被覆寫，存在 localStorage。
+export const PUSH_RATIO = 1.12;
+export const DEFAULT_RANGE = { x0: 0.15, x1: 0.85, y0: 0.1, y1: 0.8 };
+
+const clamp01 = v => Math.min(1, Math.max(0, v));
+const lerpPt = (prev, t, k) => (prev ? { x: prev.x + (t.x - prev.x) * k, y: prev.y + (t.y - prev.y) * k } : { ...t });
+
+export class Hand {
+  constructor(side) {
+    this.side = side;
+    this.range = { ...DEFAULT_RANGE };
+    this.reset();
+  }
+  reset() {
+    this.pts = null;          // 原始 21 點
+    this.info = null;         // classify 結果
+    this.pinching = false;
+    this.raw = "none";        // 這一幀的分類
+    this.rawT = 0;            // raw 從什麼時候開始是現在這個值（毫秒），算延遲用
+    this.stable = "none";     // 去抖動後
+    this.last = "none";       // 上一幀的 stable
+    this.cand = "none"; this.candN = 0;
+    this.since = 0;           // stable 維持多久（秒）
+    this.cursor = null;       // 正規化畫面座標 0..1（已鏡像）
+    this.palm = null;
+    this.hist = [];           // 最近 0.5 秒手的大小，偵測往前推
+    this.pushCd = 0;
+    this.pushRatio = 1; this.pushT = null;
+    this.lostT = 0;           // 消失多久
+  }
+  get present() { return !!this.pts; }
+  get changed() { return this.stable !== this.last; }
+
+  // 把原始座標換成畫面座標：鏡像 x，再依校準範圍拉滿
+  map(p) {
+    const r = this.range;
+    return { x: clamp01(((1 - p.x) - (1 - r.x1)) / (r.x1 - r.x0)), y: clamp01((p.y - r.y0) / (r.y1 - r.y0)) };
+  }
+
+  /**
+   * 每一幀呼叫。
+   * @param {Array|null} lm 關鍵點或 null（沒看到）
+   * @param {number} dt 秒
+   * @param {number} now 毫秒
+   * @param {object} fast 哪些手勢只要 2 幀就確認（例如已解印時的 ✋）
+   */
+  update(lm, dt, now, fast = null) {
+    this.last = this.stable;
+    this.pushCd -= dt;
+    if (!lm) {
+      this.lostT += dt;
+      this.pts = null; this.info = null; this.cursor = null; this.palm = null; this.hist = []; this.pinching = false;
+      if (this.raw !== "none") this.rawT = now;
+      this.raw = "none";
+      // 短暫掉幀（< 0.15 秒）先保留手勢，避免一閃就中斷結印或拉弓
+      if (this.lostT > 0.15) this._stabilize("none", dt, fast, true);
+      return;
+    }
+    this.lostT = 0;
+    this.pts = lm;
+    this.info = classify(lm, this.pinching);
+    this.pinching = this.info.pinching;
+    if (this.info.g !== this.raw) this.rawT = now;
+    this.raw = this.info.g;
+    this._stabilize(this.raw, dt, fast);
+
+    const P = lm, g = this.stable;
+    const tip = g === "pinch" ? { x: (P[4].x + P[8].x) / 2, y: (P[4].y + P[8].y) / 2 }
+      : g === "open" || g === "fist" ? P[9] : P[8];
+    this.cursor = lerpPt(this.cursor, this.map(tip), 0.5);
+    const pc = { x: (P[0].x + P[9].x) / 2, y: (P[0].y + P[9].y) / 2 };
+    this.palm = lerpPt(this.palm, this.map(pc), 0.35);
+    this.hist.push({ t: now, s: this.info.size });
+    while (this.hist.length && now - this.hist[0].t > 500) this.hist.shift();
+    this._trackPush(now);
+  }
+
+  _stabilize(g, dt, fast, force = false) {
+    if (g === this.cand) this.candN++; else { this.cand = g; this.candN = 1; }
+    // 捏住／放開捏合反應要快（拉弓、劃線），其餘 3 幀（30Hz 約 100ms）防誤判
+    let need = (g === "pinch" || this.stable === "pinch") ? 2 : 3;
+    if (fast && fast[g]) need = Math.min(need, fast[g]);
+    if (force) need = 1;
+    if (this.candN >= need && this.stable !== this.cand) { this.stable = this.cand; this.since = 0; }
+    else this.since += dt;
+  }
+
+  // 手掌往前推：最近 0.4 秒內手變大 12% 以上（手靠近鏡頭）。
+  // pushT＝第一次超過門檻的那一幀，算系統延遲用（推的動作本身花的時間不算延遲）
+  _trackPush(now) {
+    let min = Infinity;
+    for (const e of this.hist) if (now - e.t <= 400 && e.s < min) min = e.s;
+    this.pushRatio = this.info.size / min;
+    if (this.pushRatio > PUSH_RATIO) { if (this.pushT == null) this.pushT = now; }
+    else if (this.pushRatio < 1.05) this.pushT = null;
+  }
+  pushed() {
+    return this.pushCd <= 0 && !!this.info && this.hist.length >= 3 && this.pushRatio > PUSH_RATIO;
+  }
+}

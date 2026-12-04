@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>手勢實驗室｜《👌👌👌》</title>
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;background:#0b1020;color:#e8ecf6;font:15px/1.5 system-ui,"Noto Sans TC",sans-serif}
+  header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:#121a30;border-bottom:1px solid #26314f}
+  header h1{font-size:18px;margin:0 12px 0 0}
+  button,select,label.file{font:inherit;background:#22304f;color:#fff;border:1px solid #3a4b75;border-radius:8px;padding:6px 12px;cursor:pointer}
+  button.on{background:#c0392b;border-color:#e74c3c}
+  button:disabled{opacity:.4;cursor:default}
+  main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px;padding:12px}
+  #stage{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:4/3}
+  #stage canvas{position:absolute;inset:0;width:100%;height:100%}
+  #arena{position:absolute;right:10px;top:10px;width:180px;height:180px;background:rgba(10,14,24,.75);border-radius:12px;border:1px solid #ffffff22}
+  #aim{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border:3px solid #ffd36b;border-radius:50%;pointer-events:none;display:none}
+  #banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-size:46px;font-weight:800;pointer-events:none;opacity:0;transition:opacity .4s;text-shadow:0 3px 8px #000}
+  #paused{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:40px;background:#0008}
+  aside{display:flex;flex-direction:column;gap:12px}
+  .card{background:#121a30;border:1px solid #26314f;border-radius:12px;padding:10px 12px}
+  .card h2{font-size:14px;margin:0 0 6px;color:#9fb0d8}
+  #log{height:260px;overflow:auto;font:13px/1.45 ui-monospace,Consolas,monospace;margin:0}
+  #log .cast{color:#ffd36b}#log .fail{color:#ff8a94}#log .ok{color:#9dffbf}
+  table{width:100%;border-collapse:collapse;font-size:14px}td{padding:2px 0}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+  .good{color:#5dff9b}.bad{color:#ff5d6c}
+  #start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#0b1020e6;z-index:30;text-align:center;padding:20px}
+  #start p{max-width:520px;color:#b9c4e0}
+  .small{font-size:13px;color:#9fb0d8}
+  @media (max-width:900px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>👌 手勢實驗室</h1>
+  <select id="cls" title="職業">
+    <option value="mage">法師</option><option value="sword">魔劍士</option><option value="rogue">流氓</option><option value="archer">弓箭手</option>
+  </select>
+  <select id="move" title="左手移動模式"><option value="proto">左手：原型手勢</option><option value="joystick">左手：虛擬搖桿</option></select>
+  <button id="menu" title="模擬升級選卡畫面">選卡模式</button>
+  <button id="calib" disabled>校準</button>
+  <button id="rec" disabled>● 錄製</button>
+  <label class="file">載入錄影檔<input id="file" type="file" accept=".json" hidden></label>
+  <select id="demo"><option value="">示範錄影…</option></select>
+</header>
+<main>
+  <div id="stage">
+    <video id="video" playsinline muted hidden></video>
+    <canvas id="pv" width="640" height="480"></canvas>
+    <canvas id="arena" width="180" height="180"></canvas>
+    <div id="aim"></div>
+    <div id="banner"></div>
+    <div id="paused">⏸ 已暫停（手舉回來就繼續）</div>
+    <div id="start">
+      <h2>手勢實驗室</h2>
+      <p>測試手勢辨識的地方：看得到骨架、每個手勢送出的指令、出招延遲。沒有攝影機也可以載入錄影檔或示範錄影重播。</p>
+      <div><button id="go">開啟攝影機</button> <button id="nocam">只看示範錄影</button></div>
+      <p class="small">影像只在你的瀏覽器裡處理，不會上傳。</p>
+    </div>
+  </div>
+  <aside>
+    <div class="card"><h2>效能與延遲</h2><table>
+      <tr><td>辨識頻率</td><td id="s-hz">—</td></tr>
+      <tr><td>MediaPipe 每幀耗時</td><td id="s-det">—</td></tr>
+      <tr><td>出招次數</td><td id="s-casts">0</td></tr>
+      <tr><td>手勢到指令延遲（平均／最大）</td><td id="s-lat">—</td></tr>
+      <tr><td>估計端到端延遲（含鏡頭與辨識）</td><td id="s-e2e">—</td></tr>
+      <tr><td>移動指令</td><td id="s-move">—</td></tr>
+    </table></div>
+    <div class="card"><h2>指令紀錄</h2><pre id="log"></pre></div>
+    <div class="card small">
+      法師：✌️ 預備 → ✊ 火球／☝️ 落雷／👍 風刃／👌 畫三角形 冰牆／✊☝️👍 隕石 → ✋ 施放<br>
+      魔劍士：👌 劃線 → ✋ 往前推｜流氓：拇指扣住食指 → 彈出｜弓箭手：👌 拉弓 → 放開<br>
+      左手：☝️ 前進 ✌️ 後退 ✊ 左右移轉向 ✋ 停 👍 閃避 👎 互動｜雙手離開 2 秒暫停
+    </div>
+  </aside>
+</main>
+<script type="module">
+import { createGestureInput, ReplaySource, CLASS_IDS } from "../../src/gesture/index.js";
+import { createHandPreview } from "../../src/gesture/ui/hand-preview.js";
+import { mountGestureHint } from "../../src/gesture/ui/gesture-hint.js";
+import { runCalibration } from "../../src/gesture/ui/calibration-ui.js";
+import { SKILL_NAME } from "../../src/gesture/ui/colors.js";
+
+const $ = id => document.getElementById(id);
+const video = $("video"), stage = $("stage");
+const preview = createHandPreview($("pv"), { video });
+const hint = mountGestureHint(stage);
+const log = $("log");
+const player = { x: 90, y: 90, yaw: -Math.PI / 2, fx: [] };
+let lastMove = { forward: 0, turn: 0, strafe: 0 }, camera = null, lat = [], e2e = [];
+const hzWin = [];
+
+function addLog(text, cls = "") {
+  const line = document.createElement("div"); line.className = cls;
+  line.textContent = `${(performance.now() / 1000).toFixed(2).padStart(7)}  ${text}`;
+  log.prepend(line); while (log.children.length > 80) log.lastChild.remove();
+}
+function banner(text, color) {
+  const b = $("banner"); b.textContent = text; b.style.color = color; b.style.opacity = 1;
+  clearTimeout(banner.t); banner.t = setTimeout(() => (b.style.opacity = 0), 600);
+}
+const COLORS = { fire: "#ff8a3a", lightning: "#cfe3ff", wind: "#b8ffd8", ice: "#9fe6ff", meteor: "#ffcf6b", rift: "#d8b4ff", booger: "#9be15d", arrow: "#ffe27a" };
+
+const g = createGestureInput({
+  classId: "mage",
+  onCommand(c) {
+    switch (c.type) {
+      case "move": lastMove = c; break;
+      case "aim": {
+        const a = $("aim"); a.style.display = c.visible ? "block" : "none";
+        if (c.visible) { a.style.left = c.x * 100 + "%"; a.style.top = c.y * 100 + "%"; }
+        break;
+      }
+      case "cast": {
+        hint.pulse();
+        banner(SKILL_NAME[c.skill] + (c.power != null ? ` ${Math.round(c.power * 100)}%` : ""), COLORS[c.skill]);
+        if (c.latencyMs != null) { lat.push(c.latencyMs); if (lat.length > 50) lat.shift(); }
+        const detect = g.stats.detectMs || 0;
+        if (c.latencyMs != null) { e2e.push(c.latencyMs + detect + 1000 / 30); if (e2e.length > 50) e2e.shift(); }
+        player.fx.push({ skill: c.skill, t: 0, power: c.power ?? 1 });
+        addLog(`cast ${c.skill}${c.power != null ? " power=" + c.power.toFixed(2) : ""}${c.aim ? ` aim=(${c.aim.x.toFixed(2)},${c.aim.y.toFixed(2)})` : ""}${c.path ? ` path=${c.path.length}點` : ""}  延遲 ${c.latencyMs}ms`, "cast");
+        break;
+      }
+      case "hint": addLog(c.text, c.level); break;
+      case "charge": break;
+      case "choosing": break;
+      case "pause": $("paused").style.display = "flex"; addLog("pause"); break;
+      case "resume": $("paused").style.display = "none"; addLog("resume"); break;
+      default: addLog(JSON.stringify(c), "ok");
+    }
+  },
+});
+window.gesture = g; // 方便在主控台除錯
+
+$("cls").onchange = e => g.setClass(e.target.value);
+$("move").onchange = e => g.setMoveMode(e.target.value);
+$("menu").onclick = e => { const on = !e.target.classList.contains("on"); e.target.classList.toggle("on", on); g.setMenu(on); };
+
+$("go").onclick = async () => {
+  $("start").remove();
+  try {
+    camera = await g.start(video, s => addLog(s));
+    $("calib").disabled = false; $("rec").disabled = false;
+    addLog(`攝影機已開啟（${camera.delegate}）`, "ok");
+    if (!g.calibration) addLog("建議先按「校準」：12 秒，讓游標範圍符合你的手臂", "ok");
+  } catch (err) {
+    addLog("攝影機或模型載入失敗：" + (err.message || err), "fail");
+  }
+};
+$("nocam").onclick = () => { $("start").remove(); loadDemo("mage-all-spells"); };
+$("calib").onclick = async () => {
+  const r = await runCalibration(g, stage, { video });
+  addLog(r ? `校準完成：左右手${r.swap ? "對調" : "正常"}，追蹤率 ${Math.round(r.trackRate * 100)}%` : "略過校準", r ? "ok" : "");
+};
+$("rec").onclick = e => {
+  const b = e.target;
+  if (!g.recorder.on) { g.recorder.start(); b.classList.add("on"); b.textContent = "■ 停止並下載"; return; }
+  const json = g.recorder.stop({ classId: g.classId, moveMode: g.moveMode, note: "手勢實驗室錄製" });
+  b.classList.remove("on"); b.textContent = "● 錄製";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(json)], { type: "application/json" }));
+  a.download = `gesture-${g.classId}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "")}.json`;
+  a.click();
+  addLog(`已下載錄影檔（${json.frames.length} 幀）`, "ok");
+};
+function playRecording(json, name) {
+  if (camera) { camera.stop(); camera = null; }
+  if (json.classId && CLASS_IDS.includes(json.classId)) { $("cls").value = json.classId; g.setClass(json.classId); }
+  if (json.moveMode) { $("move").value = json.moveMode; g.setMoveMode(json.moveMode); }
+  g.useSource(new ReplaySource(json, { loop: true }));
+  addLog(`重播 ${name}（${json.frames.length} 幀${json.expect?.length ? "，預期 " + json.expect.join("、") : ""}）`, "ok");
+}
+$("file").onchange = async e => { const f = e.target.files[0]; if (f) playRecording(JSON.parse(await f.text()), f.name); };
+async function loadDemo(name) { const r = await fetch(`./fixtures/${name}.json`); playRecording(await r.json(), name); }
+fetch("./fixtures/index.json").then(r => r.json()).then(list => {
+  for (const n of list) { const o = document.createElement("option"); o.value = n; o.textContent = n; $("demo").appendChild(o); }
+}).catch(() => {});
+$("demo").onchange = e => e.target.value && loadDemo(e.target.value);
+
+// 小地圖：俯視看移動指令有沒有作用
+const ar = $("arena").getContext("2d");
+function drawArena(dt) {
+  player.yaw += lastMove.turn * 2.2 * dt;
+  player.x += Math.cos(player.yaw) * lastMove.forward * 40 * dt;
+  player.y += Math.sin(player.yaw) * lastMove.forward * 40 * dt;
+  player.x = (player.x + 180) % 180; player.y = (player.y + 180) % 180;
+  ar.clearRect(0, 0, 180, 180);
+  ar.strokeStyle = "#ffffff14";
+  for (let i = 0; i <= 180; i += 30) { ar.beginPath(); ar.moveTo(i, 0); ar.lineTo(i, 180); ar.moveTo(0, i); ar.lineTo(180, i); ar.stroke(); }
+  player.fx = player.fx.filter(f => (f.t += dt) < 0.6);
+  for (const f of player.fx) {
+    const d = 20 + f.t * 120;
+    ar.fillStyle = COLORS[f.skill]; ar.globalAlpha = 1 - f.t / 0.6;
+    ar.beginPath(); ar.arc(player.x + Math.cos(player.yaw) * d, player.y + Math.sin(player.yaw) * d, 4 + f.power * 5, 0, 7); ar.fill();
+  }
+  ar.globalAlpha = 1;
+  ar.save(); ar.translate(player.x, player.y); ar.rotate(player.yaw);
+  ar.fillStyle = "#7fe3ff"; ar.beginPath(); ar.moveTo(10, 0); ar.lineTo(-7, 6); ar.lineTo(-7, -6); ar.closePath(); ar.fill();
+  ar.restore();
+}
+
+let lastT = performance.now(), lastFrames = 0, hzT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  g.update(now);
+  const s = g.state;
+  preview.draw(s);
+  hint.update(s);
+  drawArena(dt);
+  if (now - hzT > 1000) {
+    $("s-hz").textContent = `${g.stats.frames - lastFrames} 次／秒`;
+    lastFrames = g.stats.frames; hzT = now;
+    $("s-det").textContent = g.stats.detectMs ? `${g.stats.detectMs.toFixed(1)} ms` : "—（重播）";
+    $("s-casts").textContent = g.stats.casts;
+    if (lat.length) {
+      const avg = Math.round(lat.reduce((a, b) => a + b, 0) / lat.length), mx = Math.max(...lat);
+      $("s-lat").innerHTML = `<span class="${mx < 150 ? "good" : "bad"}">${avg} / ${mx} ms</span>`;
+    }
+    if (e2e.length) $("s-e2e").textContent = `約 ${Math.round(e2e.reduce((a, b) => a + b, 0) / e2e.length)} ms`;
+  }
+  $("s-move").textContent = `前進 ${lastMove.forward.toFixed(2)}　轉向 ${lastMove.turn.toFixed(2)}`;
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
