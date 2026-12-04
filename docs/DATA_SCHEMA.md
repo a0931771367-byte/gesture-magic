@@ -65,12 +65,12 @@
 - `theme_map`：主題 → 原型(archetype) → 怪物 id，關卡部配怪用。
 - `enemies[]` 共通：`id` `name` `theme` `archetype` `hp` `contact_damage` `speed` `radius` `xp` `behavior` `sprite`。
   - `radius`＝外觀大小（看板尺寸依據）；**碰撞半徑＝radius × 0.6**（程式部約定）。
-  - `behavior`：`chase` 直衝、`keep_distance` 保持距離射擊、`charge` 蓄力衝撞、`suicide` 自爆、`flee` 逃跑（寶藏小鬼，`despawn_after` 秒後消失）。
+  - `behavior`：`chase` 直衝、`keep_distance` 保持距離射擊、`charge` 蓄力衝撞、`suicide` 自爆、`flee` 逃跑（寶藏小鬼，`despawn_after` 秒後消失）、`wander` 原地慢慢亂走（迷路的寶藏小鬼，不消失）。
   - `attack`：遠程／衝撞／自爆參數（`telegraph`/`windup`＝出手前預警秒數，一定要有視覺或音效提示）。
   - `on_death.spawn/count`：死亡分裂。
   - `fly`、`knockback_resist`(0–1)、`freeze_resist`(0–1，魔王 0.75＝凍結時間 x0.25)。
 - 精英：`elite: true`、`drops.chest`、`scale`。
-- 魔王／守關者：`boss: true`（守關者另有 `guardian: true`）、`phases[]`（`until_hp` 血量比例以上使用的 `skills`）、`skills{}`（每招參數）。
+- 魔王／守關者：`boss: true`（守關者另有 `guardian: true`）、`phase_rewards[]`（血量降到 `at_hp` 時掉 `reward`；`level_orb`＝撿到剛好升一級的經驗球）、`phases[]`（`until_hp` 血量比例以上使用的 `skills`）、`skills{}`（每招參數）。
 - 實際血量 ＝ `hp × 副本 hpMul × 事件 hpMul`；實際傷害 ＝ `damage × 副本 damageMul`。
 
 ### waves.json
@@ -81,6 +81,7 @@
 | type | 欄位 | 說明 |
 |---|---|---|
 | （省略）＝spawn | `t:[開始,結束]` `enemy` `rate`（隻/秒）`rate_end`（可省略，線性漸增）`hpMul` `pattern` `wave` | 持續生怪 |
+| spawn 共通選填 | `xpMul`、`max_alive` | xpMul 乘在該事件怪物的經驗值上（預設 1）；max_alive＝這種怪在場上限，到上限就暫停生成（保底補怪也不補這種） |
 | spawn（突襲） | 同上加 `surge: true` | 10–15 秒高壓窗口，UI 可顯示「怪潮來襲」 |
 | spawn（一次） | `t:[秒,秒]` `enemy` `count` `hpMul` `pattern` | 一次湧出 |
 | `elite` | `t`（單一秒數）`enemy` `hpMul` `drops` | 精英出場 |

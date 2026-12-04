@@ -122,3 +122,7 @@ button.mini { padding: 3px 10px; font-size: .85rem; }
 .settings .set { display: grid; grid-template-columns: 1fr 140px 44px; align-items: center; gap: 10px; font-size: .9rem; }
 .settings .set input[type=checkbox] { justify-self: start; width: 18px; height: 18px; }
 .setbox { margin-top: 12px; } .setbox summary { cursor: pointer; opacity: .85; } .setbox .settings { min-width: 0; }
+/* 手勢模式：骨架預覽自己畫鏡頭畫面（已鏡像），所以 video 隱藏、canvas 不再翻轉 */
+#pip video { visibility: hidden; } #pip canvas { transform: none; }
+#gesture-hint { position: fixed; left: 50%; bottom: 112px; transform: translateX(-50%); pointer-events: none; z-index: 5; }
+#gesture-hint[hidden] { display: none; }

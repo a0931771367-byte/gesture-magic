@@ -919,12 +919,22 @@
    "theme": "village",
    "boss": true,
    "guardian": true,
-   "hp": 12000,
+   "hp": 15600,
    "contact_damage": 22,
    "speed": 1.8,
    "radius": 3.84,
    "freeze_resist": 0.75,
    "knockback_resist": 1.0,
+   "phase_rewards": [
+    {
+     "at_hp": 0.66,
+     "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.33,
+     "reward": "level_orb"
+    }
+   ],
    "skills": {
     "ground_slam": {
      "damage": 18,
@@ -954,12 +964,22 @@
    "theme": "forest",
    "boss": true,
    "guardian": true,
-   "hp": 12000,
+   "hp": 15600,
    "contact_damage": 22,
    "speed": 1.8,
    "radius": 3.84,
    "freeze_resist": 0.75,
    "knockback_resist": 1.0,
+   "phase_rewards": [
+    {
+     "at_hp": 0.66,
+     "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.33,
+     "reward": "level_orb"
+    }
+   ],
    "skills": {
     "ground_slam": {
      "damage": 18,
@@ -989,12 +1009,22 @@
    "theme": "desert",
    "boss": true,
    "guardian": true,
-   "hp": 12000,
+   "hp": 15600,
    "contact_damage": 22,
    "speed": 1.8,
    "radius": 3.84,
    "freeze_resist": 0.75,
    "knockback_resist": 1.0,
+   "phase_rewards": [
+    {
+     "at_hp": 0.66,
+     "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.33,
+     "reward": "level_orb"
+    }
+   ],
    "skills": {
     "ground_slam": {
      "damage": 18,
@@ -1024,12 +1054,22 @@
    "theme": "frost",
    "boss": true,
    "guardian": true,
-   "hp": 12000,
+   "hp": 15600,
    "contact_damage": 22,
    "speed": 1.8,
    "radius": 3.84,
    "freeze_resist": 0.75,
    "knockback_resist": 1.0,
+   "phase_rewards": [
+    {
+     "at_hp": 0.66,
+     "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.33,
+     "reward": "level_orb"
+    }
+   ],
    "skills": {
     "ground_slam": {
      "damage": 18,
@@ -1059,12 +1099,22 @@
    "theme": "void",
    "boss": true,
    "guardian": true,
-   "hp": 12000,
+   "hp": 15600,
    "contact_damage": 22,
    "speed": 1.8,
    "radius": 3.84,
    "freeze_resist": 0.75,
    "knockback_resist": 1.0,
+   "phase_rewards": [
+    {
+     "at_hp": 0.66,
+     "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.33,
+     "reward": "level_orb"
+    }
+   ],
    "skills": {
     "ground_slam": {
      "damage": 18,
@@ -1140,6 +1190,16 @@
      60
     ]
    },
+   "phase_rewards": [
+    {
+     "at_hp": 0.66,
+     "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.33,
+     "reward": "level_orb"
+    }
+   ],
    "sprite": "bosses/boss_slime_king.png",
    "freeze_resist": 0.75,
    "knockback_resist": 1.0
@@ -1149,7 +1209,7 @@
    "name": "古樹巨人",
    "theme": "forest",
    "boss": true,
-   "hp": 10000,
+   "hp": 13000,
    "contact_damage": 18,
    "speed": 1.2,
    "radius": 4.5,
@@ -1197,6 +1257,16 @@
      90
     ]
    },
+   "phase_rewards": [
+    {
+     "at_hp": 0.66,
+     "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.33,
+     "reward": "level_orb"
+    }
+   ],
    "sprite": "bosses/boss_ancient_treant.png",
    "freeze_resist": 0.75,
    "knockback_resist": 1.0
@@ -1206,7 +1276,7 @@
    "name": "沙蝙女王",
    "theme": "desert",
    "boss": true,
-   "hp": 11500,
+   "hp": 15000,
    "contact_damage": 20,
    "speed": 3.0,
    "radius": 3.5,
@@ -1258,6 +1328,16 @@
      120
     ]
    },
+   "phase_rewards": [
+    {
+     "at_hp": 0.66,
+     "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.33,
+     "reward": "level_orb"
+    }
+   ],
    "sprite": "bosses/boss_sand_bat_queen.png",
    "freeze_resist": 0.75,
    "knockback_resist": 1.0
@@ -1267,7 +1347,7 @@
    "name": "墮落騎士",
    "theme": "frost",
    "boss": true,
-   "hp": 13000,
+   "hp": 17000,
    "contact_damage": 19,
    "speed": 2.4,
    "radius": 2.5,
@@ -1319,6 +1399,16 @@
      150
     ]
    },
+   "phase_rewards": [
+    {
+     "at_hp": 0.66,
+     "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.33,
+     "reward": "level_orb"
+    }
+   ],
    "sprite": "bosses/boss_fallen_knight.png",
    "freeze_resist": 0.75,
    "knockback_resist": 1.0
@@ -1328,7 +1418,7 @@
    "name": "虛無魔王",
    "theme": "void",
    "boss": true,
-   "hp": 14400,
+   "hp": 18700,
    "contact_damage": 18,
    "speed": 2.0,
    "radius": 4.0,
@@ -1400,6 +1490,16 @@
      300
     ]
    },
+   "phase_rewards": [
+    {
+     "at_hp": 0.66,
+     "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.33,
+     "reward": "level_orb"
+    }
+   ],
    "sprite": "bosses/boss_void_lord.png",
    "freeze_resist": 0.75,
    "knockback_resist": 1.0

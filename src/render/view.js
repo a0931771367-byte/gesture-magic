@@ -8,7 +8,7 @@ import { Effects } from './fx.js';
 const SKILL_COLOR = { fire: 0xff8a3a, lightning: 0xcfe3ff, wind: 0x9fffd0, ice: 0x9fe6ff, meteor: 0xff7a20, rift: 0xd8b4ff, booger: 0x9be15d, arrow: 0xffe27a, orbit_orbs: 0xc89bff, wisp: 0x9fffe8, holy_aura: 0xfff0a0, thundercloud: 0xcfe3ff, enemy_shot: 0xff4a6a, boss_shot: 0xff3aa0 };
 export const EYE_HEIGHT = 1.65;
 const hashStr = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 100000; };
-const GEM_COLOR = { xp: new THREE.Color(0x5ae0ff), big: new THREE.Color(0xc58bff), gold: new THREE.Color(0xffd34a), heal: new THREE.Color(0x6aff8a) };
+const GEM_COLOR = { xp: new THREE.Color(0x5ae0ff), big: new THREE.Color(0xc58bff), gold: new THREE.Color(0xffd34a), heal: new THREE.Color(0x6aff8a), level: new THREE.Color(0xfff2a0) };
 
 export class GameView {
   constructor(canvas, { maxWidth = 1280, maxHeight = 720 } = {}) {
@@ -205,7 +205,8 @@ export class GameView {
     for (const gem of sim.gems.active) {
       if (gem.kind === 'chest') { this.chests.push(gem); continue; }
       const gd = Math.hypot(gem.x - p.x, gem.z - p.z);
-      const s = (0.8 + Math.min(1.5, gem.value * 0.15)) * Math.min(1, Math.max(0.25, (gd - 0.6) / 1.6));   // 快吸到身上時縮小，不擋視線
+      if (gem.kind === 'level') g.push(gem.x, 0.9, gem.z, 3, 0xffe27a);
+      const s = (gem.kind === 'level' ? 2.2 : 0.8 + Math.min(1.5, gem.value * 0.15)) * Math.min(1, Math.max(0.25, (gd - 0.6) / 1.6));   // 快吸到身上時縮小，不擋視線
       m4.makeRotationY(t * 3 + gem.id); m4.scale(new THREE.Vector3(s, s * 1.3, s)); m4.setPosition(gem.x, 0.45 + Math.sin(t * 4 + gem.id) * 0.12, gem.z);
       gm.setMatrixAt(gi, m4); gm.setColorAt(gi++, GEM_COLOR[gem.kind] || (gem.value >= 10 ? GEM_COLOR.big : GEM_COLOR.xp));
     }

@@ -37,6 +37,7 @@ async function boot() {
   game.view = new GameView(document.getElementById('three'));
   game.hud = new Hud(document.getElementById('hud'));
   game.screens = new Screens(ui, { data: game.data, store: game.store, onStart: startRun });
+  addEventListener('keydown', () => game.gesture?.keyboardActivity?.());   // 手勢部：按鍵盤時停掉手勢的定速前進
   game.keyboard = createKeyboardInput({ bus: game.bus, getContext: () => ({
     state: game.sim?.state, classId: game.sim?.classId, skills: game.sim?.classDef.skills, chargeTime: game.sim?.skillStats('arrow')?.charge_time,
     turnSpeed: game.store.get().settings.turnSpeed, mouseSensitivity: game.store.get().settings.mouseSensitivity,
@@ -72,10 +73,10 @@ async function startRun({ classId, stageId, input }) {
   game.perf.reset();
   sim.bus.on('choice:open', (c) => {
     game.choiceOpenedAt = performance.now();   // 防誤觸：開啟後 450ms 內、或開啟前就按下的鍵不算
-    game.hud.setChoosing(true);
+    game.hud.setChoosing(true); game.gesture?.setMenu?.(true);
     game.screens.showLevelUp(c, (i) => game.bus.emit({ type: 'choose', index: i, source: 'mouse', at: performance.now() }), sim.cards.summary(), sim.pendingLevels, { lockMs: CHOOSE_LOCK_MS, input: game.inputMode, data });
   });
-  sim.bus.on('choice:made', () => { if (sim.state === 'playing') { game.screens.clear(); game.hud.setChoosing(false); } });
+  sim.bus.on('choice:made', () => { if (sim.state === 'playing') { game.screens.clear(); game.hud.setChoosing(false); game.gesture?.setMenu?.(false); } });
   sim.bus.on('run:end', (r) => setTimeout(() => endRun(r), r.victory ? 1600 : 1100));
   const st = data.story?.stages?.[stageId] || {};
   const line = (l) => (typeof l === 'string' ? l : l[input] || l.keyboard || l.gesture || '');
@@ -104,7 +105,7 @@ function endRun(result) {
 
 function pauseGame(reason) {
   const sim = game.sim; if (!sim || sim.state !== 'playing') return;
-  sim.pause(reason);
+  sim.pause(reason); game.gesture?.setMenu?.(true);
   game.screens.showPause({ input: game.inputMode }, () => game.bus.emit({ type: 'resume', source: 'mouse' }), () => { sim.end(false); });
 }
 
@@ -138,7 +139,8 @@ function wireCommands() {
   });
   b.on('look', (c) => game.sim?.look(c.dyaw || 0));
   b.on('pause', (c) => pauseGame(c.reason || c.source));
-  b.on('resume', () => { if (game.sim?.state === 'paused') { game.sim.resume(); game.screens.clear(); } });
+  b.on('resume', () => { if (game.sim?.state === 'paused') { game.sim.resume(); game.screens.clear(); game.gesture?.setMenu?.(false); } });
+  b.on('hint', (c) => { if (game.inputMode === 'gesture' && c.text && c.level === 'rest') game.hud.toast(c.text, 4); });
   b.on('dodge', () => game.sim?.dodge(game.lastMove));
 }
 
@@ -153,6 +155,13 @@ async function startGesture(classId) {
     game.gesture.setClass?.(classId);
     game.gesture.setMoveMode?.(game.store.get().settings.moveMode);
     await game.gesture.start(video);
+    // 手勢部的 UI：右下角骨架預覽、畫面下方左右手提示（只在手勢模式掛上）
+    if (!game.gestureUi) {
+      const [{ createHandPreview }, { mountGestureHint }] = await Promise.all([import('./gesture/ui/hand-preview.js'), import('./gesture/ui/gesture-hint.js')]);
+      const host = document.createElement('div'); host.id = 'gesture-hint'; document.body.appendChild(host);
+      game.gestureUi = { preview: createHandPreview(document.getElementById('pipc'), { video }), hint: mountGestureHint(host), host };
+    }
+    game.gestureUi.host.hidden = false;
     document.getElementById('pip').hidden = false;
     game.inputMode = 'gesture';
   } catch (e) {
@@ -161,7 +170,7 @@ async function startGesture(classId) {
     game.inputMode = 'keyboard';
   }
 }
-function stopGesture() { game.gesture?.stop?.(); document.getElementById('pip').hidden = true; game.inputMode = 'keyboard'; }
+function stopGesture() { game.gesture?.stop?.(); document.getElementById('pip').hidden = true; if (game.gestureUi) game.gestureUi.host.hidden = true; game.inputMode = 'keyboard'; }
 
 // ---------- 主迴圈：邏輯固定 60 步／秒（可倍速），畫面跟著螢幕更新 ----------
 let lastT = performance.now(), debugT = 0;
@@ -171,7 +180,10 @@ function frame(now) {
   const dt = dtMs / 1000;
   game.perf.frame(dtMs);
   game.keyboard.update(dt);
-  game.gesture?.update?.(now);
+  if (game.inputMode === 'gesture' && game.gesture) {
+    game.gesture.update(now);
+    const gs = game.gesture.state; if (gs && game.gestureUi) { game.gestureUi.preview.draw(gs); game.gestureUi.hint.update(gs); }
+  }
   const sim = game.sim;
   if (!sim) game.view.renderIdle(dt);
   if (sim && game.view.ready && game.hud.sim === sim) {   // 等場景與 HUD 都接上這一局才開始跑

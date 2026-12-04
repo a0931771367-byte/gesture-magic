@@ -184,7 +184,7 @@ export class Sim {
     Object.assign(e, {
       id: this.nextId++, type, def, x, z, y: def.fly ? (typeof def.fly === 'number' ? def.fly : 1.8) : 0, vx: 0, vz: 0, kx: 0, kz: 0,
       hp, maxHp: hp, r: def.r ?? def.radius ?? 0.6, speed: def.speed ?? 2.5, dmg: Math.round((def.damage ?? 5) * (this.stage.damageMul ?? 1)),
-      phase: 0, skillT: {}, usedOnce: {}, enraged: false, drops: def.drops, fuseT: 0, xpMul,
+      phase: 0, skillT: {}, usedOnce: {}, enraged: false, drops: def.drops, fuseT: 0, xpMul, prDone: 0,
       frozen: 0, slow: 0, slowT: 0, flash: 0, state: 'walk', timer: rng.range(0, 1), shotT: rng.range(0.5, def.shot_cooldown || 2),
       summonT: 6, dirX: 0, dirZ: 0, age: 0, frozenAmp: 0, dashSpeed: 0, anim: rng.range(0, 10), dying: 0, elite: !!def.elite, boss: !!def.boss,
     });
@@ -204,6 +204,14 @@ export class Sim {
     this.stats.damage += amount;
     if (src.kx || src.kz) { const res = 1 - (e.def.knockback_resist || 0); e.kx += src.kx * res; e.kz += src.kz * res; }
     this.bus.emit('enemy:hit', { id: e.id, x: e.x, y: e.y, z: e.z, amount, crit, skill: src.skill, elite: e.elite || e.boss });
+    // 魔王／守關者血量門檻獎勵（設計部 phase_rewards）：例如 66%、33% 各掉一顆升級球
+    const pr = e.def.phase_rewards;
+    if (pr && e.prDone < pr.length && e.hp > 0) {
+      while (e.prDone < pr.length && e.hp / e.maxHp <= pr[e.prDone].at_hp) {
+        const r = pr[e.prDone++], p2 = this.player, dx = p2.x - e.x, dz = p2.z - e.z, d = Math.hypot(dx, dz) || 1;
+        if (r.reward === 'level_orb') { this.dropGem(e.x + dx / d * 2.5, e.z + dz / d * 2.5, 0, 'level'); this.bus.emit('reward:phase', { reward: r.reward, at: r.at_hp }); }
+      }
+    }
     if (e.hp <= 0) this.killEnemy(e, src);
     return amount;
   }
@@ -453,6 +461,7 @@ export class Sim {
     this.stats.lastActionT = this.time;
     if (g.kind === 'chest') { this.lastRewardT = this.time; return this.openChest(g); }
     if (g.kind === 'gold') { const v = Math.round(g.value * (p.stats.gold_gain || 1)); p.chestGold += v; this.bus.emit('gold:pickup', { value: v }); return; }
+    if (g.kind === 'level') { p.xp = Math.max(p.xp, p.xpNext); this.lastLevelT = -99; this.tryLevelUp(); return; }   // 升級球：剛好升一級
     if (g.kind === 'heal') { p.hp = Math.min(p.maxHp, p.hp + g.value); this.bus.emit('heal:pickup', { value: g.value }); return; }
     p.xp += g.value * (p.stats.xp_gain || 1);
     this.bus.emit('gem:pickup', { id: g.id, value: g.value });

@@ -47,6 +47,7 @@ export class Hud {
       if (e.kind === 'altar') this.toast('✨ 前方出現回復祭壇');
       else if (e.name) this.toast(`❗ ${e.name}${e.desc && !e.fallback ? `：${e.desc}` : ''}`, 3.2);
     });
+    b.on('reward:phase', () => this.toast('✨ 魔王掉落升級球！', 2.5));
     b.on('wave:surge', () => this.toast('⚠️ 怪物大舉湧來！', 2.5));
     b.on('event:chest', (e) => e.reason === 'pre_boss' && this.toast('🎁 前方出現寶箱——魔王就要來了', 3));
     b.on('event:altar', (e) => this.toast(`💚 祭壇回復 ${e.heal} 生命`));
