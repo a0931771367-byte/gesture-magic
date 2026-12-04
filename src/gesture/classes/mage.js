@@ -124,7 +124,7 @@ export function createMage(spells = MAGE_SPELLS) {
     state: () => ({
       stage: s.stage, seq: [...s.seq], armed: armed()?.id || null,
       candidates: s.stage === "ready" ? candidates().map(c => c.id) : [],
-      readyProgress: Math.min(1, s.readyT / READY_HOLD),
+      readyProgress: READY_HOLD ? Math.min(1, s.readyT / READY_HOLD) : 0,
       sealProgress: Math.min(1, s.holdT / SEAL_HOLD), holdTok: s.holdTok,
       timeLeft: s.stage === "ready" && !armed() ? Math.max(0, TIMEOUT - s.t) : null,
       combo: Math.max(0, s.combo),

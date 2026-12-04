@@ -154,7 +154,10 @@ export function createGestureInput({
 
     /** 每個遊戲 frame 呼叫。辨識自己節流到 maxHz。 */
     update(now = performance.now()) {
-      if (source && now - lastPoll >= 1000 / hz - 2) {
+      if (source?.pollMany) {
+        // 重播：把該播的幀全部處理，時間戳照錄影檔
+        for (const f of source.pollMany(now)) process(f);
+      } else if (source && now - lastPoll >= 1000 / hz - 2) {
         const frame = source.poll(now);
         if (frame) { lastPoll = now; process(frame); }
       }

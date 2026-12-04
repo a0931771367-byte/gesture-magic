@@ -513,3 +513,13 @@ test("壓力測試：四職業在鏡頭雜訊下各 30 次，成功率 ≥ 90%�
   }
   assert.ok(ok >= 27, `rogue 成功 ${ok}/30`);
 });
+
+test("重播時畫面卡頓（每 300ms 才更新一次）也不會漏掉手勢", () => {
+  const frames = timeline([{ R: "two", secs: 0.4 }, { R: "fist", secs: 0.4 }, { R: "open", secs: 0.3 }, { R: "two", secs: 0.4 }, { R: "point", secs: 0.4 }, { R: "open", secs: 0.3 }]);
+  const rec = new Recorder(); rec.start(frames[0].t); frames.forEach(f => rec.push(f));
+  const events = [];
+  const g = createGestureInput({ onCommand: c => events.push(c), storage: memStore() });
+  g.useSource(new ReplaySource(rec.stop()));
+  for (let now = 0; now < 4000; now += 300) g.update(now);
+  assert.deepEqual(events.filter(e => e.type === "cast").map(e => e.skill), ["fire", "lightning"]);
+});

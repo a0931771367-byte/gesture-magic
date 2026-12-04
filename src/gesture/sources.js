@@ -116,7 +116,23 @@ export class CameraSource {
 export class ReplaySource {
   constructor(recording, { loop = false, speed = 1 } = {}) {
     this.rec = recording; this.loop = loop; this.speed = speed;
-    this.i = 0; this.t0 = null; this.done = false;
+    this.i = 0; this.t0 = null; this.done = false; this.loops = 0;
+    this.span = recording.frames.length ? recording.frames.at(-1).t + 33 : 0;
+  }
+  // 回傳到 now 為止所有該播的幀（畫面卡頓或分頁在背景時也不會跳過手勢）
+  pollMany(now) {
+    const F = this.rec.frames, out = [];
+    if (!F.length) return out;
+    if (this.t0 === null) this.t0 = now - F[0].t / this.speed;
+    const rt = (now - this.t0) * this.speed;
+    while (this.i < F.length && F[this.i].t <= rt) {
+      const f = F[this.i++];
+      out.push({ t: this.t0 + f.t / this.speed + this.loops * this.span, src: f.t, hands: f.hands });
+    }
+    if (this.i >= F.length) {
+      if (this.loop) { this.i = 0; this.loops++; this.t0 = now - this.loops * this.span; } else this.done = true;
+    }
+    return out;
   }
   poll(now) {
     const F = this.rec.frames;
