@@ -5,16 +5,16 @@ import { HAND_COLOR } from "./colors.js";
 
 const CSS = `
 .gcal{position:absolute;inset:0;background:rgba(6,10,20,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:16px;color:#fff;font:600 22px/1.4 system-ui,"Noto Sans TC",sans-serif;z-index:50;text-align:center}
+  gap:16px;color:#fff;font:600 26px/1.4 system-ui,"Noto Sans TC",sans-serif;z-index:50;text-align:center}
 .gcal h2{margin:0;font-size:30px}
 .gcal canvas{border-radius:14px;background:#000;width:min(64vw,640px);aspect-ratio:4/3}
 .gcal .steps{display:flex;gap:8px}.gcal .steps span{width:46px;height:8px;border-radius:4px;background:#ffffff33}
 .gcal .steps span.done{background:#5dff9b}.gcal .steps span.on{background:#ffd36b}
-.gcal .msg{font-size:18px;opacity:.85;min-height:1.4em}
+.gcal .msg{font-size:26px;min-height:1.4em;color:#ffd36b}
 .gcal .bar{width:min(64vw,640px);height:10px;border-radius:5px;background:#ffffff22;overflow:hidden}
 .gcal .bar i{display:block;height:100%;width:0;background:#ffd36b}
 .gcal button{font:inherit;font-size:18px;padding:8px 18px;border-radius:10px;border:0;cursor:pointer}
-.gcal .tips{font-size:18px;color:#ffd36b}
+.gcal .tips{font-size:24px;color:#ffd36b}
 `;
 
 export function runCalibration(gesture, parent, { video = null } = {}) {

@@ -57,3 +57,23 @@ export function classify(lm, wasPinching = false) {
     g = thumbOut && thumbDy < -0.55 ? "thumbup" : thumbOut && thumbDy > 0.55 ? "thumbdown" : "fist";
   return { g, size, pinching, pinchRatio };
 }
+
+/**
+ * 選卡用的數手指。接受幾種常見比法：
+ *   1：☝️　2：✌️　3：食中無名（🤟 以外的三指）、拇指＋食指＋中指、👌 型的 3（拇指扣食指、其他三指伸直）
+ * 拇指＋食指在台灣是「8」，不算 2。回傳 0 表示不是 1～3。
+ */
+export function countFingers(lm) {
+  const size = handSize(lm);
+  const idx = extended(lm, 8, 6), mid = extended(lm, 12, 10), ring = extended(lm, 16, 14), pky = extended(lm, 20, 18);
+  const thumbOut = dist(lm[4], lm[9]) / size > 0.85;
+  const okPinch = dist(lm[4], lm[8]) / size < PINCH_OUT;
+  if (okPinch && mid && ring && pky) return 3;           // 👌 型的 3
+  if (pky) return 0;
+  if (idx && mid && ring) return 3;
+  // 拇指＋食指＋中指：拇指要明顯張開（> 1 個手長），避免 ✌️ 拇指沒收好被當成 3
+  if (idx && mid && dist(lm[4], lm[9]) / size > 1.0) return 3;
+  if (idx && mid) return 2;
+  if (idx && !thumbOut) return 1;
+  return 0;
+}

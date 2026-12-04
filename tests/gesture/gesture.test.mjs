@@ -79,7 +79,7 @@ test("法師：畫歪的線不是三角形，會提示失敗且不施放", () =>
 
 test("法師：沒預備直接 ✊ → ✋ 不會施放；結印太慢會中斷", () => {
   assert.equal(run(timeline([{ R: "fist", secs: 0.6 }, { R: "open", secs: 0.5 }])).casts.length, 0);
-  const slow = run(timeline([{ R: "two", secs: 0.5 }, { R: null, secs: 2.8 }, { R: "fist", secs: 0.5 }, { R: "open", secs: 0.4 }]));
+  const slow = run(timeline([{ R: "two", secs: 0.5 }, { R: null, secs: 4.3 }, { R: "fist", secs: 0.5 }, { R: "open", secs: 0.4 }]));
   assert.equal(slow.casts.length, 0);
 });
 
@@ -301,4 +301,215 @@ test("真人速度換手勢（手指有過渡幀）四職業仍然都出得了�
     const { casts } = run(timeline(steps, { blend, jitter: 0.003 }), { classId: cls });
     assert.deepEqual(casts.map(c => c.skill), [skill], cls);
   }
+});
+
+// ================================================================ 第 2 輪審查後新增
+import { HandAssigner } from "../../src/gesture/sources.js";
+import { countFingers } from "../../src/gesture/classify.js";
+
+test("流氓：20 個亂數種子、各 20 秒亂比，誤射率每 4 分鐘 ≤ 2 次", () => {
+  const poses = ["open", "fist", "point", "two", "three", "thumbup", "thumbdown", "fistLow", "pinch"];
+  let shots = 0, secs = 0;
+  for (let seed = 1; seed <= 20; seed++) {
+    const rand = rng(seed * 7919);
+    const steps = Array.from({ length: 60 }, () => ({ R: poses[Math.floor(rand() * poses.length)], secs: 0.1 + rand() * 0.4 }));
+    secs += steps.reduce((a, s) => a + s.secs, 0);
+    shots += run(timeline(steps, { jitter: 0.004, blend: 0.15, seed }), { classId: "rogue" }).casts.length;
+  }
+  const per4min = shots / secs * 240;
+  assert.ok(per4min <= 2, `誤射 ${shots} 次／${secs.toFixed(0)} 秒＝每 4 分鐘 ${per4min.toFixed(2)} 次`);
+});
+
+test("流氓：慢慢扣住、快速彈出在 30Hz 與 15Hz 都成功；彈出拖 2 幀也成功", () => {
+  for (const hz of [30, 15]) {
+    const fr = timeline([{ R: "fist", secs: 0.4 }, { R: "flickLoad", secs: 0.4 }], { hz, blend: 0.15 })
+      .concat(timeline([{ R: "flickRelease", secs: 0.3 }], { hz, blend: 0, t0: 1000 + 0.8 * 1000 + 1000 / hz }));
+    assert.equal(run(fr, { classId: "rogue" }).casts.length, 1, `${hz}Hz`);
+  }
+  // 彈出過程有 2 幀過渡（約 67ms）
+  const a = timeline([{ R: "flickLoad", secs: 0.4 }]);
+  const b = timeline([{ R: "flickRelease", secs: 0.3 }], { t0: a.at(-1).t + 33.3 });
+  const mid = [1, 2].map(k => ({ t: a.at(-1).t + 33.3 * k, hands: { L: null, R: a.at(-1).hands.R.map((p, i) => ({ x: p.x + (b[0].hands.R[i].x - p.x) * k / 3, y: p.y + (b[0].hands.R[i].y - p.y) * k / 3, z: 0 })) } }));
+  b.forEach(f => (f.t += 66.6));
+  assert.equal(run([...a, ...mid, ...b], { classId: "rogue" }).casts.length, 1);
+});
+
+test("左右手標籤連續翻轉 5 幀（5% 機率）不會打斷火球和拉弓", () => {
+  const rand = rng(99);
+  const flipRun = (steps, cls) => {
+    let ok = 0;
+    for (let trial = 0; trial < 40; trial++) {
+      const frames = timeline(steps, { jitter: 0.003, seed: trial + 1 });
+      const asg = new HandAssigner();
+      let flipLeft = 0;
+      const fed = frames.map(f => {
+        if (flipLeft <= 0 && rand() < 0.05) flipLeft = 5;
+        const dets = [];
+        for (const k of ["L", "R"]) if (f.hands[k]) dets.push({ lm: f.hands[k], label: flipLeft > 0 ? (k === "L" ? "R" : "L") : k });
+        flipLeft--;
+        return { t: f.t, hands: asg.assign(dets, f.t) };
+      });
+      const { casts } = run(fed, { classId: cls });
+      if (casts.length === 1) ok++;
+    }
+    return ok;
+  };
+  const fire = flipRun([{ R: "two", secs: 0.5 }, { R: "fist", secs: 0.5 }, { R: "open", secs: 0.3 }], "mage");
+  const bow = flipRun([{ R: "pinch", secs: 1.4 }, { R: "open", secs: 0.3 }], "archer");
+  assert.ok(fire >= 38, `火球 ${fire}/40`);
+  assert.ok(bow >= 38, `拉弓 ${bow}/40`);
+});
+
+test("雙手交叉時標籤互換：用位置連續性維持左右手", () => {
+  const asg = new HandAssigner();
+  const L = hand("point", { cx: 0.7 }), R = hand("fist", { cx: 0.3 });
+  asg.assign([{ lm: L, label: "L" }, { lm: R, label: "R" }], 0);
+  const h = asg.assign([{ lm: L, label: "R" }, { lm: R, label: "L" }], 33);
+  assert.equal(classify(h.L).g, "point");
+  assert.equal(classify(h.R).g, "fist");
+});
+
+test("手追丟 0.1～0.45 秒，拉滿的弓回來後仍是 power 1；超過 0.5 秒才取消", () => {
+  for (const gap of [0.1, 0.2, 0.3, 0.45]) {
+    const { casts } = run(timeline([{ R: "pinch", secs: 1.3 }, { R: null, secs: gap }, { R: "pinch", secs: 0.2 }, { R: "open", secs: 0.3 }]), { classId: "archer" });
+    assert.equal(casts.length, 1, `gap ${gap}`);
+    assert.equal(casts[0].power, 1, `gap ${gap}`);
+  }
+  // 追丟中放手（回來已經張開）＝射出
+  const rel = run(timeline([{ R: "pinch", secs: 1.3 }, { R: null, secs: 0.3 }, { R: "open", secs: 0.3 }]), { classId: "archer" });
+  assert.equal(rel.casts.length, 1);
+  const lost = run(timeline([{ R: "pinch", secs: 1.3 }, { R: null, secs: 0.8 }, { R: "open", secs: 0.3 }]), { classId: "archer" });
+  assert.equal(lost.casts.length, 0);
+  assert.ok(lost.of("fail").some(f => f.reason === "hand_lost"));
+});
+
+test("魔劍士：劃線途中追丟 0.3 秒，回來繼續劃，裂縫不中斷", () => {
+  const { casts } = run(timeline([
+    { R: "pinch", secs: 0.3, Rpos: u => ({ cx: 0.25 + u * 0.15, cy: 0.45 }) }, { R: null, secs: 0.3 },
+    { R: "pinch", secs: 0.3, Rpos: u => ({ cx: 0.45 + u * 0.15, cy: 0.45 }) },
+    { R: "open", secs: 0.4, Rpos: u => ({ cx: 0.45, cy: 0.5, s: 0.18 + u * 0.08 }) },
+  ]), { classId: "sword" });
+  assert.equal(casts.length, 1);
+});
+
+test("選卡：各種比法的 3 都算 3、拇指＋食指（台灣的 8）不算；換手勢就取消", () => {
+  assert.equal(countFingers(hand("three")), 3);
+  assert.equal(countFingers(hand("threeThumb")), 3);
+  assert.equal(countFingers(hand("pinch")), 3);   // 👌 型的 3
+  assert.equal(countFingers(hand("two")), 2);
+  assert.equal(countFingers(hand("point")), 1);
+  assert.equal(countFingers(hand("eight")), 0);
+  assert.equal(countFingers(hand("open")), 0);
+  const events = [];
+  const g = createGestureInput({ onCommand: c => events.push(c), storage: memStore() });
+  g.setMenu(true);
+  for (const f of timeline([{ R: "threeThumb", secs: 0.6 }, { R: "open", secs: 0.3 }, { R: "threeThumb", secs: 1.3 }])) g.feed(f);
+  assert.deepEqual(events.filter(e => e.type === "choose").map(e => e.index), [3]);
+});
+
+test("法師節奏：單印招式從比 ✌️ 到出招 ≤ 500ms；連段每招 ≤ 700ms", () => {
+  // 每個手勢只比到剛好被認出來的長度：✌️ 0.15 秒、✊ 0.25 秒
+  const frames = timeline([{ R: "open", secs: 0.3 }, { R: "two", secs: 0.15 }, { R: "fist", secs: 0.25 }, { R: "open", secs: 0.2 }]);
+  const start = frames.find(f => classify(f.hands.R).g === "two").t;
+  const { casts } = run(frames);
+  assert.equal(casts.length, 1);
+  assert.ok(casts[0].t - start <= 500, `單發 ${casts[0].t - start}ms`);
+  // 連段：放完直接比下一個印
+  const steps = [{ R: "two", secs: 0.3 }];
+  for (let i = 0; i < 5; i++) steps.push({ R: ["fist", "point", "thumbup"][i % 3], secs: 0.3 }, { R: "open", secs: 0.2 });
+  const combo = run(timeline(steps, { blend: 0.1 }));
+  assert.equal(combo.casts.length, 5, combo.casts.map(c => c.skill).join());
+  const gaps = combo.casts.slice(1).map((c, i) => c.t - combo.casts[i].t);
+  assert.ok(Math.max(...gaps) <= 700, `連段間隔 ${gaps}`);
+});
+
+test("法師：印結成後可以握著等 5 秒再放；結錯印只退回預備，不用重比 ✌️", () => {
+  const hold = run(timeline([{ R: "two", secs: 0.4 }, { R: "fist", secs: 5.5 }, { R: "open", secs: 0.3 }]));
+  assert.deepEqual(hold.casts.map(c => c.skill), ["fire"]);
+  const wrong = run(timeline([{ R: "two", secs: 0.4 }, { R: "fist", secs: 0.4 }, { R: "thumbup", secs: 0.4 }, { R: "point", secs: 0.4 }, { R: "open", secs: 0.3 }]));
+  assert.ok(wrong.of("fail").some(f => f.reason === "bad_seal"));
+  assert.deepEqual(wrong.casts.map(c => c.skill), ["lightning"]);
+});
+
+test("結構化事件：ready、seal、fail、charge、charged 都會送，而且帶時間", () => {
+  const m = run(timeline([{ R: "two", secs: 0.4 }, { R: "fist", secs: 0.4 }, { R: "open", secs: 0.3 }]));
+  assert.ok(m.of("ready").length === 1 && m.of("seal")[0].armed === "fire");
+  assert.ok(m.events.every(e => typeof e.t === "number"));
+  const r = run(timeline([{ R: "flickLoad", secs: 0.3 }, { R: "flickRelease", secs: 0.2 }]), { classId: "rogue" });
+  assert.ok(r.of("charge").some(c => c.skill === "booger" && c.power === 1));
+  const s = run(timeline([{ R: "pinch", secs: 0.6, Rpos: u => ({ cx: 0.25 + u * 0.4, cy: 0.45 }) }, { R: "open", secs: 0.2 }]), { classId: "sword" });
+  assert.ok(s.of("charged").some(c => c.skill === "rift" && c.path.length > 5));
+});
+
+test("鍵盤優先：按鍵後 2 秒內手勢不送移動、不自動暫停；move 帶 active", () => {
+  const events = [];
+  const g = createGestureInput({ onCommand: c => events.push(c), storage: memStore() });
+  const frames = timeline([{ L: "point", secs: 0.6 }, { L: null, secs: 2.3 }]);
+  frames.forEach((f, i) => { if (i === 10) g.keyboardActivity(f.t); g.feed(f); });
+  const mv = events.filter(e => e.type === "move");
+  assert.equal(mv[15].forward, 0);
+  // 用鍵盤時把手放下不會暫停
+  assert.equal(events.filter(e => e.type === "pause").length, 0);
+  assert.equal(mv.at(-1).active, false);
+  const g2 = run(timeline([{ L: "point", secs: 0.6 }]));
+  assert.equal(g2.of("move").at(-1).active, true);
+});
+
+test("定速前進：☝️ 一次就自動前進，手放下也繼續，✋ 停下", () => {
+  const r = run(timeline([{ L: "point", secs: 0.5 }, { L: null, secs: 1 }, { L: "fist", secs: 0.5 }, { L: "open", secs: 0.5 }]), { cruise: true });
+  const mv = r.of("move");
+  assert.equal(mv[30].forward, 1);   // 手放下中
+  assert.equal(mv[50].forward, 1);   // 握拳轉向中
+  assert.equal(mv.at(-1).forward, 0);
+  assert.deepEqual(r.of("cruise").map(c => c.on), [true, false]);
+});
+
+test("MediaPipe 太慢時自動降頻，保住畫面 fps", () => {
+  const events = [];
+  const g = createGestureInput({ onCommand: c => events.push(c), storage: memStore() });
+  for (const f of timeline([{ R: "open", secs: 2 }])) g.feed({ ...f, detectMs: 50 });
+  assert.equal(events.filter(e => e.type === "gesture-rate").at(-1).hz, 15);
+  assert.equal(g.state.hz, 15);
+});
+
+// 壓力測試：模擬真實鏡頭的各種不完美一起來
+//   手歪 ±25°、手大小 0.12～0.26（遠近）、關鍵點抖動、幀間隔 ±20%、3% 掉幀、2% 機率左右手標籤連續翻轉 3 幀、
+//   真人速度換手勢（0.12 秒過渡；彈指的彈出是快速的）
+function noisy(steps, seed, { blend = 0.12 } = {}) {
+  const rand = rng(seed * 104729);
+  const frames = timeline(steps, { jitter: 0.005, blend, seed, rot: (rand() - 0.5) * 0.87, s: 0.12 + rand() * 0.14, timeJitter: 0.4 });
+  const asg = new HandAssigner();
+  let flip = 0;
+  return frames.filter(() => rand() > 0.03).map(f => {
+    if (flip <= 0 && rand() < 0.02) flip = 3;
+    const dets = [];
+    for (const k of ["L", "R"]) if (f.hands[k]) dets.push({ lm: f.hands[k], label: flip > 0 ? (k === "L" ? "R" : "L") : k });
+    flip--;
+    return { t: f.t, hands: asg.assign(dets, f.t) };
+  });
+}
+
+test("壓力測試：四職業在鏡頭雜訊下各 30 次，成功率 ≥ 90%、不會多放", () => {
+  const cases = {
+    mage: [[{ L: "open", R: "open", secs: 0.3 }, { L: "open", R: "two", secs: 0.4 }, { L: "open", R: "fist", secs: 0.4 }, { L: "open", R: "open", secs: 0.4 }], "fire"],
+    archer: [[{ L: "open", R: "open", secs: 0.3 }, { L: "open", R: "pinch", secs: 1.0 }, { L: "open", R: "open", secs: 0.4 }], "arrow"],
+    sword: [[{ L: "open", R: "open", secs: 0.3 }, { L: "open", R: "pinch", secs: 0.7, Rpos: u => ({ cx: 0.2 + u * 0.3, cy: 0.45 }) }, { L: "open", R: "open", secs: 0.6, Rpos: u => ({ cx: 0.35, cy: 0.5, s: 0.18 + u * 0.08 }) }], "rift"],
+  };
+  for (const [cls, [steps, skill]] of Object.entries(cases)) {
+    let ok = 0, extra = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const n = run(noisy(steps, seed), { classId: cls }).casts.filter(c => c.skill === skill).length;
+      if (n >= 1) ok++; if (n > 1) extra++;
+    }
+    assert.ok(ok >= 27, `${cls} 成功 ${ok}/30`);
+    assert.equal(extra, 0, `${cls} 多放 ${extra} 次`);
+  }
+  // 流氓：慢慢扣住（有過渡），快速彈出
+  let ok = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const load = noisy([{ L: "open", R: "fist", secs: 0.3 }, { L: "open", R: "flickLoad", secs: 0.35 }], seed);
+    const rel = noisy([{ L: "open", R: "flickRelease", secs: 0.3 }], seed, { blend: 0 }).map(f => ({ ...f, t: f.t - 1000 + load.at(-1).t + 33 }));
+    if (run([...load, ...rel], { classId: "rogue" }).casts.length === 1) ok++;
+  }
+  assert.ok(ok >= 27, `rogue 成功 ${ok}/30`);
 });

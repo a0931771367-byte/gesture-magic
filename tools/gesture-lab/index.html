@@ -39,7 +39,8 @@
   <select id="cls" title="職業">
     <option value="mage">法師</option><option value="sword">魔劍士</option><option value="rogue">流氓</option><option value="archer">弓箭手</option>
   </select>
-  <select id="move" title="左手移動模式"><option value="proto">左手：原型手勢</option><option value="joystick">左手：虛擬搖桿</option></select>
+  <select id="move" title="左手移動模式"><option value="proto">左手：手勢移動</option><option value="joystick">左手：虛擬搖桿</option></select>
+  <label class="file" title="☝️ 一次就自動前進，✌️ 或 ✋ 停下"><input id="cruise" type="checkbox"> 定速前進</label>
   <button id="menu" title="模擬升級選卡畫面">選卡模式</button>
   <button id="calib" disabled>校準</button>
   <button id="rec" disabled>● 錄製</button>
@@ -72,7 +73,7 @@
     </table></div>
     <div class="card"><h2>指令紀錄</h2><pre id="log"></pre></div>
     <div class="card small">
-      法師：✌️ 預備 → ✊ 火球／☝️ 落雷／👍 風刃／👌 畫三角形 冰牆／✊☝️👍 隕石 → ✋ 施放<br>
+      法師：✌️ 預備 → ✊ 火球／☝️ 落雷／👍 風刃／👌 畫三角形 冰牆／✊☝️👍 隕石 → ✋ 施放（放完 1 秒內可直接接下一個印）<br>
       魔劍士：👌 劃線 → ✋ 往前推｜流氓：拇指扣住食指 → 彈出｜弓箭手：👌 拉弓 → 放開<br>
       左手：☝️ 前進 ✌️ 後退 ✊ 左右移轉向 ✋ 停 👍 閃避 👎 互動｜雙手離開 2 秒暫停
     </div>
@@ -109,7 +110,7 @@ const g = createGestureInput({
   classId: "mage",
   onCommand(c) {
     switch (c.type) {
-      case "move": lastMove = c; break;
+      case "move": if (!keys.size) lastMove = c; break;
       case "aim": {
         const a = $("aim"); a.style.display = c.visible ? "block" : "none";
         if (c.visible) { a.style.left = c.x * 100 + "%"; a.style.top = c.y * 100 + "%"; }
@@ -120,14 +121,15 @@ const g = createGestureInput({
         banner(SKILL_NAME[c.skill] + (c.power != null ? ` ${Math.round(c.power * 100)}%` : ""), COLORS[c.skill]);
         if (c.latencyMs != null) { lat.push(c.latencyMs); if (lat.length > 50) lat.shift(); }
         const detect = g.stats.detectMs || 0;
-        if (c.latencyMs != null) { e2e.push(c.latencyMs + detect + 1000 / 30); if (e2e.length > 50) e2e.shift(); }
+        // 端到端估計只在真的開鏡頭時算（重播沒有鏡頭與辨識耗時）：手勢判定 + 辨識耗時 + 鏡頭一幀 + 畫面一幀
+        if (c.latencyMs != null && camera && detect) { e2e.push(c.latencyMs + detect + 1000 / 30 + 1000 / 60); if (e2e.length > 50) e2e.shift(); }
         player.fx.push({ skill: c.skill, t: 0, power: c.power ?? 1 });
         addLog(`cast ${c.skill}${c.power != null ? " power=" + c.power.toFixed(2) : ""}${c.aim ? ` aim=(${c.aim.x.toFixed(2)},${c.aim.y.toFixed(2)})` : ""}${c.path ? ` path=${c.path.length}點` : ""}  延遲 ${c.latencyMs}ms`, "cast");
         break;
       }
       case "hint": addLog(c.text, c.level); break;
-      case "charge": break;
-      case "choosing": break;
+      case "charge": case "choosing": case "ready": case "seal": case "charged": break;
+      case "fail": addLog(`fail ${c.skill} ${c.reason}`, "fail"); break;
       case "pause": $("paused").style.display = "flex"; addLog("pause"); break;
       case "resume": $("paused").style.display = "none"; addLog("resume"); break;
       default: addLog(JSON.stringify(c), "ok");
@@ -138,6 +140,11 @@ window.gesture = g; // 方便在主控台除錯
 
 $("cls").onchange = e => g.setClass(e.target.value);
 $("move").onchange = e => g.setMoveMode(e.target.value);
+$("cruise").onchange = e => g.setCruise(e.target.checked);
+// 鍵盤也能玩：WASD 送一樣形狀的 move，按鍵時手勢讓位
+const keys = new Set();
+addEventListener("keydown", e => { keys.add(e.code); g.keyboardActivity(); });
+addEventListener("keyup", e => keys.delete(e.code));
 $("menu").onclick = e => { const on = !e.target.classList.contains("on"); e.target.classList.toggle("on", on); g.setMenu(on); };
 
 $("go").onclick = async () => {
@@ -148,7 +155,8 @@ $("go").onclick = async () => {
     addLog(`攝影機已開啟（${camera.delegate}）`, "ok");
     if (!g.calibration) addLog("建議先按「校準」：12 秒，讓游標範圍符合你的手臂", "ok");
   } catch (err) {
-    addLog("攝影機或模型載入失敗：" + (err.message || err), "fail");
+    console.error(err);
+    addLog("攝影機開不起來：請確認瀏覽器已允許使用攝影機，或先載入錄影檔重播", "fail");
   }
 };
 $("nocam").onclick = () => { $("start").remove(); loadDemo("mage-all-spells"); };
@@ -207,6 +215,7 @@ let lastT = performance.now(), lastFrames = 0, hzT = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
   g.update(now);
+  if (keys.size) lastMove = { forward: (keys.has("KeyW") ? 1 : 0) - (keys.has("KeyS") ? 0.7 : 0), turn: (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0), strafe: 0 };
   const s = g.state;
   preview.draw(s);
   hint.update(s);
@@ -220,7 +229,7 @@ function loop(now) {
       const avg = Math.round(lat.reduce((a, b) => a + b, 0) / lat.length), mx = Math.max(...lat);
       $("s-lat").innerHTML = `<span class="${mx < 150 ? "good" : "bad"}">${avg} / ${mx} ms</span>`;
     }
-    if (e2e.length) $("s-e2e").textContent = `約 ${Math.round(e2e.reduce((a, b) => a + b, 0) / e2e.length)} ms`;
+    $("s-e2e").textContent = e2e.length ? `約 ${Math.round(e2e.reduce((a, b) => a + b, 0) / e2e.length)} ms` : camera ? "—" : "—（重播不估計）";
   }
   $("s-move").textContent = `前進 ${lastMove.forward.toFixed(2)}　轉向 ${lastMove.turn.toFixed(2)}`;
   requestAnimationFrame(loop);

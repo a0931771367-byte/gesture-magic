@@ -11,10 +11,11 @@ import { createMage, MAGE_SPELLS } from "./classes/mage.js";
 import { createSword } from "./classes/sword.js";
 import { createRogue } from "./classes/rogue.js";
 import { createArcher } from "./classes/archer.js";
-import { CameraSource, ReplaySource, Recorder } from "./sources.js";
+import { CameraSource, ReplaySource, Recorder, HandAssigner } from "./sources.js";
+import { countFingers } from "./classify.js";
 import { loadCalibration, saveCalibration } from "./calibration.js";
 
-export { CameraSource, ReplaySource, Recorder, MAGE_SPELLS };
+export { CameraSource, ReplaySource, Recorder, HandAssigner, MAGE_SPELLS };
 export { LABEL, ICON } from "./classify.js";
 
 const FACTORIES = { mage: createMage, sword: createSword, rogue: createRogue, archer: createArcher };
@@ -23,7 +24,7 @@ export const CLASS_IDS = Object.keys(FACTORIES);
 const PAUSE_AFTER = 2.0;     // 雙手離開幾秒自動暫停
 const RESUME_AFTER = 0.4;    // 手回來幾秒自動繼續
 const CHOOSE_HOLD = 1.0;     // 選卡：比 1／2／3 停多久
-const CHOOSE_G = { point: 1, two: 2, three: 3 };
+const KB_QUIET = 2000;        // 最近 2 秒有鍵盤輸入：手勢不送移動、不自動暫停（鍵盤優先）
 
 export function createGestureInput({
   onCommand = () => {},
@@ -31,14 +32,18 @@ export function createGestureInput({
   moveMode = "proto",
   autoPause = true,
   maxHz = 30,
+  cruise = false,
   storage = typeof localStorage !== "undefined" ? localStorage : null,
 } = {}) {
   const H = { L: new Hand("L"), R: new Hand("R") };
   const movement = createMovement();
   movement.mode = moveMode;
+  movement.cruise = cruise;
+  let hz = maxHz;              // 實際辨識頻率：MediaPipe 太慢時自動降到 20／15Hz，保住遊戲畫面 fps
+  let kbT = -1e9, armT = { L: 0, R: 0 };
   let recog = (FACTORIES[classId] || createMage)();
   let source = null, lastFrameT = null, lastPoll = -1e9;
-  let menu = false, paused = false, goneT = 0, backT = 0, choose = { g: null, t: 0 };
+  let menu = false, paused = false, goneT = 0, backT = 0, choose = { n: 0, t: 0, frames: 0, cand: 0, done: false };
   let move = { forward: 0, strafe: 0, turn: 0 };
   let hint = { text: "", level: "info", t: 0 };
   const recorder = new Recorder();
@@ -50,7 +55,8 @@ export function createGestureInput({
   const cal = loadCalibration(storage);
   if (cal) applyCalibration(cal, false);
 
-  const emit = cmd => { for (const fn of listeners) fn(cmd); };
+  let nowT = 0;
+  const emit = cmd => { if (cmd.t == null) cmd.t = nowT; for (const fn of listeners) fn(cmd); };
   const toAim = p => (p ? { x: p.x, y: p.y } : null);
 
   function applyCalibration(c, persist = true) {
@@ -62,10 +68,16 @@ export function createGestureInput({
 
   function process(frame) {
     const now = frame.t;
+    nowT = now;
     const dt = lastFrameT === null ? 1 / maxHz : Math.min(0.1, (now - lastFrameT) / 1000);
     lastFrameT = now;
     stats.frames++;
-    if (frame.detectMs != null) stats.detectMs = stats.detectMs * 0.9 + frame.detectMs * 0.1;
+    if (frame.detectMs != null) {
+      stats.detectMs = stats.detectMs ? stats.detectMs * 0.9 + frame.detectMs * 0.1 : frame.detectMs;
+      // 自動降頻：辨識太花時間就少做幾次，避免拖垮渲染
+      const want = stats.detectMs > 45 ? 15 : stats.detectMs > 25 ? 20 : maxHz;
+      if (want !== hz && stats.frames > 30) { hz = want; emit({ type: "gesture-rate", hz }); }
+    }
     recorder.push(frame);
     for (const fn of frameListeners) fn(frame, dt);
     if (suspended) { move = { forward: 0, strafe: 0, turn: 0 }; return; }
@@ -73,6 +85,8 @@ export function createGestureInput({
     const fast = recog.fast?.() || null;
     H.L.update(frame.hands.L, dt, now);
     H.R.update(frame.hands.R, dt, now, fast);
+    for (const k of ["L", "R"]) armT[k] = H[k].present ? armT[k] + dt : Math.max(0, armT[k] - dt * 2);
+    const kbActive = now - kbT < KB_QUIET;
 
     const ctx = {
       L: H.L, R: H.R, dt, now, menu, emit,
@@ -83,27 +97,30 @@ export function createGestureInput({
         if (path) cmd.path = path.map(toAim);
         if (latencyMs != null) { cmd.latencyMs = Math.round(latencyMs); stats.latency.push(cmd.latencyMs); if (stats.latency.length > 200) stats.latency.shift(); }
         stats.casts++;
-        hint = { text: "", level: "info", t: now }; // 出招後清掉「解印完成」之類的舊提示
+        hint = { text: "", level: "info", t: now }; // 出招後清掉「印結成了」之類的舊提示
         emit(cmd);
       },
     };
 
     // 自動暫停：雙手都不見 2 秒
     const anyHand = H.L.present || H.R.present;
-    if (autoPause) {
-      if (!anyHand) { goneT += dt; backT = 0; if (!paused && goneT >= PAUSE_AFTER) { paused = true; emit({ type: "pause", source: "gesture" }); } }
+    if (autoPause && !kbActive) {
+      if (!anyHand) { goneT += dt; backT = 0; if (!paused && goneT >= PAUSE_AFTER) { paused = true; recog.reset(); movement.reset(); emit({ type: "pause", source: "gesture" }); } }
       else { goneT = 0; if (paused) { backT += dt; if (backT >= RESUME_AFTER) { paused = false; emit({ type: "resume", source: "gesture" }); } } }
     }
 
     if (menu) {
-      // 選卡：任一隻手比 1／2／3 停 1 秒
-      const h = [H.L, H.R].find(x => x.present && CHOOSE_G[x.stable]);
-      const g = h ? h.stable : null;
-      if (g !== choose.g) choose = { g, t: 0 };
-      else if (g) {
+      // 選卡：任一隻手比 1／2／3 根手指停 1 秒。比法見 classify.countFingers
+      let n = 0;
+      for (const h of [H.R, H.L]) if (h.present) { n = countFingers(h.pts); if (n) break; }
+      // 自己去抖動：同一個數字連續 3 幀才算
+      if (n === choose.cand) choose.frames++; else { choose.cand = n; choose.frames = 1; }
+      const stableN = choose.frames >= 3 ? choose.cand : choose.n;
+      if (stableN !== choose.n) { choose.n = stableN; choose.t = 0; choose.done = false; }
+      else if (stableN && !choose.done) {
         choose.t += dt;
-        emit({ type: "choosing", index: CHOOSE_G[g], progress: Math.min(1, choose.t / CHOOSE_HOLD) });
-        if (choose.t >= CHOOSE_HOLD) { emit({ type: "choose", index: CHOOSE_G[g], source: "gesture" }); choose = { g: "__done", t: 0 }; }
+        emit({ type: "choosing", index: stableN, progress: Math.min(1, choose.t / CHOOSE_HOLD) });
+        if (choose.t >= CHOOSE_HOLD) { emit({ type: "choose", index: stableN, source: "gesture" }); choose.done = true; }
       }
       move = { forward: 0, strafe: 0, turn: 0 };
       return;
@@ -111,8 +128,16 @@ export function createGestureInput({
     if (paused) { move = { forward: 0, strafe: 0, turn: 0 }; return; }
 
     move = { ...movement.update(ctx) };
+    if (kbActive) move = { forward: 0, strafe: 0, turn: 0 };
     recog.update(ctx);
     emit({ type: "aim", x: H.R.palm?.x ?? null, y: H.R.palm?.y ?? null, visible: !!H.R.palm });
+  }
+
+  // active：手勢這一幀有沒有在控制移動（看得到左手、沒選卡、沒暫停、最近沒按鍵盤）。
+  // 遊戲層用它決定要聽手勢還是鍵盤；active=false 的 0 不代表「✋ 停」。
+  function emitMove() {
+    const active = lastFrameT !== null && H.L.present && !menu && !paused && !suspended && nowT - kbT >= KB_QUIET;
+    emit({ type: "move", ...move, active: active || move.forward !== 0, source: "gesture" });
   }
 
   const api = {
@@ -129,14 +154,18 @@ export function createGestureInput({
 
     /** 每個遊戲 frame 呼叫。辨識自己節流到 maxHz。 */
     update(now = performance.now()) {
-      if (source && now - lastPoll >= 1000 / maxHz - 2) {
+      if (source && now - lastPoll >= 1000 / hz - 2) {
         const frame = source.poll(now);
         if (frame) { lastPoll = now; process(frame); }
       }
-      emit({ type: "move", ...move, source: "gesture" });
+      emitMove();
     },
     /** 直接餵一幀（測試、回放工具用）。 */
-    feed(frame) { process(frame); emit({ type: "move", ...move, source: "gesture" }); },
+    feed(frame) { process(frame); emitMove(); },
+    /** 鍵盤層每次有按鍵就呼叫：2 秒內手勢不送移動、不自動暫停，避免和鍵盤打架 */
+    keyboardActivity(now = performance.now()) { kbT = now; },
+    setAutoPause(on) { autoPause = !!on; if (!on && paused) { paused = false; emit({ type: "resume", source: "gesture" }); } },
+    setCruise(on) { movement.cruise = on; },
 
     setClass(id) { if (!FACTORIES[id]) return false; recog = FACTORIES[id](); return true; },
     get classId() { return recog.id; },
@@ -162,10 +191,14 @@ export function createGestureInput({
         cursor: h.cursor, palm: h.palm, pts: h.pts,
       });
       return {
-        t: lastFrameT, classId: recog.id, moveMode: movement.mode, menu, paused,
+        t: lastFrameT, classId: recog.id, moveMode: movement.mode, menu, paused, hz,
+        cruise: movement.cruise, cruising: movement.cruising,
+        armSeconds: { L: armT.L, R: armT.R },
+        // 剛追丟（0.6 秒內）：職業狀態還保留著，HUD 可以顯示「追丟中」
+        lost: { L: !H.L.present && H.L.lostT < 0.6, R: !H.R.present && H.R.lostT < 0.6 },
         L: side(H.L), R: side(H.R), move: { ...move },
         stickAnchor: movement.mode === "joystick" ? movement.anchor : null,
-        cls: recog.state(), hint, choose: choose.g && CHOOSE_G[choose.g] ? { index: CHOOSE_G[choose.g], progress: Math.min(1, choose.t / CHOOSE_HOLD) } : null,
+        cls: recog.state(), hint, choose: menu && choose.n ? { index: choose.n, progress: Math.min(1, choose.t / CHOOSE_HOLD) } : null,
       };
     },
   };

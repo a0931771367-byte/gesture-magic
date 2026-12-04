@@ -6,16 +6,68 @@ const MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`
 const MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
 
 // 把 MediaPipe 的結果換成 L／R。MediaPipe 的 handedness 在未鏡像畫面上就是使用者自己的左右手。
+// 單看標籤不夠：單手入鏡或雙手交叉時，標籤常常連續好幾幀翻轉，招式就會斷掉。
+// HandAssigner 加上時間連續性：
+//   - 單手：如果和上一幀同一隻手的位置很近，沿用上一幀的邊；標籤要連續 FLIP_FRAMES 幀都說另一邊才換。
+//   - 雙手：通常照標籤；兩隻被標成同一邊、或照標籤分配會讓兩隻手「瞬間交換位置」時，改用最近鄰分配。
+const palmOf = lm => ({ x: (lm[0].x + lm[9].x) / 2, y: (lm[0].y + lm[9].y) / 2 });
+const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const copyLm = lm => lm.map(p => ({ x: p.x, y: p.y, z: p.z }));
+
+export class HandAssigner {
+  constructor({ swap = false, flipFrames = 6, near = 0.15, memoryMs = 400 } = {}) {
+    this.swap = swap; this.flipFrames = flipFrames; this.near = near; this.memoryMs = memoryMs;
+    this.last = { L: null, R: null };   // { palm, t }
+    this.flip = 0;
+  }
+  reset() { this.last = { L: null, R: null }; this.flip = 0; }
+  /** dets: [{ lm, label: "L"|"R" }]（label 已套用 swap 前的原始標籤） */
+  assign(dets, now) {
+    const hands = { L: null, R: null };
+    const fresh = k => this.last[k] && now - this.last[k].t <= this.memoryMs ? this.last[k] : null;
+    const lab = d => (this.swap ? (d.label === "L" ? "R" : "L") : d.label);
+    if (dets.length === 1) {
+      const d = dets[0], p = palmOf(d.lm), want = lab(d);
+      const other = want === "L" ? "R" : "L";
+      const prevOther = fresh(other), prevSame = fresh(want);
+      let side = want;
+      // 上一幀那隻手在另一邊、而且就在旁邊 → 多半是標籤翻轉，先沿用
+      if (prevOther && !prevSame && d2(prevOther.palm, p) < this.near) {
+        this.flip++;
+        side = this.flip >= this.flipFrames ? want : other;
+        if (side === want) this.flip = 0;
+      } else this.flip = 0;
+      hands[side] = copyLm(d.lm);
+    } else if (dets.length >= 2) {
+      const [a, b] = dets.slice(0, 2);
+      const pa = palmOf(a.lm), pb = palmOf(b.lm);
+      let aSide = lab(a), bSide = lab(b);
+      const pl = fresh("L"), pr = fresh("R");
+      if (pl && pr) {
+        const costAL = d2(pa, pl.palm) + d2(pb, pr.palm), costAR = d2(pa, pr.palm) + d2(pb, pl.palm);
+        const nnA = costAL <= costAR ? "L" : "R";
+        const labelCost = aSide === "L" ? costAL : costAR;
+        // 標籤相同，或照標籤分配的移動距離是最近鄰的 2 倍以上 → 用最近鄰
+        if (aSide === bSide || labelCost > Math.min(costAL, costAR) * 2 + 0.02) { aSide = nnA; bSide = nnA === "L" ? "R" : "L"; }
+      } else if (aSide === bSide) {
+        // 沒有歷史可參考：畫面上（鏡像後）靠左的是左手
+        const aLeft = 1 - pa.x < 1 - pb.x;
+        aSide = aLeft ? "L" : "R"; bSide = aLeft ? "R" : "L";
+      }
+      hands[aSide] = copyLm(a.lm); hands[bSide] = copyLm(b.lm);
+      this.flip = 0;
+    }
+    for (const k of ["L", "R"]) if (hands[k]) this.last[k] = { palm: palmOf(hands[k]), t: now };
+    return hands;
+  }
+}
+
+/** 舊介面：只看標籤（保留給簡單用途） */
 export function splitHands(landmarks, handedness, swap = false) {
-  const hands = { L: null, R: null };
-  (landmarks || []).forEach((lm, i) => {
-    const raw = handedness?.[i]?.[0]?.categoryName || "Right";
-    let side = raw === "Left" ? "L" : "R";
-    if (swap) side = side === "R" ? "L" : "R";
-    if (hands[side]) side = side === "R" ? "L" : "R"; // 兩隻都判成同一邊時，第二隻給另一邊
-    if (!hands[side]) hands[side] = lm.map(p => ({ x: p.x, y: p.y, z: p.z }));
-  });
-  return hands;
+  return new HandAssigner({ swap, flipFrames: 1 }).assign(toDets(landmarks, handedness), 0);
+}
+export function toDets(landmarks, handedness) {
+  return (landmarks || []).map((lm, i) => ({ lm, label: (handedness?.[i]?.[0]?.categoryName || "Right") === "Left" ? "L" : "R" }));
 }
 
 /** 攝影機 + MediaPipe。start() 失敗會 throw，呼叫端改用鍵盤。 */
@@ -23,6 +75,7 @@ export class CameraSource {
   constructor(video, { swap = false, width = 640, height = 480 } = {}) {
     this.video = video; this.swap = swap; this.width = width; this.height = height;
     this.landmarker = null; this.lastVideoTime = -1; this.stream = null;
+    this.assigner = new HandAssigner({ swap });
     this.delegate = null;
   }
   async start(onStatus = () => {}) {
@@ -49,7 +102,8 @@ export class CameraSource {
     const t0 = performance.now();
     const res = this.landmarker.detectForVideo(v, now);
     const detectMs = performance.now() - t0;
-    return { t: now, detectMs, hands: splitHands(res.landmarks, res.handedness || res.handednesses, this.swap) };
+    this.assigner.swap = this.swap;
+    return { t: now, detectMs, hands: this.assigner.assign(toDets(res.landmarks, res.handedness || res.handednesses), now) };
   }
   stop() {
     this.stream?.getTracks().forEach(t => t.stop());

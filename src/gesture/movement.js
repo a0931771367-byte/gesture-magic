@@ -1,7 +1,9 @@
 // 左手移動。兩種模式：
 //   proto    原型手勢：☝️ 前進、✌️ 後退、✊ 握拳左右移＝轉向、✋ 停（預設）
 //   joystick 虛擬搖桿：✊ 握拳＝抓住搖桿，手往上／下＝前進／後退，往左／右＝轉向，✋ 放開
-// 兩種模式共用：👍 閃避、👎 互動（各觸發一次，要換手勢才會再觸發）。
+// 兩種模式共用：👍 閃避、👎 互動（手勢一確認就觸發一次，要換手勢才會再觸發）。
+// 定速前進（cruise，可在設定開啟，減輕手痠）：☝️ 停 0.3 秒＝開始自動前進，之後手可以放下或改成握拳轉向；
+//   ✌️ 或 ✋ 停 0.3 秒＝停下來。
 //
 // 方向約定：forward > 0 前進；turn > 0 往右轉；strafe > 0 往右平移。數值 -1..1，遊戲層乘上速度。
 
@@ -16,11 +18,12 @@ const ramp = (d, dead, full) => {
 };
 
 export function createMovement() {
-  const st = { mode: "proto", anchor: null, fired: null, out: { forward: 0, strafe: 0, turn: 0 } };
+  const st = { mode: "proto", cruise: false, cruising: false, anchor: null, fired: null, out: { forward: 0, strafe: 0, turn: 0 } };
 
   function oneShot(ctx, L) {
     const g = L.stable;
-    if ((g === "thumbup" || g === "thumbdown") && L.since >= HOLD * 0.7) {
+    // 👍／👎 的形狀很特別，誤判風險低：去抖動 3 幀（約 100ms）確認後立刻觸發
+    if (g === "thumbup" || g === "thumbdown") {
       if (st.fired !== g) {
         st.fired = g;
         ctx.emit({ type: g === "thumbup" ? "dodge" : "interact" });
@@ -31,7 +34,8 @@ export function createMovement() {
   function update(ctx) {
     const L = ctx.L, o = st.out;
     o.forward = o.strafe = o.turn = 0;
-    if (!L.present || ctx.menu) { st.anchor = null; return o; }
+    if (ctx.menu) { st.anchor = null; return o; }
+    if (!L.present) { st.anchor = null; if (st.cruising) o.forward = 1; return o; }
     oneShot(ctx, L);
     const g = L.stable;
     if (L.changed) st.anchor = null;
@@ -45,7 +49,10 @@ export function createMovement() {
     }
 
     // proto
+    if (st.cruising) o.forward = 1;
     if (L.since < HOLD) return o;
+    if (st.cruise && g === "point" && !st.cruising) { st.cruising = true; ctx.emit({ type: "cruise", on: true }); }
+    if (st.cruising && (g === "two" || g === "open")) { st.cruising = false; o.forward = 0; ctx.emit({ type: "cruise", on: false }); return o; }
     if (g === "point") o.forward = 1;
     else if (g === "two") o.forward = -0.7;
     else if (g === "fist" && L.palm) {
@@ -61,6 +68,9 @@ export function createMovement() {
     get mode() { return st.mode; },
     set mode(m) { st.mode = m === "joystick" ? "joystick" : "proto"; st.anchor = null; },
     get anchor() { return st.anchor; },
-    reset() { st.anchor = null; st.fired = null; },
+    get cruise() { return st.cruise; },
+    set cruise(on) { st.cruise = !!on; if (!on) st.cruising = false; },
+    get cruising() { return st.cruising; },
+    reset() { st.anchor = null; st.fired = null; st.cruising = false; },
   };
 }

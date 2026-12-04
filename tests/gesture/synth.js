@@ -28,6 +28,9 @@ const THUMB = {
   tuckLow: [[-0.25, -0.3], [-0.4, -0.5], [-0.35, -0.6], [-0.3, -0.62]],
   up: [[-0.3, -0.3], [-0.45, -0.5], [-0.7, -1.0], [-0.88, -1.5]],
   down: [[-0.3, -0.3], [-0.55, -0.5], [-0.7, -0.05], [-0.8, 0.4]],
+  // 彈指時拇指當「砧板」幾乎不動，只有食指彈出去
+  anvil: [[-0.25, -0.3], [-0.4, -0.5], [-0.38, -0.6], [-0.37, -0.62]],
+  wide: [[-0.3, -0.3], [-0.6, -0.45], [-0.85, -0.6], [-1.1, -0.7]],
 };
 
 // 每個手勢：四指伸直與否（食、中、無名、小）+ 拇指
@@ -44,7 +47,10 @@ const POSES = {
   // 流氓蓄力：拇指扣住食指指尖（四指彎）
   flickLoad: { f: [0, 0, 0, 0], th: "tuck", load: true },
   // 流氓彈出：食指彈直、拇指張開、其他彎著
-  flickRelease: { f: [1, 0, 0, 0], th: "out" },
+  flickRelease: { f: [1, 0, 0, 0], th: "anvil" },
+  // 選卡的其他比法
+  threeThumb: { f: [1, 1, 0, 0], th: "wide" },   // 拇指＋食指＋中指
+  eight: { f: [1, 0, 0, 0], th: "wide" },        // 拇指＋食指（台灣的 8）
 };
 
 /**
@@ -53,7 +59,7 @@ const POSES = {
  * @param {{cx:number, cy:number, s:number, jitter:number, rand:()=>number}} o
  *   cx, cy 掌心位置（原始座標）；s 手大小（畫面高度比例，約 0.18）
  */
-export function hand(name, { cx = 0.5, cy = 0.5, s = 0.18, jitter = 0, rand = Math.random } = {}) {
+export function hand(name, { cx = 0.5, cy = 0.5, s = 0.18, jitter = 0, rand = Math.random, rot = 0 } = {}) {
   const P = POSES[name];
   if (!P) throw new Error("沒有這個手勢：" + name);
   const pts = [];
@@ -62,10 +68,11 @@ export function hand(name, { cx = 0.5, cy = 0.5, s = 0.18, jitter = 0, rand = Ma
   finger(5, P.f[0], pts); finger(9, P.f[1], pts); finger(13, P.f[2], pts); finger(17, P.f[3], pts);
   if (P.pinch) { pts[8] = [-0.55, -1.5]; pts[7] = [-0.5, -1.35]; pts[4] = [-0.6, -1.45]; pts[3] = [-0.65, -1.1]; }
   if (P.load) { pts[4] = [-0.37, -0.62]; }
-  // 掌心（手腕和中指根部中點）放到 cx, cy
-  return pts.map(([x, y]) => ({
+  // 手腕為軸在畫面平面上旋轉 rot 弧度（手歪一邊），再把掌心（手腕和中指根部中點）放到 cx, cy
+  const c = Math.cos(rot), si = Math.sin(rot);
+  return pts.map(([x0, y0]) => [x0 * c - y0 * si, x0 * si + y0 * c]).map(([x, y]) => ({
     x: cx + (x * s) / AR + (jitter ? (rand() - 0.5) * jitter : 0),
-    y: cy + (y + 0.5) * s + (jitter ? (rand() - 0.5) * jitter : 0),
+    y: cy + (y + 0.5 * c) * s + (jitter ? (rand() - 0.5) * jitter : 0),
     z: 0,
   }));
 }
@@ -81,7 +88,7 @@ export function rng(seed = 1) {
  * steps: [{ R: 手勢|null, L: 手勢|null, secs, Rpos:(u)=>({cx,cy,s}), Lpos }]
  * u 是這一段的進度 0..1，可用來做移動、往前推（改 s）。
  */
-export function timeline(steps, { hz = 30, t0 = 1000, jitter = 0, seed = 7, blend = 0 } = {}) {
+export function timeline(steps, { hz = 30, t0 = 1000, jitter = 0, seed = 7, blend = 0, rot = 0, s: size, timeJitter = 0 } = {}) {
   // blend：換手勢時用幾秒慢慢變過去（真人換手勢約 0.1～0.2 秒，中間是半彎的手指）。0 = 瞬間切換
   const rand = rng(seed);
   const frames = [];
@@ -97,14 +104,16 @@ export function timeline(steps, { hz = 30, t0 = 1000, jitter = 0, seed = 7, blen
       const u = n === 1 ? 1 : i / (n - 1);
       const mk = (side, g, pos, def) => {
         if (!g) return null;
-        let lm = hand(g, { ...def, ...(pos ? pos(u) : {}), jitter, rand });
+        const p = pos ? pos(u) : {};
+        if (size && p.s) p.s = p.s * size / 0.18;
+        let lm = hand(g, { ...def, ...(size ? { s: size } : {}), ...p, jitter, rand, rot });
         if (nb && i < nb && from[side]) lm = lerp(from[side], lm, (i + 1) / (nb + 1));
         return lm;
       };
       const f = { t, hands: { R: mk("R", st.R, st.Rpos, { cx: 0.35, cy: 0.5 }), L: mk("L", st.L, st.Lpos, { cx: 0.7, cy: 0.55 }) } };
       frames.push(f);
       prev = { R: f.hands.R, L: f.hands.L };
-      t += dt;
+      t += dt * (timeJitter ? 1 + (rand() - 0.5) * timeJitter : 1);
     }
   }
   return frames;

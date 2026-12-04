@@ -29,7 +29,7 @@ export class Hand {
     this.hist = [];           // 最近 0.5 秒手的大小，偵測往前推
     this.pushCd = 0;
     this.pushRatio = 1; this.pushT = null;
-    this.lostT = 0;           // 消失多久
+    this.lostT = 99;          // 消失多久（一開始當作很久沒看到）
   }
   get present() { return !!this.pts; }
   get changed() { return this.stable !== this.last; }
@@ -45,7 +45,7 @@ export class Hand {
    * @param {Array|null} lm 關鍵點或 null（沒看到）
    * @param {number} dt 秒
    * @param {number} now 毫秒
-   * @param {object} fast 哪些手勢只要 2 幀就確認（例如已解印時的 ✋）
+   * @param {object} fast 哪些手勢只要 2 幀就確認（例如印結成時的 ✋）
    */
   update(lm, dt, now, fast = null) {
     this.last = this.stable;

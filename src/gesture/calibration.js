@@ -44,7 +44,7 @@ export function createCalibration() {
     if (step.id === "right") {
       if (L && !R) st.seen.L += dt; else if (R && !L) st.seen.R += dt;
       ok = !!(L || R) && !(L && R);
-      st.msg = L && R ? "只要舉一隻手（右手）" : !L && !R ? "看不到手，靠近一點或打亮燈" : "很好，保持";
+      st.msg = L && R ? "只要舉右手就好" : !L && !R ? "看不到手！靠近一點，或把燈開亮一點" : "很好，保持住";
     } else if (step.id === "sweepR" || step.id === "sweepL") {
       const want = step.id === "sweepR" ? "R" : "L";
       const h = sideOf(frame, want, st.seen.L > st.seen.R);
@@ -77,10 +77,10 @@ export function createCalibration() {
     const swap = st.seen.L > st.seen.R;
     const size = st.sizes.length ? st.sizes.reduce((a, b) => a + b, 0) / st.sizes.length : null;
     const tips = [];
-    if (size != null && size > SIZE_NEAR) tips.push("手離鏡頭太近，往後退半步，手勢會更穩");
-    if (size != null && size < SIZE_FAR) tips.push("手離鏡頭太遠，往前一點");
+    if (size != null && size > SIZE_NEAR) tips.push("手離鏡頭太近了，往後退半步，手勢會更穩");
+    if (size != null && size < SIZE_FAR) tips.push("手離鏡頭太遠了，往前站一點");
     const rate = st.frames ? st.hit / st.frames : 0;
-    if (rate < 0.7) tips.push("手常常追丟，試著打亮正面的燈、避免背光");
+    if (rate < 0.7) tips.push("手常常跟丟了：把面前的燈打開，別背對窗戶");
     st.result = {
       swap, rangeR: range(st.pts.R), rangeL: range(st.pts.L),
       handSize: size, trackRate: Math.round(rate * 100) / 100, tips, at: new Date().toISOString(),
