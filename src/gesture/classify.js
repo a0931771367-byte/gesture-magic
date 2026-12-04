@@ -12,6 +12,13 @@ export const extended = (lm, tip, pip) => dist(lm[0], lm[tip]) > dist(lm[0], lm[
 // 手的大小：手腕到中指根部。用來把所有距離正規化，手離鏡頭遠近都一樣判斷
 export const handSize = lm => dist(lm[0], lm[9]) || 1e-3;
 
+// 四指的伸直程度：指尖離手腕 ÷ 第二關節離手腕（伸直約 1.35，完全彎起約 0.5～0.8）
+export const fingerRatios = lm => [[8, 6], [12, 10], [16, 14], [20, 18]].map(([t, p]) => dist(lm[0], lm[t]) / (dist(lm[0], lm[p]) || 1e-3));
+// 法師「預備」用的嚴格 ✌️：食指、中指要真的伸直，無名指、小指要真的彎起來。
+// 一般分類的 1.12 太寬：慢慢握拳時手指依序彎下，會經過半彎的 ✌️。
+export const STRICT_EXT = 1.25, STRICT_CURL = 0.9;
+export const strictTwo = r => r[0] > STRICT_EXT && r[1] > STRICT_EXT && r[2] < STRICT_CURL && r[3] < STRICT_CURL;
+
 export const GESTURES = ["open", "fist", "point", "two", "three", "pinch", "thumbup", "thumbdown", "other", "none"];
 
 export const LABEL = {

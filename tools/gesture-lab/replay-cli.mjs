@@ -13,6 +13,8 @@ const opt = k => { const i = args.indexOf("--" + k); return i >= 0 ? args[i + 1]
 if (!file) { console.error("用法：node tools/gesture-lab/replay-cli.mjs <錄影檔.json> [--class mage] [--move proto] [--json]"); process.exit(2); }
 
 const rec = JSON.parse(readFileSync(file, "utf8"));
+// 用 glob 一次跑整個 fixtures 資料夾時會連 index.json 一起傳進來：不是錄影檔就跳過
+if (!Array.isArray(rec?.frames)) { console.log(`略過 ${file}：不是錄影檔（沒有 frames）`); process.exit(0); }
 const classId = opt("class") || rec.classId || "mage";
 const events = [];
 const g = createGestureInput({ onCommand: c => events.push(c), classId, moveMode: opt("move") || rec.moveMode || "proto", storage: null });

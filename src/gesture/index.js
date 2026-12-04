@@ -23,9 +23,14 @@ export const CLASS_IDS = Object.keys(FACTORIES);
 
 const PAUSE_AFTER = 2.0;     // 雙手離開幾秒自動暫停
 const RESUME_AFTER = 0.4;    // 手回來幾秒自動繼續
-const CHOOSE_HOLD = 1.0;     // 選卡：比 1／2／3 停多久
-const KB_QUIET = 2000;
-const FATIGUE_SEC = 90;      // 同一隻手連續舉超過幾秒，送 fatigue 提醒（局間升級畫面就是休息時間）        // 最近 2 秒有鍵盤輸入：手勢不送移動、不自動暫停（鍵盤優先）
+const CHOOSE_HOLD = 0.7;     // 選卡：比 1／2／3 停多久
+const MENU_COOLDOWN = 0.3;   // 關掉選單後幾秒內不辨識招式（選卡時比的手勢不會被當成結印）
+const KB_QUIET = 2000;       // 最近 2 秒有鍵盤輸入：手勢不送移動、不自動暫停（鍵盤優先）
+const FATIGUE_SEC = 90;      // 同一隻手連續舉超過幾秒，送 fatigue 提醒（局間升級畫面就是休息時間）
+export const FATIGUE_TEXT = {
+  L: "左手撐好久了！打開定速前進，或改按 WASD，讓手喘口氣",
+  R: "右手撐好久了！趁空檔放下來甩一甩，再繼續轟",
+};
 
 export function createGestureInput({
   onCommand = () => {},
@@ -45,10 +50,13 @@ export function createGestureInput({
   let recog = (FACTORIES[classId] || createMage)();
   let source = null, lastFrameT = null, lastPoll = -1e9;
   let menu = false, paused = false, goneT = 0, backT = 0;
-  // 選卡：armed=false 時要先看到「不是 1～3」（例如 ✋）才開始計時，避免選單一跳出來就被正在比的 ☝️／✌️ 選走
-  const newChoose = () => ({ n: 0, t: 0, frames: 0, cand: 0, done: false, armed: false });
+  // 選卡：armed=false 時要先看到任一隻手「不是 1～3」（例如 ✋）才開始計時，避免選單一跳出來就被正在比的 ☝️／✌️ 選走。
+  // 每隻手要自己先張開（數到 0）過，它比的數字才算：左手一直比著 ☝️（前進）不會擋住右手選卡，也不會自己選走第 1 張。
+  const newHandCount = () => ({ cand: -1, frames: 0, n: -1, zero: false });
+  const newChoose = () => ({ n: 0, t: 0, done: false, armed: false, L: newHandCount(), R: newHandCount() });
+  let menuCool = 0;
   let choose = newChoose();
-  let fatigueSent = { L: false, R: false };
+  let fatigueSent = { L: false, R: false }, fatigueHint = null;
   let move = { forward: 0, strafe: 0, turn: 0 };
   let hint = { text: "", level: "info", t: 0 };
   const recorder = new Recorder();
@@ -95,11 +103,12 @@ export function createGestureInput({
       if (armT[k] >= FATIGUE_SEC && !fatigueSent[k]) {
         fatigueSent[k] = true;
         emit({ type: "fatigue", side: k, seconds: Math.round(armT[k]) });
-        hint = { text: k === "L" ? "左手舉很久了！可以打開定速前進，或改用 WASD 讓手喘口氣" : "右手舉很久了，放下來甩一甩，招式等你", level: "info", t: now };
+        fatigueHint = k;
       }
       if (armT[k] < FATIGUE_SEC * 0.5) fatigueSent[k] = false;
     }
     const kbActive = now - kbT < KB_QUIET;
+    if (fatigueHint) { const k = fatigueHint; fatigueHint = null; hint = { text: FATIGUE_TEXT[k], level: "rest", t: now }; emit({ type: "hint", text: FATIGUE_TEXT[k], level: "rest" }); }
 
     const ctx = {
       L: H.L, R: H.R, dt, now, menu, emit,
@@ -126,22 +135,27 @@ export function createGestureInput({
     }
 
     if (menu) {
-      // 選卡：任一隻手比 1／2／3 根手指停 1 秒。比法見 classify.countFingers
+      // 選卡：比 1／2／3 根手指停 CHOOSE_HOLD 秒。比法見 classify.countFingers
+      for (const k of ["L", "R"]) {
+        const c = choose[k], h = H[k];
+        const n = h.present ? countFingers(h.pts) : -1;
+        // 每隻手自己去抖動：同一個數字連續 3 幀才算
+        if (n === c.cand) c.frames++; else { c.cand = n; c.frames = 1; }
+        if (c.frames >= 3) { c.n = n; if (n === 0) c.zero = true; }
+      }
+      choose.armed = choose.L.zero || choose.R.zero;
       let n = 0;
-      for (const h of [H.R, H.L]) if (h.present) { n = countFingers(h.pts); if (n) break; }
-      // 自己去抖動：同一個數字連續 3 幀才算
-      if (n === choose.cand) choose.frames++; else { choose.cand = n; choose.frames = 1; }
-      const stableN = choose.frames >= 3 ? choose.cand : choose.n;
-      if (!choose.armed) { if (choose.frames >= 3 && stableN === 0) choose.armed = true; choose.n = stableN; }
-      else if (stableN !== choose.n) { choose.n = stableN; choose.t = 0; choose.done = false; }
-      else if (stableN && !choose.done) {
+      for (const k of ["R", "L"]) { const c = choose[k]; if (c.zero && c.n > 0) { n = c.n; break; } }
+      if (n !== choose.n) { choose.n = n; choose.t = 0; choose.done = false; }
+      else if (n && !choose.done) {
         choose.t += dt;
-        emit({ type: "choosing", index: stableN, progress: Math.min(1, choose.t / CHOOSE_HOLD) });
-        if (choose.t >= CHOOSE_HOLD) { emit({ type: "choose", index: stableN, source: "gesture" }); choose.done = true; }
+        emit({ type: "choosing", index: n, progress: Math.min(1, choose.t / CHOOSE_HOLD) });
+        if (choose.t >= CHOOSE_HOLD) { emit({ type: "choose", index: n, source: "gesture" }); choose.done = true; }
       }
       move = { forward: 0, strafe: 0, turn: 0 };
       return;
     }
+    if (menuCool > 0) { menuCool -= dt; recog.reset(); }
     if (paused) { move = { forward: 0, strafe: 0, turn: 0 }; return; }
 
     move = { ...movement.update(ctx) };
@@ -192,7 +206,8 @@ export function createGestureInput({
     get classId() { return recog.id; },
     setMoveMode(m) { movement.mode = m; },
     get moveMode() { return movement.mode; },
-    setMenu(on) { menu = !!on; choose = newChoose(); },
+    // 開關選單都把職業狀態清掉：選單前結好的印不會在選完卡後放出去，選卡比的 ☝️ 也不會接成隕石的印
+    setMenu(on) { const was = menu; menu = !!on; choose = newChoose(); recog.reset(); if (was && !menu) menuCool = MENU_COOLDOWN; },
     setSwapHands(on) { if (source && "swap" in source) source.swap = !!on; },
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     /** 每一幀原始手部資料（校準、除錯畫面用）。 */
@@ -219,7 +234,9 @@ export function createGestureInput({
         lost: { L: !H.L.present && H.L.lostT < 0.6, R: !H.R.present && H.R.lostT < 0.6 },
         L: side(H.L), R: side(H.R), move: { ...move },
         stickAnchor: movement.mode === "joystick" ? movement.anchor : null,
-        cls: recog.state(), hint, choose: menu && choose.n ? { index: choose.n, progress: Math.min(1, choose.t / CHOOSE_HOLD) } : null,
+        cls: recog.state(), hint,
+        // 選卡：armed＝已經看到張手、可以比數字了；index 0＝還沒比（或比著的數字是解鎖前就在比的）
+        choose: menu ? { armed: choose.armed, index: choose.n, progress: choose.n ? Math.min(1, choose.t / CHOOSE_HOLD) : 0 } : null,
       };
     },
   };

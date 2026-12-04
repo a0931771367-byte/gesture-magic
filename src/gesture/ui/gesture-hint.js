@@ -4,7 +4,7 @@
 import { HAND_COLOR, LEFT_ACTION, SKILL_NAME } from "./colors.js";
 import { handStateColor } from "./hand-preview.js";
 import { ICON, LABEL } from "../classify.js";
-import { TOKEN_ICON } from "../classes/mage.js";
+import { mageStepText } from "../classes/mage.js";
 
 const CSS = `
 .gh{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;
@@ -17,23 +17,25 @@ const CSS = `
 .gh-chip .sd{font-size:20px;color:var(--h)}
 .gh-chip .bar{height:5px;border-radius:3px;background:var(--c);margin-top:4px;width:0;transition:width .05s linear}
 .gh-chip.pulse{transform:scale(1.08)}
-.gh-next{padding:6px 14px;border-radius:10px;background:rgba(10,14,24,.6);font-size:22px}
-.gh-next.fail{color:#ff8a94}.gh-next.ok{color:#9dffbf}
+.gh-next{padding:6px 16px;border-radius:10px;background:rgba(10,14,24,.66);font-size:27px}
+.gh-next.fail{color:#ff8a94}.gh-next.ok{color:#9dffbf}.gh-next.rest{color:#ffd36b}
 `;
 
 function nextStep(s) {
   const c = s.cls || {};
-  if (s.paused) return "雙手舉回畫面就繼續";
-  if (s.menu) return s.choose ? "停住…換手勢就取消" : "先張開手，再比 1～3 根手指停 1 秒選卡";
+  if (s.paused) return "手舉回畫面就繼續冒險！";
+  if (s.menu) {
+    const ch = s.choose || {};
+    if (!ch.armed) return "先張開手 ✋，再比 1～3 選卡";
+    return ch.index ? "停住…換手勢就取消" : "比 1～3 根手指，停住就選卡";
+  }
   // 只有真的有東西保留著（拉弓中、劃裂縫中、印已結成）才說「還在」
   if (s.lost?.R && s.cls && (s.cls.drawing || s.cls.armed)) return "右手跟丟了！快舉回來，招式還在";
   if (!s.R.present && !s.L.present) return "把雙手舉到攝影機前面";
   switch (s.classId) {
     case "mage":
       if (c.stage === "idle") return "右手 ✌️ 預備結印";
-      if (c.armed) return c.next?.length ? `${SKILL_NAME[c.armed]}就緒！✋ 放出去，或再比 ${c.next.map(t => TOKEN_ICON[t]).join("／")} 變隕石` : `${SKILL_NAME[c.armed]}的印結成了！✋ 張開手掌放出去`;
-      if (c.seq.length) return `${c.seq.map(t => TOKEN_ICON[t]).join("")} 結好了！再比 ${c.next.map(t => TOKEN_ICON[t]).join("／")}，隕石就來了`;
-      return "比出招式的印：✊ 火球　☝️ 落雷　👍 風刃　👌 畫三角形＝冰牆";
+      return mageStepText(c);   // 跟出招事件的提示同一句話
     case "archer": return c.power >= 1 ? "光之箭拉滿了！放手射穿一切" : c.drawing ? "拉弓中…放開就射出光之箭" : "右手 👌 捏住拉弓";
     case "sword": return c.rift ? "裂縫劃好了！✋ 手掌往前推，空間斬！" : c.drawing ? "劃出空間裂縫…放開就定住" : "右手 👌 捏住，在空中劃一條裂縫";
     case "rogue": return c.loaded ? "鼻屎炸彈上膛！手指一彈，轟出去！" : "拇指扣住食指，準備彈鼻屎炸彈！";
@@ -84,14 +86,16 @@ export function mountGestureHint(parent) {
       el.querySelector(".ic").textContent = h.present ? ICON[h.gesture] || "…" : "🚫";
       let act;
       if (!h.present) act = s.lost?.[side] ? "跟丟了…" : side === "L" && s.cruising ? "自動前進" : "看不到";
-      else if (s.menu) act = s.choose ? `選第 ${s.choose.index} 張` : "張開手";
+      else if (s.menu) act = !s.choose?.armed ? "張開手" : s.choose.index ? `選第 ${s.choose.index} 張` : "比 1～3";
       else if (side === "L") act = s.cruising && h.gesture !== "fist" ? "自動前進" : (LEFT_ACTION[s.moveMode][h.gesture] || LABEL[h.gesture]);
       else act = rightAction(s);
       el.querySelector(".ac").textContent = act;
       const p = side === "L" ? (s.menu ? s.choose?.progress || 0 : Math.min(1, h.since / 0.3)) : rightProgress(s);
       el.querySelector(".bar").style.width = `${Math.round((h.present ? p : 0) * 100)}%`;
     }
-    const recentHint = s.hint && s.t - s.hint.t < 1200 && s.hint.level !== "info" ? s.hint : null;
+    // 一般提示顯示 1.2 秒；休息提醒（rest）顯示 4 秒、暖黃色
+    const keep = s.hint?.level === "rest" ? 4000 : 1200;
+    const recentHint = s.hint && s.hint.text && s.t - s.hint.t < keep && s.hint.level !== "info" ? s.hint : null;
     next.textContent = recentHint ? recentHint.text : nextStep(s);
     next.className = "gh-next" + (recentHint ? " " + recentHint.level : "");
     if (performance.now() - lastCast > 160) chip("R").classList.remove("pulse");

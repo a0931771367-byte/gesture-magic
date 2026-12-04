@@ -23,8 +23,8 @@
   aside{display:flex;flex-direction:column;gap:12px}
   .card{background:#121a30;border:1px solid #26314f;border-radius:12px;padding:10px 12px}
   .card h2{font-size:14px;margin:0 0 6px;color:#9fb0d8}
-  #log{height:260px;overflow:auto;font:13px/1.45 ui-monospace,Consolas,monospace;margin:0}
-  #log .cast{color:#ffd36b}#log .fail{color:#ff8a94}#log .ok{color:#9dffbf}
+  #log{height:260px;overflow:auto;font:13px/1.45 ui-monospace,Consolas,monospace;margin:0;white-space:pre-wrap;word-break:break-all}
+  #log .cast{color:#ffd36b}#log .rest{color:#ffd36b}#log .fail{color:#ff8a94}#log .ok{color:#9dffbf}
   table{width:100%;border-collapse:collapse;font-size:14px}td{padding:2px 0}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
   .good{color:#5dff9b}.bad{color:#ff5d6c}
   #start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#0b1020e6;z-index:30;text-align:center;padding:20px}
@@ -54,7 +54,7 @@
     <canvas id="arena" width="180" height="180"></canvas>
     <div id="aim"></div>
     <div id="banner"></div>
-    <div id="paused">⏸ 已暫停（手舉回來就繼續）</div>
+    <div id="paused">⏸ 已暫停（手舉回畫面就繼續冒險！）</div>
     <div id="start">
       <h2>手勢實驗室</h2>
       <p>測試手勢辨識的地方：看得到骨架、每個手勢送出的指令、出招延遲。沒有攝影機也可以載入錄影檔或示範錄影重播。</p>
@@ -129,6 +129,7 @@ const g = createGestureInput({
       case "hint": addLog(c.text, c.level); break;
       case "charge": case "choosing": case "ready": case "seal": case "charged": break;
       case "fail": addLog(`fail ${c.skill} ${c.reason}`, "fail"); break;
+      case "fatigue": break;   // 文字提醒會另外以 hint（level: rest）送出
       case "pause": $("paused").style.display = "flex"; addLog("pause"); break;
       case "resume": $("paused").style.display = "none"; addLog("resume"); break;
       default: addLog(JSON.stringify(c), "ok");
@@ -144,7 +145,8 @@ $("cruise").onchange = e => g.setCruise(e.target.checked);
 const keys = new Set();
 addEventListener("keydown", e => {
   // 錄製中按空白鍵＝標記「這裡我想出招」，replay-cli 會用它算命中率與誤放
-  if (e.code === "Space" && g.recorder.on) { e.preventDefault(); g.recorder.mark(); addLog("● 標記：這裡想出招", "ok"); return; }
+  // Enter（或接在 Enter 上的腳踏板）也可以標記，不用空出左手按空白鍵
+  if ((e.code === "Space" || e.code === "Enter" || e.code === "NumpadEnter") && g.recorder.on) { e.preventDefault(); g.recorder.mark(); addLog("● 標記：這裡想出招", "ok"); return; }
   keys.add(e.code); g.keyboardActivity();
 });
 addEventListener("keyup", e => keys.delete(e.code));
@@ -169,7 +171,7 @@ $("calib").onclick = async () => {
 };
 $("rec").onclick = e => {
   const b = e.target;
-  if (!g.recorder.on) { g.recorder.start(); b.classList.add("on"); b.textContent = "■ 停止並下載"; addLog("錄製中：每次想出招時按一下空白鍵做標記", "ok"); return; }
+  if (!g.recorder.on) { g.recorder.start(); b.classList.add("on"); b.textContent = "■ 停止並下載"; addLog("錄製中：每次想出招時按一下空白鍵（或 Enter）做標記", "ok"); return; }
   const json = g.recorder.stop({ classId: g.classId, moveMode: g.moveMode, note: "手勢實驗室錄製" });
   b.classList.remove("on"); b.textContent = "● 錄製";
   const a = document.createElement("a");

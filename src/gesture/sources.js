@@ -8,7 +8,10 @@ const MODEL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/h
 // 把 MediaPipe 的結果換成 L／R。MediaPipe 的 handedness 在未鏡像畫面上就是使用者自己的左右手。
 // 單看標籤不夠：單手入鏡或雙手交叉時，標籤常常連續好幾幀翻轉，招式就會斷掉。
 // HandAssigner 加上時間連續性：
-//   - 單手：和記憶中兩隻手的位置比，最近而且夠近的那邊優先；標籤要持續 150ms 都說另一邊才換（真的換手）。
+//   - 單手：和記憶中兩隻手的位置比，最近而且夠近的那邊優先。
+//       手一直被連續追蹤（上一次偵測就在旁邊、中間沒空檔）時，幾乎不信標籤：要連續 700ms 都說另一邊才換。
+//       MediaPipe 單手時標籤常常整段翻 200～400ms，信了就會把右手的 👍 當成左手的閃避。
+//       中間有偵測空檔（手離開又回來）時，標籤持續 150ms 就換（真的換手）。
 //   - 雙手：通常照標籤；兩隻被標成同一邊、或照標籤分配會讓兩隻手「瞬間交換位置」時，改用最近鄰分配。
 const palmOf = lm => ({ x: (lm[0].x + lm[9].x) / 2, y: (lm[0].y + lm[9].y) / 2 });
 const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -16,12 +19,13 @@ const copyLm = lm => lm.map(p => ({ x: p.x, y: p.y, z: p.z }));
 
 export class HandAssigner {
   // flipMs：單手時標籤要「持續說另一邊」多久才相信（用時間算，15Hz／30Hz 一樣）
-  constructor({ swap = false, flipMs = 150, near = 0.15, memoryMs = 400 } = {}) {
+  constructor({ swap = false, flipMs = 150, near = 0.15, memoryMs = 400, contMs = 150, trackFlipMs = 700 } = {}) {
     this.swap = swap; this.flipMs = flipMs; this.near = near; this.memoryMs = memoryMs;
+    this.contMs = contMs; this.trackFlipMs = trackFlipMs;
     this.last = { L: null, R: null };   // { palm, t }
-    this.flipSince = null;
+    this.flipSince = null; this.trackStart = -1e9;
   }
-  reset() { this.last = { L: null, R: null }; this.flipSince = null; }
+  reset() { this.last = { L: null, R: null }; this.flipSince = null; this.trackStart = -1e9; }
   /** dets: [{ lm, label: "L"|"R" }]（label 是 MediaPipe 原始標籤，還沒套用 swap） */
   assign(dets, now) {
     const hands = { L: null, R: null };
@@ -32,11 +36,14 @@ export class HandAssigner {
       // 跟兩邊記憶中的位置比距離，最近而且夠近的那邊優先（處理「另一隻手漏偵、這隻被標錯邊」）
       let nearest = null, nd = Infinity;
       for (const k of ["L", "R"]) { const m = fresh(k); if (m) { const dd = d2(m.palm, p); if (dd < nd) { nd = dd; nearest = k; } } }
+      if (!nearest || now - this.last[nearest].t > this.contMs || nd >= this.near) this.trackStart = now;
       let side = label;
       if (nearest && nd < this.near && nearest !== label) {
         // 位置說是 nearest、標籤說是另一邊：標籤要持續 flipMs 才換（真的換手）
         if (this.flipSince === null) this.flipSince = now;
-        side = now - this.flipSince >= this.flipMs ? label : nearest;
+        // 標籤從手「重新出現」那一刻就說另一邊 → 多半是真的換手；追蹤到一半才翻 → 多半是標籤抖動
+        const fromEntry = this.flipSince - this.trackStart <= this.contMs;
+        side = now - this.flipSince >= (fromEntry ? this.flipMs : this.trackFlipMs) ? label : nearest;
       } else this.flipSince = null;
       if (side === label && nearest && nearest !== label && nd < this.near) {
         // 確定換手：清掉舊那邊的記憶，免得下一幀又被拉回去

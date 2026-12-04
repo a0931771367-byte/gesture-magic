@@ -68,7 +68,7 @@ export function runCalibration(gesture, parent, { video = null } = {}) {
       if (result) gesture.calibrate(result);
       gesture.suspend(false);
       if (result && result.tips.length) {
-        root.innerHTML = `<h2>準備好了，出發冒險吧！</h2><div class="tips">${result.tips.map(t => `<div>${t}</div>`).join("")}</div><div><button class="ok">知道了</button></div>`;
+        root.innerHTML = `<h2>出發前，再調整一下就更準了！</h2><div class="tips">${result.tips.map(t => `<div>${t}</div>`).join("")}</div><div><button class="ok">知道了</button></div>`;
         root.querySelector(".ok").onclick = () => { root.remove(); resolve(result); };
       } else { root.remove(); resolve(result); }
     }

@@ -27,7 +27,7 @@ export function pathLength(pts) {
  * @returns {{x,y,corners}|null} 中心點（正規化）與三個角；不是三角形回傳 null
  */
 export function triangleCenter(norm) {
-  if (!norm || norm.length < 10) return null;
+  if (!norm || norm.length < 7) return null;   // 15Hz 畫 0.8 秒的三角形只有 9～10 點
   let pts = norm.map(toPx);
   const per = pathLength(norm);
   const xs = pts.map(p => p.x), ys = pts.map(p => p.y);

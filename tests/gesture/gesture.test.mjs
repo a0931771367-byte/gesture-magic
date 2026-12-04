@@ -428,8 +428,11 @@ test("法師：印結成後可以握著等 5 秒再放；結錯印只退回預�
   const hold = run(timeline([{ R: "two", secs: 0.4 }, { R: "fist", secs: 5.5 }, { R: "open", secs: 0.3 }]));
   assert.deepEqual(hold.casts.map(c => c.skill), ["fire"]);
   const wrong = run(timeline([{ R: "two", secs: 0.4 }, { R: "fist", secs: 0.4 }, { R: "thumbup", secs: 0.4 }, { R: "point", secs: 0.4 }, { R: "open", secs: 0.3 }]));
-  assert.ok(wrong.of("fail").some(f => f.reason === "bad_seal"));
+  // ✊ 後面接 👍：最可能是隕石中間的 ☝️ 沒被看到，提示漏印而不是怪玩家
+  assert.ok(wrong.of("fail").some(f => f.reason === "missed_seal"));
   assert.deepEqual(wrong.casts.map(c => c.skill), ["lightning"]);
+  const bad = run(timeline([{ R: "two", secs: 0.4 }, { R: "point", secs: 0.4 }, { R: "fist", secs: 0.4 }, { R: "open", secs: 0.3 }]));
+  assert.ok(bad.of("fail").some(f => f.reason === "bad_seal"));
 });
 
 test("結構化事件：ready、seal、fail、charge、charged 都會送，而且帶時間", () => {
@@ -635,15 +638,36 @@ test("左右手分配：另一隻手漏偵、這隻被標錯邊時，照位置�
 });
 
 test("左右手分配：左手放下、右手在同位置舉起，約 150ms 內換過來", () => {
+  // 換手中間一定有一段沒偵測到手（手放下、另一隻舉起來）
   const asg = new HandAssigner();
   const pos = { cx: 0.5, cy: 0.5 };
   asg.assign([{ lm: hand("point", pos), label: "L" }], 0);
+  asg.assign([], 100);
   let switched = null;
-  for (let i = 1; i <= 12; i++) {
+  for (let i = 6; i <= 18; i++) {
     const h = asg.assign([{ lm: hand("thumbup", pos), label: "R" }], i * 33.3);
-    if (h.R && switched === null) switched = i * 33.3;
+    if (h.R && switched === null) switched = i * 33.3 - 200;
   }
   assert.ok(switched !== null && switched <= 200, `${switched}ms`);
+});
+
+test("左右手分配：單手連續追蹤時，標籤整段翻 300ms 也不換邊（右手 👍 不會變成閃避）", () => {
+  for (const hz of [30, 15]) {
+    const events = [];
+    const g = createGestureInput({ onCommand: c => events.push(c), storage: memStore(), autoPause: false });
+    const asg = new HandAssigner();
+    const frames = timeline([{ R: "open", secs: 0.5 }, { R: "thumbup", secs: 1.5 }, { R: "open", secs: 0.5 }], { hz, jitter: 0.003 });
+    let wrong = 0;
+    frames.forEach((f, i) => {
+      // 0.8～1.1 秒：MediaPipe 把這隻右手標成左手
+      const flip = f.t - 1000 >= 800 && f.t - 1000 < 1100;
+      const hands = asg.assign([{ lm: f.hands.R, label: flip ? "L" : "R" }], f.t);
+      if (hands.L) wrong++;
+      g.feed({ t: f.t, hands });
+    });
+    assert.equal(wrong, 0, `${hz}Hz 分錯 ${wrong} 幀`);
+    assert.equal(events.filter(e => e.type === "dodge").length, 0);
+  }
 });
 
 test("弓箭手：捏一下就放（沒拉開）會送 too_short 失敗", () => {
@@ -657,4 +681,119 @@ test("錄製可以標記想出招的時間點", () => {
   rec.push({ t: 1000, hands: { L: null, R: null } }); rec.mark(1500); rec.mark(2000, "fire");
   const j = rec.stop();
   assert.deepEqual(j.marks, [{ t: 500 }, { t: 1000, label: "fire" }]);
+});
+
+// ───── 第 3 輪審查補的測試 ─────
+
+// 手指依序彎起來（小指先、食指最後）慢慢握拳：過程會經過半彎的 ✌️
+function slowClose(hz, T, seed) {
+  const FING = { idx: [5, 6, 7, 8], mid: [9, 10, 11, 12], ring: [13, 14, 15, 16], pky: [17, 18, 19, 20], th: [1, 2, 3, 4] };
+  const rand = rng(seed);
+  const order = { pky: rand() * 0.2, ring: 0.05 + rand() * 0.25, mid: 0.1 + rand() * 0.3, idx: 0.2 + rand() * 0.3, th: rand() * 0.4 };
+  const cx = 0.3 + rand() * 0.2, s = 0.14 + rand() * 0.08, jitter = 0.003;
+  const frames = []; let t = 1000; const dt = 1000 / hz;
+  const push = lm => { frames.push({ t, hands: { L: null, R: lm } }); t += dt; };
+  for (let i = 0; i < 0.4 * hz; i++) push(hand("open", { cx, s, jitter, rand }));
+  const n = Math.round(T * hz);
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, w = new Array(21).fill(0);
+    for (const [f, st] of Object.entries(order)) { const k = Math.min(1, Math.max(0, (u - st) / 0.5)); for (const j of FING[f]) w[j] = k; }
+    const A = hand("open", { cx, s, jitter, rand }), B = hand("fist", { cx, s, jitter, rand });
+    push(A.map((p, j) => ({ x: p.x + (B[j].x - p.x) * w[j], y: p.y + (B[j].y - p.y) * w[j], z: 0 })));
+  }
+  for (let i = 0; i < 0.6 * hz; i++) push(hand("fist", { cx, s, jitter, rand }));
+  for (let i = 0; i < 0.5 * hz; i++) push(hand("open", { cx, s, jitter, rand }));
+  return frames;
+}
+
+test("法師：慢慢握拳（手指依序彎下、經過半彎的 ✌️）再張開，不會誤放火球", () => {
+  let casts = 0, total = 0;
+  for (const hz of [30, 20, 15]) for (const T of [0.4, 0.6, 0.9]) for (let seed = 1; seed <= 40; seed++) {
+    casts += run(slowClose(hz, T, seed * 7 + hz), { maxHz: hz, autoPause: false }).casts.length; total++;
+  }
+  assert.ok(casts / total <= 0.01, `誤放 ${casts}/${total}`);
+});
+
+test("法師節奏：換手勢快（每個手勢 0.25 秒、漸變 0.15 秒）也 ≥95% 成功；20Hz 每個 0.2 秒也接得上", () => {
+  const cases = [
+    { hz: 30, blend: 0.15, h: 0.25 }, { hz: 30, blend: 0.12, h: 0.2 },
+    { hz: 20, blend: 0.1, h: 0.2 }, { hz: 15, blend: 0.12, h: 0.25 },
+  ];
+  for (const { hz, blend, h } of cases) for (const [skill, seals] of [["fire", ["fist"]], ["wind", ["thumbup"]], ["meteor", ["fist", "point", "thumbup"]]]) {
+    let ok = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const steps = [{ R: "open", secs: 0.4 }, { R: "two", secs: h }, ...seals.map(x => ({ R: x, secs: h })), { R: "open", secs: 0.5 }];
+      const { casts } = run(timeline(steps, { hz, blend, jitter: 0.004, seed: seed * 7 + 3 }), { maxHz: hz, autoPause: false });
+      if (casts.length === 1 && casts[0].skill === skill) ok++;
+    }
+    assert.ok(ok >= 19, `${hz}Hz blend ${blend} 每個 ${h}s ${skill}：${ok}/20`);
+  }
+});
+
+test("法師：✌️ 預備後右手放下休息，不送失敗；印比太短就張手會提示「再停一下下」", () => {
+  const rest = run(timeline([{ R: "two", secs: 0.4, L: "open" }, { R: null, L: "open", secs: 5 }]), { autoPause: false });
+  assert.equal(rest.of("fail").length, 0);
+  const short = run(timeline([{ R: "two", secs: 0.4 }, { R: "fist", secs: 0.07 }, { R: "open", secs: 0.4 }]), { autoPause: false });
+  assert.equal(short.casts.length, 0);
+  assert.ok(short.of("fail").some(f => f.reason === "seal_too_short"), JSON.stringify(short.of("fail")));
+});
+
+test("法師：隕石失敗退回預備後，手上還比著的 👍 不會接著變成風刃", () => {
+  // ✊ 之後直接 👍（☝️ 被吃掉）→ 提示漏印；👍 一直比著再張手，不能放出風刃
+  const r = run(timeline([{ R: "two", secs: 0.4 }, { R: "fist", secs: 0.3 }, { R: "thumbup", secs: 0.6 }, { R: "open", secs: 0.4 }]), { autoPause: false });
+  assert.ok(r.of("fail").some(f => f.reason === "missed_seal"));
+  assert.equal(r.casts.length, 0);
+});
+
+test("選卡：左手一直比著 ☝️ 時，右手張開再比 ✌️ 可以選；左手的 ☝️ 不會自己選走第 1 張", () => {
+  const events = [];
+  const g = createGestureInput({ onCommand: c => events.push(c), storage: memStore(), autoPause: false });
+  g.setMenu(true);
+  const fr = timeline([{ L: "point", R: "two", secs: 0.5 }, { L: "point", R: "open", secs: 0.4 }, { L: "point", R: "two", secs: 1.0 }]);
+  let shownBeforeArm = null;
+  fr.forEach((f, i) => { g.feed(f); if (i === 10) shownBeforeArm = g.state.choose; });
+  // 解鎖前：HUD 不能叫玩家「停住」
+  assert.equal(shownBeforeArm.armed, false);
+  assert.equal(shownBeforeArm.index, 0);
+  assert.deepEqual(events.filter(e => e.type === "choose").map(e => e.index), [2]);
+  // 只有左手 ☝️、右手張開：永遠不會選
+  const ev2 = [];
+  const g2 = createGestureInput({ onCommand: c => ev2.push(c), storage: memStore(), autoPause: false });
+  g2.setMenu(true);
+  timeline([{ L: "point", R: "open", secs: 2 }]).forEach(f => g2.feed(f));
+  assert.equal(ev2.filter(e => e.type === "choose").length, 0);
+});
+
+test("選單：選單前結好的印，選完卡不會放出去；選卡比的 ☝️ 不會接成隕石的印", () => {
+  const events = [];
+  const g = createGestureInput({ onCommand: c => events.push(c), storage: memStore(), autoPause: false });
+  timeline([{ R: "two", secs: 0.3 }, { R: "fist", secs: 0.3 }]).forEach(f => g.feed(f));
+  assert.equal(g.state.cls.armed, "fire");
+  g.setMenu(true);
+  const t0 = 3000;
+  timeline([{ R: "open", secs: 0.3 }, { R: "point", secs: 1.0 }], { t0 }).forEach(f => g.feed(f));
+  assert.deepEqual(events.filter(e => e.type === "choose").map(e => e.index), [1]);
+  g.setMenu(false);
+  timeline([{ R: "point", secs: 0.3 }, { R: "open", secs: 0.5 }], { t0: 5000 }).forEach(f => g.feed(f));
+  assert.equal(events.filter(e => e.type === "cast").length, 0);
+  assert.equal(events.filter(e => e.type === "fail").length, 0);
+});
+
+test("疲勞提醒：手舉 90 秒會送 fatigue 和一句 rest 等級的提示（HUD 會顯示）", () => {
+  const r = run(timeline([{ R: "open", L: "open", secs: 92 }], { hz: 15 }), { autoPause: false, maxHz: 15 });
+  assert.ok(r.of("fatigue").length >= 1);
+  const h = r.of("hint").find(e => e.level === "rest");
+  assert.ok(h && /撐好久了/.test(h.text));
+});
+
+test("冰牆：中小三角形、倒三角形都畫得出來（放開捏合那一幀不會把尾巴甩開）", () => {
+  const tris = { mid: [[0.5, 0.45], [0.6, 0.65], [0.4, 0.65]], small: [[0.5, 0.5], [0.56, 0.62], [0.44, 0.62]], inv: [[0.4, 0.4], [0.6, 0.4], [0.5, 0.62]] };
+  for (const [name, tri] of Object.entries(tris)) for (const blend of [0, 0.12]) {
+    let ok = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      const r = run(timeline([{ R: "two", secs: 0.4, Rpos: () => ({ cx: tri[0][0], cy: tri[0][1] }) }, { R: "pinch", secs: 1.0, Rpos: alongPolygon(tri) }, { R: "open", secs: 0.4, Rpos: () => ({ cx: tri[0][0], cy: tri[0][1] }) }], { jitter: 0.004, seed: seed * 5 + 1, blend }), { autoPause: false });
+      if (r.casts.some(c => c.skill === "ice")) ok++;
+    }
+    assert.ok(ok >= 10, `${name} blend ${blend}：${ok}/10`);
+  }
 });
