@@ -87,9 +87,11 @@ export class Effects {
     this.particles.update(dt);
     for (const p of [this.rings, this.balls, this.bolts, this.walls, this.rifts, this.meteorRock]) p.update(dt);
   }
-  explode(x, y, z, r, color = 0xffa040) {
-    const ball = this.balls.take(0.4, (m, k) => { m.scale.setScalar(r * (0.3 + k * 0.6)); m.material.opacity = 1 - k; });
-    ball.position.set(x, y, z); ball.material.color.set(color);
+  explode(x, y, z, r, color = 0xffa040, camDist = 99) {
+    // 爆炸火球：離鏡頭太近時縮小變淡，避免整個畫面被白光蓋住（混戰中要看得清楚）
+    const near = Math.max(0.25, Math.min(1, (camDist - 2) / 10));
+    const ball = this.balls.take(0.35, (m, k) => { m.scale.setScalar(r * (0.25 + k * 0.45) * near); m.material.opacity = (1 - k) * 0.55 * near; });
+    ball.position.set(x, Math.min(y, r * 0.4), z); ball.material.color.set(color);
     this.ring(x, z, r, color);
     this.particles.burst(x, y, z, color, Math.min(30, 8 + r * 3), 4 + r * 1.5, 0.7, 0.9);
   }
@@ -99,7 +101,7 @@ export class Effects {
   }
   lightning(points, small = false) {
     for (const p of points) {
-      const g = this.bolts.take(small ? 0.25 : 0.35, (m, k) => { for (const c of m.children) c.material.opacity = (1 - k) * (c.material.color.b > 0.9 && c.material.color.r < 0.6 ? 0.5 : 1); });
+      const g = this.bolts.take(small ? 0.22 : 0.32, (m, k) => { m.children.forEach((c, j) => (c.material.opacity = (1 - k) * (j % 2 ? 0.3 : 0.9) * (small ? 0.7 : 1))); });
       const top = { x: p.x + (Math.random() - 0.5) * 4, y: small ? 12 : 30, z: p.z + (Math.random() - 0.5) * 4 };
       const n = 8, pts = [];
       for (let i = 0; i <= n; i++) { const t = i / n; pts.push(new THREE.Vector3(top.x + (p.x - top.x) * t + (i && i < n ? (Math.random() - 0.5) * 2.4 : 0), top.y * (1 - t), top.z + (p.z - top.z) * t + (i && i < n ? (Math.random() - 0.5) * 2.4 : 0))); }

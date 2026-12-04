@@ -58,7 +58,7 @@ export class GameView {
     this.corpses.length = 0; this.damageTexts.length = 0;
     const b = sim.bus;
     this.offs = [
-      b.on('fx:explode', (e) => { this.fx.explode(e.x, e.y, e.z, e.r, SKILL_COLOR[e.skill] ?? 0xffa040); if (e.skill === 'meteor') this.shake = 0.6; }),
+      b.on('fx:explode', (e) => { this.fx.explode(e.x, e.y, e.z, e.r, SKILL_COLOR[e.skill] ?? 0xffa040, Math.hypot(e.x - sim.player.x, e.z - sim.player.z)); if (e.skill === 'meteor') this.shake = 0.6; }),
       b.on('fx:lightning', (e) => { this.fx.lightning(e.points, e.small); if (!e.small) this.shake = Math.max(this.shake, 0.15); }),
       b.on('fx:ice', (e) => this.fx.iceWall(e.x, e.z, e.w, e.angle, sim.skillStats('ice')?.duration || 5)),
       b.on('fx:rift', (e) => { this.fx.rift(e.points); if (e.hits) this.shake = Math.max(this.shake, 0.12); }),

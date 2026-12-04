@@ -66,7 +66,7 @@ async function startRun({ classId, stageId, input }) {
   game.hud.setSelected(game.keyboard.selected());
   game.bot = Q.has('autoplay') || Q.has('stress') ? createBot(sim) : null;
   game.perf.reset();
-  sim.bus.on('choice:open', (c) => game.screens.showLevelUp(c, (i) => game.bus.emit({ type: 'choose', index: i, source: 'mouse' }), sim.cards.summary()));
+  sim.bus.on('choice:open', (c) => (game.hud.el.toast.classList.remove('show'), game.hud.toastT = 0, game.screens.showLevelUp(c, (i) => game.bus.emit({ type: 'choose', index: i, source: 'mouse' }), sim.cards.summary())));
   sim.bus.on('choice:made', () => { if (sim.state === 'playing') game.screens.clear(); });
   sim.bus.on('run:end', (r) => setTimeout(() => endRun(r), r.victory ? 1600 : 1100));
   const intro = data.story?.stages?.[stageId]?.intro;
