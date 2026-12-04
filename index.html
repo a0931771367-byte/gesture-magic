@@ -139,10 +139,10 @@
   <div>③ 施放：✋ 手掌往前張開</div>
   <div>每一步之間有 2.5 秒可以接，太慢或比錯就會中斷</div>
   <h3>招式（解印的印）</h3>
-  <div>🔥 火球術：✊ 握拳</div>
-  <div>⚡ 落雷：☝️ 比 1</div>
-  <div>🌪️ 風刃：👍 比讚（握拳、拇指朝上）</div>
-  <div>🧊 冰牆：✊✊ 雙手一起握拳</div>
+  <div>🔥 火球術：✊ 握拳（爆炸範圍最大）</div>
+  <div>⚡ 落雷：☝️ 比 1（傷害最高，只打一隻）</div>
+  <div>🌪️ 風刃：👍 比讚（握拳、拇指朝上，會貫穿一整排）</div>
+  <div>🧊 冰牆：👌 捏住在空中畫一個三角形（畫在怪獸身上，冰牆會從怪獸腳下長出來把牠們凍住）</div>
   <div>☄️ 隕石：✊ → ☝️ → 👍（打倒 10 隻怪獸集滿能量才能用）</div>
   <h3>瞄準</h3>
   <div>準心在右手掌心，會跟著你的手移動；靠近怪獸會自動鎖定（出現框框），招式就會打向那裡</div>
@@ -760,7 +760,7 @@ function drawMonsterBars() {
 // =====================================================================
 // 職業與招式（之後新增職業：在 CLASSES 加一組即可）
 // =====================================================================
-const G_ICON = { two: "🤞", fist: "✊", point: "☝️", pinch: "👌", thumbup: "👍", open: "✋", bfist: "✊✊" };
+const G_ICON = { two: "🤞", fist: "✊", point: "☝️", pinch: "👌", thumbup: "👍", open: "✋", bfist: "✊✊", tri: "🔺" };
 const CLASSES = {
   ninja: {
     name: "法師",
@@ -770,7 +770,7 @@ const CLASSES = {
       { id: "fire", icon: "🔥", name: "火球術", seals: ["fist"], color: "#ff8a3a" },
       { id: "lightning", icon: "⚡", name: "落雷", seals: ["point"], color: "#cfe3ff" },
       { id: "wind", icon: "🌪️", name: "風刃", seals: ["thumbup"], color: "#b8ffd8" },
-      { id: "ice", icon: "🧊", name: "冰牆", seals: ["bfist"], color: "#9fe6ff" },
+      { id: "ice", icon: "🧊", name: "冰牆", seals: ["tri"], color: "#9fe6ff" },
       { id: "meteor", icon: "☄️", name: "隕石", seals: ["fist", "point", "thumbup"], color: "#ffcf6b", energy: 10 },
     ],
   },
@@ -911,8 +911,15 @@ const SPELL_FX = {
     flashLight(target.clone().setY(3), 0xbcd8ff, 400, 60, .5);
     scene.add(line, glow); bolts.push({ line, glow, t: 0 });
     flash(.8); shakeT = Math.max(shakeT, .25);
-    if (aim.monster) hurtMonster(aim.monster, 4);
-    explode(target, 5, 1.3, 0xcfe3ff);
+    // 單體高傷害：鎖定的怪獸，沒鎖定就打落點附近最近的一隻
+    let victim = aim.monster && !aim.monster.dying ? aim.monster : null;
+    if (!victim) {
+      let best = 4.5;
+      for (const m of monsters) { if (m.dying) continue; const dd = m.g.position.clone().setY(0).distanceTo(target.clone().setY(0)); if (dd < best) { best = dd; victim = m; } }
+    }
+    if (victim) hurtMonster(victim, 8);
+    for (const b of blocks) { const d = b.mesh.position.clone().sub(target); const dd = d.length(); if (dd < 2.5) knock(b, d.normalize().multiplyScalar(8).add(new THREE.Vector3(0, 6, 0))); }
+    sparks(target, 0xcfe3ff, 24, 10, .8, 1.2); boom(target, 2.5, 0xcfe3ff, false); collapseAbove();
   },
   wind(aim) {
     const { dir } = aimPoint(aim);
@@ -925,7 +932,7 @@ const SPELL_FX = {
     m.lookAt(m.position.clone().add(new THREE.Vector3(0, 1, 0)));
     m.rotation.z = Math.atan2(flat.x, flat.z) + Math.PI * 1.05;
     scene.add(m);
-    projectiles.push({ type: "wind", mesh: m, vel: flat.multiplyScalar(34), life: 2.2, hit: new Set() });
+    projectiles.push({ type: "wind", mesh: m, vel: flat.multiplyScalar(34), life: 3, hit: new Set() });
   },
   ice(aim) {
     const f = forwardVec(), r = rightVec();
@@ -933,6 +940,17 @@ const SPELL_FX = {
     let c = aimPoint(aim).point.setY(0);
     const d = c.distanceTo(foot);
     if (d < 8 || d > 35) c = foot.clone().addScaledVector(f, Math.max(8, Math.min(35, d || 12)));
+    // 直接放在怪獸中間：凍住被冰牆罩到的怪獸
+    let frozenN = 0;
+    for (const m of monsters) {
+      if (m.dying) continue;
+      const dm = m.g.position.clone().setY(0).sub(c);
+      if (Math.abs(dm.dot(r)) < 6.5 + m.T.radius && Math.abs(dm.dot(f)) < 3 + m.T.radius && (!m.T.fly || m.g.position.y < 7)) {
+        m.frozen = 4; m.vel.set(0, 0, 0); hurtMonster(m, 1); frozenN++;
+        sparks(m.g.position.clone().add(new THREE.Vector3(0, 1, 0)), 0xdff8ff, 14, 5, .8);
+      }
+    }
+    if (frozenN) flashHint(`凍住了 ${frozenN} 隻怪獸！`, 1.5);
     const id = Math.random();
     for (let i = -5; i <= 5; i++) for (let y = 0; y < 4; y++) {
       const b = addBlock(c.clone().addScaledVector(r, i).setY(y + .5), (i + y) % 2 ? 0xbfefff : 0x8fd8f5, id, true);
@@ -1033,7 +1051,7 @@ function updateSpellFx(dt) {
       p.mesh.userData.shell.rotation.x += dt * 9; p.mesh.userData.shell.rotation.y += dt * 7;
       p.mesh.userData.shell.scale.setScalar(1 + Math.sin(performance.now() / 40) * .12);
       const hitM = monsters.some(m => !m.dying && m.g.position.clone().add(new THREE.Vector3(0, m.T.fly ? 0 : 1, 0)).distanceTo(pos) < m.T.radius + 1);
-      if (pos.y < 0.6 || hitM || blocks.some(b => !b.dyn && b.mesh.position.distanceTo(pos) < 1.4)) { explode(pos.clone(), 6, 1.2); flash(.35); done = true; }
+      if (pos.y < 0.6 || hitM || blocks.some(b => !b.dyn && b.mesh.position.distanceTo(pos) < 1.4)) { explode(pos.clone(), 10, 1.2); flash(.45); shakeT = Math.max(shakeT, .2); done = true; }
     } else if (p.type === "wind") {
       sparks(pos.clone().add(rightVec().multiplyScalar((Math.random() - .5) * 6)), Math.random() < .5 ? 0xb8ffe0 : 0x7dffb0, 2, 3, .5, 1.2);
       const n = p.vel.clone().normalize();
@@ -1044,7 +1062,7 @@ function updateSpellFx(dt) {
       for (const m of monsters) {
         if (p.hit.has(m)) continue;
         const d = m.g.position.clone().sub(pos);
-        if (Math.abs(d.dot(n)) < 1.5 + m.T.radius && Math.hypot(d.x, d.z) < 3.8 + m.T.radius && d.y < 4 && d.y > -6) { p.hit.add(m); hurtMonster(m, 3, n.clone().multiplyScalar(10)); }
+        if (Math.abs(d.dot(n)) < 1.5 + m.T.radius && Math.hypot(d.x, d.z) < 3.8 + m.T.radius && d.y < 4 && d.y > -6) { p.hit.add(m); hurtMonster(m, 4, n.clone().multiplyScalar(10)); }
       }
     }
     if (done) { scene.remove(p.mesh); projectiles.splice(i, 1); collapseAbove(); }
@@ -1205,12 +1223,57 @@ function updateLeft(h, dt) {
 // =====================================================================
 // 右手：結印（預備 → 解印 → 施放）
 // =====================================================================
-const seal = { stage: "idle", seq: [], t: 0, readyT: 0, holdTok: null, holdT: 0, lastAddT: 0, openT: 0, cd: 0, target: null };
+const seal = { stage: "idle", seq: [], t: 0, readyT: 0, holdTok: null, holdT: 0, lastAddT: 0, openT: 0, cd: 0, target: null, trail: [], icePt: null };
+const ICE_ST = { glow: "140,220,255", core: "235,250,255", w: 8 };
+// 判斷畫的是不是三角形：封閉、夠大、簡化後剩 3 個角。是的話回傳中心點
+function triangleCenter(pts) {
+  if (!pts || pts.length < 10) return null;
+  let per = 0;
+  for (let i = 1; i < pts.length; i++) per += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+  const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+  const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+  if (Math.max(w, h) < 80 || Math.min(w, h) < 35) return null;
+  const a = pts[0], z = pts[pts.length - 1];
+  if (Math.hypot(z.x - a.x, z.y - a.y) > Math.max(90, per * 0.25)) return null;
+  const rdp = (P, eps) => {
+    if (P.length < 3) return P;
+    const A = P[0], B = P[P.length - 1], L = Math.hypot(B.x - A.x, B.y - A.y) || 1;
+    let idx = 0, md = 0;
+    for (let i = 1; i < P.length - 1; i++) {
+      const d = Math.abs((B.x - A.x) * (A.y - P[i].y) - (A.x - P[i].x) * (B.y - A.y)) / L;
+      if (d > md) { md = d; idx = i; }
+    }
+    if (md <= eps) return [A, B];
+    return [...rdp(P.slice(0, idx + 1), eps).slice(0, -1), ...rdp(P.slice(idx), eps)];
+  };
+  // 從離中心最遠的點開始（一定是角），再從離它最遠的點切開
+  const cx = xs.reduce((q, x) => q + x, 0) / pts.length, cy = ys.reduce((q, y) => q + y, 0) / pts.length;
+  let s0 = 0, sd = 0;
+  pts.forEach((p, i) => { const d = Math.hypot(p.x - cx, p.y - cy); if (d > sd) { sd = d; s0 = i; } });
+  pts = [...pts.slice(s0), ...pts.slice(0, s0)];
+  const a0 = pts[0];
+  let far = 0, fd = 0;
+  pts.forEach((p, i) => { const d = Math.hypot(p.x - a0.x, p.y - a0.y); if (d > fd) { fd = d; far = i; } });
+  let v = [...rdp(pts.slice(0, far + 1), per * 0.05).slice(0, -1), ...rdp([...pts.slice(far), a0], per * 0.05).slice(0, -1)];
+  // 合併太近的點、拿掉幾乎是直線的點
+  let changed = true;
+  while (changed && v.length > 3) {
+    changed = false;
+    for (let i = 0; i < v.length; i++) {
+      const p0 = v[(i - 1 + v.length) % v.length], p1 = v[i], p2 = v[(i + 1) % v.length];
+      const a1 = Math.atan2(p0.y - p1.y, p0.x - p1.x), a2 = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+      let ang = Math.abs(a1 - a2); if (ang > Math.PI) ang = 2 * Math.PI - ang;
+      if (Math.hypot(p1.x - p0.x, p1.y - p0.y) < per * 0.08 || ang > Math.PI * 0.8) { v.splice(i, 1); changed = true; break; }
+    }
+  }
+  if (v.length !== 3) return null;
+  return { x: (v[0].x + v[1].x + v[2].x) / 3, y: (v[0].y + v[1].y + v[2].y) / 3 };
+}
 function armedSpell() {
   return cls.spells.find(s => s.seals.length === seal.seq.length && startsWith(s.seals, seal.seq)) || null;
 }
 function candidates() { return cls.spells.filter(s => startsWith(s.seals, seal.seq)); }
-function sealReset() { seal.stage = "idle"; seal.seq = []; seal.t = 0; seal.readyT = 0; seal.holdTok = null; seal.holdT = 0; seal.openT = 0; }
+function sealReset() { seal.trail = []; seal.icePt = null; seal.stage = "idle"; seal.seq = []; seal.t = 0; seal.readyT = 0; seal.holdTok = null; seal.holdT = 0; seal.openT = 0; }
 function sealFail(msg) {
   sealReset(); seal.cd = 0.4;
   flashHint(msg, 1.8);
@@ -1233,6 +1296,7 @@ function trySpellCast(aim) {
   const s = armedSpell();
   if (!s) { sealFail(seal.seq.length ? "印還沒結完" : "還沒解印"); return; }
   if (s.energy && energy < s.energy) { sealFail(`隕石能量不足（${energy} / ${s.energy}）`); return; }
+  if (s.id === "ice" && seal.icePt) aim = { pt: seal.icePt, monster: null };   // 冰牆放在三角形畫的位置
   castSpell(s, aim);
   sealReset(); seal.cd = 0.5;
 }
@@ -1311,6 +1375,20 @@ function updateSeal(dt, now) {
   }
   // ready（解印中）
   seal.t += dt;
+  // 👌 捏住＝在空中畫三角形（冰牆）
+  if (R.stable === "pinch") {
+    if (R.cursor) { const l = seal.trail[seal.trail.length - 1]; if (!l || Math.hypot(R.cursor.x - l.x, R.cursor.y - l.y) > 4) seal.trail.push({ x: R.cursor.x, y: R.cursor.y }); }
+    seal.t = 0; seal.holdTok = null; seal.holdT = 0; seal.openT = 0;
+    return;
+  }
+  if (seal.trail.length) {
+    const pts = seal.trail; seal.trail = [];
+    fading.push({ pts, a: 1, st: ICE_ST });
+    const c = triangleCenter(pts);
+    if (c) { seal.icePt = c; sealAdd("tri", now); }
+    else if (pts.length > 6) sealFail("看不出是三角形，重新預備再畫一次");
+    return;
+  }
   const tok = sealToken();
   if (tok === cls.cast) {
     seal.openT += dt;
@@ -1745,6 +1823,7 @@ function loop() {
   }
   strokePath(mouseTrail.pts, 1, RIFT);
   strokePath(H.R.trail, 1, RIFT);
+  strokePath(seal.trail, 1, ICE_ST);
   for (const k in H) {
     const h = H[k];
     if (!h.pts) continue;
