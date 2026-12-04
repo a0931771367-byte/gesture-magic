@@ -160,7 +160,7 @@ export class Effects {
     this.balls = new InstancedFX(scene, new THREE.IcosahedronGeometry(1, 1), 24);
     this.bolts = new LightningBatch(scene);
     // 冰牆：一排冰塊（實例化 12 塊）
-    this.walls = new MeshPool(scene, 4, () => new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xbfefff, emissive: 0x2a7aa0, emissiveIntensity: 0.6, transparent: true, opacity: 0.55, depthWrite: false, flatShading: true }), 24));
+    this.walls = new MeshPool(scene, 4, () => { const w = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xbfefff, emissive: 0x2a7aa0, emissiveIntensity: 0.6, transparent: true, opacity: 0.55, depthWrite: false, flatShading: true }), 24); w.renderOrder = 5; return w; });   // 在近身淡化的怪之後畫，牆後的怪不會跑到牆前
     // 裂縫：地上發光的帶狀折線
     this.rifts = new MeshPool(scene, 4, () => { const m = new THREE.Mesh(new THREE.BufferGeometry(), addMat(0xd8b4ff, 1)); m.frustumCulled = false; return m; });
     this.meteorRock = new MeshPool(scene, 2, () => new THREE.Mesh(new THREE.DodecahedronGeometry(3, 0), new THREE.MeshLambertMaterial({ color: 0x3a2a22, emissive: 0xff4a10, emissiveIntensity: 0.8, flatShading: true })));
@@ -221,7 +221,7 @@ export class Effects {
     const cs0 = Math.cos(angle), sn0 = Math.sin(angle);
     const m = this.walls.take(life, (mm, k, dt) => {
       const grow = Math.min(1, (k * life) / 0.25), fade = k > 0.9 ? (1 - k) / 0.1 : 1;
-      mm.scale.set(1, grow * fade, 1); mm.material.opacity = 0.55 * fade;
+      mm.scale.set(1, grow * fade, 1); mm.material.opacity = 0.55 * fade * (this.wallGain ?? 1);
     });
     const n = Math.min(24, Math.round(w)), cs = Math.cos(angle), sn = Math.sin(angle);
     for (let i = 0; i < n; i++) {

@@ -65,8 +65,10 @@ export const ACTIVE_SKILLS = {
     cast(sim, st, { target }) {
       const p = sim.player, { dx, dz, d } = aimDir(sim, target);
       // 被包圍（3.5m 內 ≥2 隻）：改成貼身冰環——身邊的怪全部凍住並推開，牆立在正前方 2.5m
-      let close = 0; sim.grid.query(p.x, p.z, 3.5, (e) => { if (Math.hypot(e.x - p.x, e.z - p.z) < 3.5 + e.r * 0.5) close++; });
-      const emergency = close >= 2;
+      // 貼身判定：3.5m 內 ≥2 隻，或最近一隻（身體邊緣）在 2.5m 內——大隻的怪單獨貼臉也算
+      let close = 0, nearest = Infinity;
+      sim.grid.query(p.x, p.z, 8, (e) => { const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < 3.5 + e.r * 0.5) close++; nearest = Math.min(nearest, d - e.r); });
+      const emergency = close >= 2 || nearest < 2.5;
       if (emergency) {
         const R = 4.8;
         sim.grid.query(p.x, p.z, R + 2, (e) => {

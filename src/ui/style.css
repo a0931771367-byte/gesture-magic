@@ -185,3 +185,6 @@ button.mini { padding: 3px 10px; font-size: .85rem; }
 #hud .defend { top: 19%; }
 #hud.choosing .defend, #hud.choosing .chestbanner { visibility: hidden; }
 #hud .chestbanner { top: 60%; }
+
+#hud .story { top: 57%; }
+#hud .chestbanner { top: 18%; }

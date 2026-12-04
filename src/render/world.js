@@ -11,7 +11,7 @@ export const THEMES = {
     hemi: [0xfff0d8, 0x5a6a3a, 1.05], sun: [0xffd8a0, 1.4, [-40, 30, -20]], houses: 10, trees: 90, embers: 0xffe8a0, pillar: 0x9a8a7a },
   // 城鎮營地：村莊廢墟旁的黃昏，廢屋只剩焦黑屋殼和餘煙
   camp: { sky: [0x2a3a6a, 0xd08a6a, 0xffc890], fog: 0x9a7a70, fogNear: 18, fogFar: 64, ground: [0.12, 0.3, 0.3], tree: [0x2f5a3a, 0x3a6a40, 0x4a7a40], rock: 0x7a7068, tuft: 0x5a7a3a,
-    hemi: [0xffd0b0, 0x2a2a3a, 0.75], sun: [0xff9a5a, 1.0, [-40, 14, -30]], houses: 8, fires: true, smolder: true, trees: 70, pillar: 0x6a5a5a, mtn: [0x3a2a3a, 0x2a1a2a] },
+    hemi: [0xffd0b0, 0x2a2a3a, 0.75], sun: [0xff9a5a, 1.0, [-40, 14, -30]], houses: 8, fires: true, smolder: true, trees: 70, innerTrees: 0, pillar: 0x6a5a5a, mtn: [0x3a2a3a, 0x2a1a2a] },
   forest: { sky: [0x2a4a40, 0x7a9a8a, 0xb8d0c0], fog: 0x8aa89a, fogNear: 4, fogFar: 30, ground: [0.3, 0.32, 0.18], tree: [0x1f5a34, 0x2a6a3a, 0x3a7a3a], rock: 0x7a8a7a, tuft: 0x4a8a3a,
     hemi: [0xcfffe0, 0x2a4a2a, 1.0], sun: [0xe8ffd8, 1.1, [20, 60, 30]], trees: 260, embers: 0xc8ffb0, mtn: [0x2a3a34, 0x1a2a24] },
   desert: { sky: [0x3a8ad0, 0xf0d0a0, 0xffe8c0], fog: 0xe8c898, fogNear: 24, fogFar: 66, ground: [0.1, 0.5, 0.62], tree: [0x6a8a3a, 0x7a9a40, 0x5a7a30], rock: 0xc09a6a, tuft: 0xb09a50,
@@ -69,7 +69,7 @@ export function buildWorld(scene, { arena = 46, theme = 'village', seed = 7, var
   const cone = new THREE.ConeGeometry(2.0, 4.6, 6); cone.translate(0, 4.4, 0);
   const pos = [];
   for (let i = 0; i < (T.trees ?? 140); i++) { const a = rng.range(0, Math.PI * 2), r = rng.range(arena + 3, arena + 34); pos.push([Math.cos(a) * r, Math.sin(a) * r, rng.range(0.9, 1.7)]); }
-  for (let i = 0; i < 14; i++) { const a = rng.range(0, Math.PI * 2), r = rng.range(14, arena - 6); pos.push([Math.cos(a) * r, Math.sin(a) * r, rng.range(0.8, 1.2)]); }
+  for (let i = 0; i < (T.innerTrees ?? 14); i++) { const a = rng.range(0, Math.PI * 2), r = rng.range(14, arena - 6); pos.push([Math.cos(a) * r, Math.sin(a) * r, rng.range(0.8, 1.2)]); }
   const trunks = new THREE.InstancedMesh(trunk, flat(0x7a5230), pos.length);
   const crowns = T.tree.map((c) => new THREE.InstancedMesh(cone, flat(c), pos.length));
   const counts = crowns.map(() => 0);
@@ -84,7 +84,7 @@ export function buildWorld(scene, { arena = 46, theme = 'village', seed = 7, var
 
   // 石頭、草叢
   const rocks = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), flat(T.rock), 50);
-  for (let i = 0; i < 50; i++) { const a = rng.range(0, 6.28), r = rng.range(6, arena + 20); o.position.set(Math.cos(a) * r, 0.15, Math.sin(a) * r); o.scale.set(rng.range(0.3, 1.2), rng.range(0.2, 0.7), rng.range(0.3, 1.1)); o.rotation.set(rng.next(), rng.range(0, 3), rng.next()); o.updateMatrix(); rocks.setMatrixAt(i, o.matrix); }
+  for (let i = 0; i < 50; i++) { const a = rng.range(0, 6.28), r = rng.range(6, arena + 20); o.position.set(Math.cos(a) * r, 0.15, Math.sin(a) * r); o.scale.set(rng.range(0.3, 1.2), rng.range(0.2, 0.7), rng.range(0.3, 1.1)); o.rotation.set(rng.next(), rng.range(0, 3), rng.next()); o.updateMatrix(); rocks.setMatrixAt(i, o.matrix); if (r < arena - 1 && o.scale.y > 0.35) obstacles.push({ x: o.position.x, z: o.position.z, r: Math.max(o.scale.x, o.scale.z) * 0.85 }); }
   scene.add(rocks);
   const tuft = new THREE.ConeGeometry(0.16, 0.6, 3); tuft.translate(0, 0.3, 0);
   const tufts = new THREE.InstancedMesh(tuft, flat(T.tuft || 0x5fae3c), 700);

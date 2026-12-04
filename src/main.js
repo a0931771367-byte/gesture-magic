@@ -61,7 +61,7 @@ function showTown() {
 
 async function startRun({ classId, stageId, input }) {
   const { data, store } = game;
-  game.runConfig = { classId, stageId, input };
+  game.runConfig = { classId, stageId, input }; game.bossFocus = null; game.slowmo = 0;
   game.screens.clear();
   const save = store.get();
   const sim = new Sim({ data, classId, stageId, metaMods: metaMods(save, data, classId), seed: Q.has('seed') ? qn('seed') : undefined });
@@ -82,9 +82,10 @@ async function startRun({ classId, stageId, input }) {
   const st = data.story?.stages?.[stageId] || {};
   const line = (l) => (typeof l === 'string' ? l : l[input] || l.keyboard || l.gesture || '');
   game.hud.splash(sim.stage.name || stageId, '#ffd36b');
-  game.hud.storyLines((st.intro || st.pre || []).map(line), 2.7, 1.9);   // 標題淡出後逐句出現（鍵盤／手勢用不同文案）
-  sim.bus.on('boss:defeated', () => {
-    game.slowmo = 0.8;                                             // 魔王倒下：0.8 秒慢動作
+  game.hud.storyLines((st.intro || st.pre || []).map(line), 2.4, 1.7);   // 標題淡出後逐句出現（鍵盤／手勢用不同文案）
+  sim.bus.on('boss:defeated', (e) => {
+    game.slowmo = 1.2;                                             // 魔王倒下：1.2 秒慢動作
+    game.bossFocus = { x: e.x, z: e.z, t: 0 };                     // 鏡頭緩轉 0.45 秒對準倒下的魔王，保證看得到
     game.hud.storyLines((st.outro || []).map(line), 2.2, 1.0);
   });
   if (input === 'gesture') await startGesture(classId);
@@ -193,6 +194,16 @@ function frame(now) {
   if (!sim) game.view.renderIdle(dt);
   if (sim && game.view.ready && game.hud.sim === sim) {   // 等場景與 HUD 都接上這一局才開始跑
     if (game.slowmo > 0) game.slowmo -= dt;
+    const bf = game.bossFocus, ps = game.sim?.player;
+    if (bf && ps && bf.t < 0.6 && (game.store.get().settings.turnMode || 'smooth') !== 'smooth') {   // 設定為瞬間／淡出淡入：直接轉過去
+      ps.yaw = Math.atan2(-(bf.x - ps.x), -(bf.z - ps.z)); game.bossFocus = null; if (game.store.get().settings.turnMode === 'fade') game.hud.blink();
+    } else if (bf && ps && bf.t < 0.6) {
+      bf.t += dt;
+      const want = Math.atan2(-(bf.x - ps.x), -(bf.z - ps.z));   // 前方向量 (-sin yaw, -cos yaw) 對準魔王
+      let d = want - ps.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+      ps.yaw += d * Math.min(1, dt / Math.max(0.05, 0.45 - bf.t + dt) );
+      if (bf.t >= 0.6) game.bossFocus = null;
+    }
     game.acc += dt * game.timeScale * (game.slowmo > 0 ? 0.3 : 1);
     const maxSteps = Math.ceil(game.timeScale) * 2 + 3;
     let steps = 0;

@@ -65,6 +65,12 @@ function drawPlaceholder(g, x, y, def, f) {
       // 樹人：粗樹幹＋兩根枝手，樹冠另外畫（綠色）
       g.fillStyle = '#7a5a34';
       g.moveTo(-30, 0); g.lineTo(-26, -70); g.lineTo(-58, -92); g.lineTo(-48, -98); g.lineTo(-20, -82); g.lineTo(-16, -96); g.lineTo(16, -96); g.lineTo(20, -82); g.lineTo(48, -98); g.lineTo(58, -92); g.lineTo(26, -70); g.lineTo(30, 0); g.closePath();
+    } else if (shape === 'mushroom') {
+      // 毒菇：白色菇柄（菇傘另外畫）
+      g.fillStyle = '#f2ead8'; g.moveTo(-20, 0); g.lineTo(-16, -52); g.lineTo(16, -52); g.lineTo(20, 0); g.closePath();
+    } else if (shape === 'treasure') {
+      // 寶藏小鬼：金色圓身＋背上大布袋（布袋另外畫）
+      g.ellipse(0, -36, 38, 36, 0, 0, Math.PI * 2);
     } else if (shape === 'king') {
       g.ellipse(0, -48, 60, 48, 0, Math.PI, 0); g.lineTo(60, 0); g.lineTo(-60, 0); g.closePath();
     } else {
@@ -73,6 +79,14 @@ function drawPlaceholder(g, x, y, def, f) {
     g.fill(); g.stroke();
   };
   body();
+  if (shape === 'mushroom') {   // 有斑點的菇傘
+    g.fillStyle = col; g.beginPath(); g.ellipse(0, -56, 58, 38, 0, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.85)'; for (const [sx, sy, r] of [[-26, -70, 8], [6, -82, 9], [30, -64, 7]]) { g.beginPath(); g.arc(sx, sy, r, 0, Math.PI * 2); g.fill(); }
+  }
+  if (shape === 'treasure') {   // 背上的錢袋＋金幣
+    g.fillStyle = '#8a5a2a'; g.beginPath(); g.ellipse(34, -54, 24, 28, 0.3, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = '#ffe680'; g.beginPath(); g.arc(-34, -14, 10, 0, Math.PI * 2); g.fill(); g.stroke();
+  }
   if (shape === 'treant') {   // 樹冠：三團葉子
     g.fillStyle = col; g.strokeStyle = 'rgba(20,10,30,.85)';
     for (const [lx, ly, lr] of [[-30, -112, 30], [30, -112, 30], [0, -128, 36]]) { g.beginPath(); g.arc(lx, ly, lr, 0, Math.PI * 2); g.fill(); g.stroke(); }
@@ -85,7 +99,7 @@ function drawPlaceholder(g, x, y, def, f) {
   }
   if (shape === 'boar') { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(44, -24); g.lineTo(62, -40); g.lineTo(50, -18); g.fill(); }
   // 眼睛
-  const ey = { bat: -56, goblin: -70, boar: -56, golem: -84, king: -56, imp: -54, treant: -60 }[shape] ?? -44, es = shape === 'golem' ? 18 : 15;
+  const ey = { bat: -56, goblin: -70, boar: -56, golem: -84, king: -56, imp: -54, treant: -60, mushroom: -30, treasure: -40 }[shape] ?? -44, es = shape === 'golem' ? 18 : 15;
   if (f === 2 || f === 3) {
     g.strokeStyle = '#1a0a1a'; g.lineWidth = 5;
     for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * es - 7, ey - 7); g.lineTo(s * es + 7, ey + 7); g.moveTo(s * es + 7, ey - 7); g.lineTo(s * es - 7, ey + 7); g.stroke(); }

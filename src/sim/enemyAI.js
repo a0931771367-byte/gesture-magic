@@ -6,7 +6,9 @@ export function updateEnemyAI(sim, dt) {
   sim.enemies.forEach((e) => {
     e.anim += dt; e.flash = Math.max(0, e.flash - dt); e.age = (e.age || 0) + dt;
     e.x += e.kx * dt; e.z += e.kz * dt; e.kx *= Math.max(0, 1 - dt * 8); e.kz *= Math.max(0, 1 - dt * 8);
-    if (e.def.despawn_after && e.age > e.def.despawn_after) { sim.bus.emit('enemy:vanish', { id: e.id, type: e.type, x: e.x, y: e.y, z: e.z, escaped: true }); sim.enemies.release(e); return; }
+    if (e.def.despawn_after && e.age > e.def.despawn_after) {
+      if (e.drops?.chest) sim.dropGem(e.x, e.z, 0, 'chest', { source: 'elite', quality: e.drops.quality || 'bronze' });   // 寶藏小鬼逃走也留下寶箱
+      sim.bus.emit('enemy:vanish', { id: e.id, type: e.type, x: e.x, y: e.y, z: e.z, escaped: true }); sim.enemies.release(e); return; }
     if (e.frozen > 0) { e.frozen -= dt; return; }
     if (e.slowT > 0) e.slowT -= dt; else e.slow = 0;
     const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz) || 0.001, nx = dx / d, nz = dz / d;
@@ -105,6 +107,7 @@ const BEHAVIOR = {
         sim.bus.emit('boss:summon', { id: e.id, enemy: po.summon.enemy, count: n });
       }
     }
+    if (!e.enraged && hpk < (def.enrage_hp ?? 0.3)) { e.enraged = true; e.dmg *= 1.4; e.speed *= 1.3; sim.bus.emit('boss:enrage', { id: e.id, reason: 'hp' }); }   // 血量 30% 狂暴：短魔王戰也看得到
     if (def.enrage_after && !e.enraged && e.age > def.enrage_after) { e.enraged = true; e.dmg *= 1.5; e.speed *= 1.35; sim.bus.emit('boss:enrage', { id: e.id }); }
     if (e.state === 'dash') { e.timer -= dt; if (e.timer <= 0) e.state = 'walk'; return { mx: e.dirX, mz: e.dirZ, sp: e.dashSpeed || 16 }; }
     if (e.state === 'windup') { e.timer -= dt; if (e.timer <= 0) { e.state = 'dash'; e.timer = 0.8; } return { mx: 0, mz: 0, sp: 0 }; }

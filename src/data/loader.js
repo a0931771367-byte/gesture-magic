@@ -119,6 +119,13 @@ export function normalize(raw) {
     // 魔王／守關者的暫定外觀依名稱區分（美術部正式圖之前，至少名字和樣子對得上）
     const BOSS_LOOK = [[/treant|樹人|古樹/, 'treant', '#6a8a3a'], [/bat|蝙/, 'bat', '#8a5ad0'], [/野豬|boar/, 'boar', '#a0603a'], [/石像|golem/, 'golem', '#b0a080'], [/騎士|knight/, 'golem', '#9ab8d8'], [/巨漢|brute/, 'golem', '#6a3a9a'], [/void|虛無/, 'imp', '#7a3ab0'], [/slime|史萊姆/, 'king', '#4fc0ff']];
     if (!e.shape && (e.boss || e.guardian)) { const key = `${e.id} ${e.name || ''}`; const m = BOSS_LOOK.find(([re]) => re.test(key)); if (m) { e.shape = m[1]; e.color = e.color || m[2]; } e.crown = true; }
+    // 一般怪：名字有明顯特徵的先給對應造型（樹人、毒菇、寶藏小鬼）
+    if (!e.shape && !e.boss && !e.guardian) {
+      if (/樹人|treant/.test(`${e.id}${e.name}`)) { e.shape = 'treant'; }
+      else if (/菇|mushroom/.test(`${e.id}${e.name}`)) e.shape = 'mushroom';
+      else if (/寶藏|treasure/.test(`${e.id}${e.name}`)) { e.shape = 'treasure'; e.color = e.color || '#ffcf3a'; }
+    }
+    if (e.guardian && /樹人/.test(e.name || '')) e.color = '#9acb5a';   // 守關者樹人幼苗：淺綠、比古樹巨人小，兩者分得出來
     e.shape = e.shape || (e.boss ? 'king' : ARCH_SHAPE[arch] || 'blob');
     if (!e.color) { const pal = THEME_COLORS[e.theme] || THEME_COLORS.village; e.color = e.boss ? '#4fc0ff' : pal[Math.max(0, ARCH_ORDER.indexOf(arch))] || pal[0]; }
     e.name = e.name?.replace(/（精英）$/, '');

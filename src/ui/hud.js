@@ -46,10 +46,12 @@ export class Hud {
     b.on('boss:spawn', (e) => { this.el.toast.classList.remove('show'); this.toastT = 0; this.splash(`${e.name} 出現了！`, '#ff6a6a', 'boss'); this.root.classList.add('boss-intro'); setTimeout(() => this.root.classList.remove('boss-intro'), 2600); });
     b.on('elite:spawn', (e) => this.toast(`⚠️ 精英：${e.name}`));
     b.on('chest:open', (e) => {
-      const ups = (e.upgrades || []).map((u) => `${u.card?.icon || ''}${u.card?.name || u.id} Lv${u.level}`).join('、');
+      // 同一張卡連升多級合併成「Lv1→4」
+      const byId = new Map(); for (const u of e.upgrades || []) { const o = byId.get(u.id); if (o) o.to = u.level; else byId.set(u.id, { u, from: u.level - 1, to: u.level }); }
+      const ups = [...byId.values()].map(({ u, from, to }) => `${u.card?.icon || ''}${u.card?.name || u.id} Lv${from}→${to}`).join('、');
       const head = { bronze: '🟫 銅寶箱', silver: '⬜ 銀寶箱', gold: '🟨 金寶箱', boss: '👑 魔王大寶箱' }[e.quality] || '🎁 寶箱';
       const body = [e.evolution ? `${e.evolution.icon} 進化！${e.evolution.name}` : '', ups ? `升級 ${ups}` : '', e.item ? `裝備：${e.item.name}` : '', `+${e.gold} 金幣`].filter(Boolean).join('　');
-      if (e.quality === 'boss') { setTimeout(() => this.chestBanner(head, body), 1300); return; }   // 先讓「擊敗 XXX！」大字出完
+      if (e.quality === 'boss') { setTimeout(() => this.chestBanner(head, body), 1800); return; }   // 先讓「擊敗 XXX！」大字出完
       this.toast(`${head}｜${body}`, e.quality === 'gold' ? 4 : 3);
     });
     b.on('event:cleared', (e) => this.toast(`✅ ${e.name || '事件'}完成！掉落${{ bronze: '銅', silver: '銀', gold: '金' }[e.quality] || ''}寶箱`, 3));
@@ -61,7 +63,8 @@ export class Hud {
       else if (e.name) this.toast(`❗ ${e.name}${e.desc && !e.fallback ? `：${e.desc}` : ''}`, 3.2);
     });
     b.on('reward:phase', () => this.toast('✨ 魔王掉落升級球！', 2.5));
-    b.on('wave:surge', () => this.toast('⚠️ 怪物大舉湧來！', 2.5));
+    b.on('wave:surge', (e) => this.toast(e?.mini ? '⚠️ 一群怪物從前方衝過來！' : '⚠️ 怪物大舉湧來！', 2.5));
+    b.on('event:chest', (e) => e.reason === 'first' && this.toast('🎁 前方出現寶箱！', 2.5));
     b.on('event:chest', (e) => e.reason === 'pre_boss' && this.toast('🎁 前方出現寶箱——魔王就要來了', 3));
     b.on('event:altar', (e) => this.toast(`💚 祭壇回復 ${e.heal} 生命`));
     b.on('skill:notready', (e) => { const s = this.skillEls.get(e.skill); if (s) { s.root.classList.remove('deny'); void s.root.offsetWidth; s.root.classList.add('deny'); } });
@@ -146,6 +149,7 @@ export class Hud {
   dangerZone() {
     const sim = this.sim, p = sim.player; let best = null;
     for (const z of sim.zones.active) {
+      if (z.kind === 'fire') { if (Math.hypot(p.x - z.x, p.z - z.z) < z.r + 0.3 && !best) best = { x: z.x, z: z.z, left: 99 }; continue; }   // 燃燒地面也提醒
       if (z.kind !== 'hazard' || z.fired || !(z.delay > z.t)) continue;
       if (Math.hypot(p.x - z.x, p.z - z.z) < z.r + 0.4 && (!best || z.delay - z.t < best.left)) best = { x: z.x, z: z.z, left: z.delay - z.t };
     }
@@ -182,6 +186,7 @@ export class Hud {
       const inView = Math.abs(rel) < 0.62 && d > 2.2;
       if (e.boss) { boss = { rel, d, inView }; continue; }
       if (inView || d > 14) continue;
+      if (e.state === 'fuse' && Math.abs(rel) < 0.62) continue;   // 正前方貼身的自爆怪：地面圈已經看得到，不再重複畫星形
       const kind = e.state === 'windup' || e.state === 'dash' ? 'dash' : e.state === 'aim' ? 'shot' : e.state === 'fuse' ? 'fuse' : 'near';
       threats.push({ rel, d, kind, elite: e.elite, score: (14 - d) + (kind !== 'near' ? 10 : 0) + (e.elite ? 6 : 0) });
     }
@@ -191,6 +196,12 @@ export class Hud {
       const sx = Math.sin(rel), sy = -Math.cos(rel), cx = W / 2, cy = H / 2;
       const kx = sx > 0 ? (W - mR - inset - cx) / sx : sx < 0 ? (mL + inset - cx) / sx : Infinity;
       const ky = sy > 0 ? (H - mB - inset - cy) / sy : sy < 0 ? (mT + inset - cy) / sy : Infinity;
+      const k = Math.min(kx, ky); return [cx + sx * k, cy + sy * k];
+    };
+    const edgeFull = (rel) => {   // 整個畫面邊緣內縮 12px（魔王弧用，不避開技能列）
+      const sx = Math.sin(rel), sy = -Math.cos(rel), cx = W / 2, cy = H / 2, m = 12;
+      const kx = sx > 0 ? (W - m - cx) / sx : sx < 0 ? (m - cx) / sx : Infinity;
+      const ky = sy > 0 ? (H - m - cy) / sy : sy < 0 ? (m - cy) / sy : Infinity;
       const k = Math.min(kx, ky); return [cx + sx * k, cy + sy * k];
     };
     const now = performance.now() / 1000;
@@ -218,11 +229,12 @@ export class Hud {
     // 魔王不在視野內：沿著畫面邊緣畫一段粗的粉紅色弧＋👑＋距離（放大、置中於邊緣，不擠在角落）
     if (boss && !boss.inView) {
       const [x, y] = edge(boss.rel, 30), k = 0.6 + 0.4 * Math.sin(now * 6);
-      const span = 0.5, R = Math.max(W, H) * 0.62, cx = W / 2, cy = H / 2;
-      g.save(); g.lineCap = 'round';
-      g.strokeStyle = `rgba(255,50,150,${0.35 + 0.35 * k})`; g.lineWidth = 26; g.shadowColor = '#ff3aa0'; g.shadowBlur = 30;
-      g.beginPath(); g.arc(cx, cy, R, boss.rel - Math.PI / 2 - span / 2, boss.rel - Math.PI / 2 + span / 2); g.stroke();
-      g.restore();
+      // 弧沿著畫面邊緣走（任何長寬比、任何方向都在畫面內）：在魔王方向 ±0.3 弧度內取點、投到邊緣上連成粗線
+      g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+      g.strokeStyle = `rgba(255,50,150,${0.45 + 0.4 * k})`; g.lineWidth = 22; g.shadowColor = '#ff3aa0'; g.shadowBlur = 28;
+      g.beginPath();
+      for (let i = 0; i <= 16; i++) { const [ax, ay] = edgeFull(boss.rel + (i / 16 - 0.5) * 0.6); i ? g.lineTo(ax, ay) : g.moveTo(ax, ay); }
+      g.stroke(); g.restore();
       g.fillStyle = 'rgba(30,0,20,.65)'; g.beginPath(); g.arc(x, y + 6, 40, 0, Math.PI * 2); g.fill();
       g.font = '800 36px system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff';
       g.fillText('👑', x, y + 10);

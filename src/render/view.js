@@ -39,6 +39,7 @@ export class GameView {
     const scene = this.scene;
     scene.clear();
     this.world = buildWorld(scene, { arena: sim.arena, theme: sim.stage.theme, seed: hashStr(sim.stageId || 'x'), variant: sim.stage.id });
+    sim.setObstacles?.(this.world.obstacles);
     this.atlas = this.atlas || await buildEnemyAtlas(data.enemies);
     if (this.sim !== sim) return;   // 等圖集時已換局
     this.enemyBatch = new BillboardBatch(scene, this.atlas, sim.maxEnemies + 120, scene.fog);
@@ -51,7 +52,27 @@ export class GameView {
     // 經驗寶石
     this.gemMesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x3a5a90, emissiveIntensity: 0.8, flatShading: true }), 400);
     this.gemMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.gemMesh.frustumCulled = false; scene.add(this.gemMesh);
-    this.chestMesh = new THREE.Mesh(new THREE.BoxGeometry(1, 0.8, 0.7), new THREE.MeshLambertMaterial({ color: 0xd8a040, emissive: 0x7a4a10, emissiveIntensity: 0.6, flatShading: true }));
+    // 寶箱：木箱身＋半圓弧箱蓋＋金邊與鎖扣（顏色依品質：銅／銀／金／魔王）
+    const makeChest = () => {
+      const bodyMat = new THREE.MeshLambertMaterial({ color: 0xd8a040, emissive: 0x4a2a08, emissiveIntensity: 0.5, flatShading: true });
+      const trim = new THREE.MeshLambertMaterial({ color: 0xffd36b, emissive: 0x8a6a10, emissiveIntensity: 0.8, flatShading: true });
+      const gch = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.6, 0.75), bodyMat); body.position.y = -0.1; gch.add(body);
+      // 箱蓋掛在後緣的轉軸上，打開時整片（含金邊）往後掀
+      const lidPivot = new THREE.Group(); lidPivot.position.set(0, 0.2, -0.375); gch.add(lidPivot);
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.375, 0.375, 1.1, 10, 1, false, 0, Math.PI), bodyMat); lid.rotation.z = Math.PI / 2; lid.rotation.y = Math.PI / 2; lid.position.z = 0.375; lidPivot.add(lid);
+      for (const x of [-0.45, 0.45]) {
+        const band = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.64, 0.79), trim); band.position.set(x, -0.1, 0); gch.add(band);
+        const lb = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.1, 10, 1, false, 0, Math.PI), trim); lb.rotation.z = Math.PI / 2; lb.rotation.y = Math.PI / 2; lb.position.set(x, 0, 0.375); lidPivot.add(lb);
+      }
+      const lock = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.06), trim); lock.position.set(0, 0.12, 0.4); gch.add(lock);
+      gch.material = bodyMat; gch.userData.lid = lidPivot;
+      return gch;
+    };
+    this.chestMesh = makeChest();
+    // 魔王大寶箱：倒下處出現一個 2.2 倍大、蓋子打開、往上冒金光的寶箱
+    this.bigChest = makeChest(); this.bigChest.scale.setScalar(2.2); this.bigChest.material.color.set(0xff6ad5); this.bigChest.visible = false; scene.add(this.bigChest);
+    this.bigChestT = 0;
     this.chestMesh.visible = false; scene.add(this.chestMesh);
     this.chests = [];
     // 光環、祭壇
@@ -70,6 +91,8 @@ export class GameView {
       b.on('fx:meteor_warn', (e) => this.fx.meteorWarn(e.x, e.z, e.r, e.delay)),
       b.on('fx:nova', (e) => this.fx.nova(e.x, e.z, e.r)),
       b.on('zone:spawn', (z) => { if (z.kind === 'hazard') this.fx.hazard(z.x, z.z, z.r, Math.max(0.2, z.delay || 0.8)); else if (z.kind === 'fire') this.fx.fireZone(z.x, z.z, z.r, z.life); else if (z.kind === 'defend') this.fx.defendZone(z); }),
+      b.on('chest:open', (e) => { if (e.source !== 'boss') return; const bp = this.lastBossPos || sim.player; this.bigChest.position.set(bp.x, 0.9, bp.z); this.bigChest.visible = true; this.bigChestT = 0; this.bigChest.userData.lid.rotation.x = 0; }),
+      b.on('boss:defeated', (e) => { this.lastBossPos = { x: e.x, z: e.z }; }),
       b.on('player:dodge', (e) => { if (e.fromX == null) return; for (let i = 0; i <= 6; i++) { const k = i / 6; this.fx.particles.burst(e.fromX + (e.x - e.fromX) * k, 1.0, e.fromZ + (e.z - e.fromZ) * k, 0xbfe8ff, 2, 1.2, 0.5, 0.35, 0); } }),
       b.on('enemy:windup', (e) => { if (e.kind === 'fuse') { const en = sim.enemies.active.find((x) => x.id === e.id); if (en) this.fx.hazard(e.x, e.z, en.def.blast_radius ?? 2.5, Math.max(0.3, en.timer || 0.75)); } }),
       b.on('zone:end', (z) => { if (z.kind === 'hazard' && z.r > 3) this.addShake(0.15); }),
@@ -107,8 +130,9 @@ export class GameView {
     this.townT += dt;
     // 鏡頭：坐在營火對面看著艾德，輕輕左右擺動（畫面左半是營地，右半給 UI 面板）
     const a = Math.sin(this.townT * 0.12) * 0.12, cam = this.camera;
-    cam.position.set(2.6 + Math.sin(a) * 9, 2.6, 8.2 + Math.cos(a) * 0.6);
-    cam.lookAt(-0.6, 1.3, 0.4);
+    // 營地主體在 x<0：鏡頭看向右邊一點，讓營火、艾德和新增物件都落在畫面左半（右半是 UI 面板）
+    cam.position.set(-1.5 + Math.sin(a) * 2, 3.4, 12.5);
+    cam.lookAt(2.2, 1.0, -0.5);
     if (cam.fov !== 60) { cam.fov = 60; cam.updateProjectionMatrix(); }
     this.townWorld.sky.position.copy(cam.position);
     this.townWorld.update?.(this.townT);
@@ -165,7 +189,7 @@ export class GameView {
     this.world.update?.(sim.time);
     // 特效強度：舒適度設定 ×（魔王倒下後到結算前壓到 35%，讓死亡演出不被技能特效蓋住）
     const fxk = (settings.fxIntensity ?? 1) * (sim.victoryAt ? 0.35 : 1);
-    this.fx.setIntensity(fxk); if (this.glow) this.glow.uGain.value = fxk;
+    this.fx.setIntensity(fxk); this.fx.wallGain = sim.victoryAt ? 0.15 : 1; if (this.glow) this.glow.uGain.value = fxk;
     // 環境粒子：起火房子冒出的火星、空中飄的餘燼
     if (this.world.emberColor != null) {
       this.emberT = (this.emberT || 0) + dt;
@@ -193,7 +217,7 @@ export class GameView {
       const dc = Math.hypot(e.x - cp.x, e.z - cp.z), ds = dc - (e.r || 0.6) * 0.8;
       const fade = Math.min(1, Math.max(e.boss || e.elite ? 0.08 : 0.14, (ds - 0.4) / (e.boss || e.elite ? 3.2 : 2.2)));
       const args = [e.x, (e.y || 0) + bounce, e.z, size * windup, size * (e.state === 'dash' ? 0.9 : 1), frame, e.flash > 0 ? (e.boss ? 0.3 : 0.6) : 0, fade, tint];
-      if (fade < 0.98) near.push({ dc, args }); else eb.push(...args);
+      if (fade < 0.999) near.push({ dc, args }); else eb.push(...args);
       m4.makeScale(size * 0.45, 1, size * 0.45); m4.setPosition(e.x, 0.04, e.z); this.shadows.setMatrixAt(si++, m4);
     }
     for (let i = this.corpses.length - 1; i >= 0; i--) {
@@ -215,9 +239,13 @@ export class GameView {
       const size = (c.def?.size || 1.2) * (1 - k * 0.6);
       eb.push(c.x, (c.y || 0) * (1 - k), c.z, size * (1 + k * 0.4), size, (this.atlas.index.get(c.type) ?? 0) + 3, 1 - k, 1);
     }
-    eb.end();
     const nb = this.nearBatch; nb.begin();
-    near.sort((a, b) => b.dc - a.dc); for (const n of near) nb.push(...n.args);
+    // 只有最近的 8 隻走平滑淡化（被包圍時填充率不爆掉）；更外圈的照常不透明畫
+    near.sort((a, b) => a.dc - b.dc);
+    const NEAR_MAX = 8, extra = near.splice(NEAR_MAX);
+    for (const n of extra) { n.args[7] = 1; eb.push(...n.args); }
+    eb.end();
+    near.reverse(); for (const n of near) nb.push(...n.args);
     nb.end();
     this.shadows.count = si; this.shadows.instanceMatrix.needsUpdate = true;
 
@@ -246,6 +274,13 @@ export class GameView {
     gm.count = gi; gm.instanceMatrix.needsUpdate = true; if (gm.instanceColor) gm.instanceColor.needsUpdate = true;
     const chest = this.chests[0];
     this.chestMesh.visible = !!chest;
+    if (this.bigChest?.visible) {
+      this.bigChestT += dt; const k = Math.min(1, this.bigChestT / 0.6), lid = this.bigChest.userData.lid;
+      lid.rotation.x = -k * 1.9;   // 蓋子往後掀開
+      this.bigChest.rotation.y = Math.atan2(p.x - this.bigChest.position.x, p.z - this.bigChest.position.z);   // 箱口朝向玩家
+      if (Math.random() < 0.7) this.fx.particles.burst(this.bigChest.position.x, 1.6, this.bigChest.position.z, Math.random() < 0.5 ? 0xffd36b : 0xff9ae0, 2, 2.5, 1.2, 0.7, -2);
+      g.push(this.bigChest.position.x, 1.8, this.bigChest.position.z, 6, 0xffd36b);
+    }
     if (chest) { this.chestMesh.material.color.set({ bronze: 0xb87333, silver: 0xd8e0ec, gold: 0xffc83a, boss: 0xff6ad5 }[chest.quality] || 0xd8a040); this.chestMesh.position.set(chest.x, 0.5 + Math.sin(t * 3) * 0.1, chest.z); this.chestMesh.rotation.y = t; g.push(chest.x, 1, chest.z, 4, 0xffd36b); }
     g.end();
 

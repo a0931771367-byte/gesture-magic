@@ -27,14 +27,10 @@ void main(){
   col = mix(col, vec3(1.0), vFlash);
   float fog = smoothstep(uFogNear, uFogFar, vDepth);
 #ifdef SMOOTH
-  // 貼近鏡頭的怪（另一批、由遠到近排序）：平滑半透明，只留一圈較明顯的輪廓，不會整片擋住視線也不會閃爍
-  float edge = 0.0;
-  edge += step(texture2D(uMap, vUv + vec2(uTexel.x * 2.0, 0.0)).a, 0.4);
-  edge += step(texture2D(uMap, vUv - vec2(uTexel.x * 2.0, 0.0)).a, 0.4);
-  edge += step(texture2D(uMap, vUv + vec2(0.0, uTexel.y * 2.0)).a, 0.4);
-  edge += step(texture2D(uMap, vUv - vec2(0.0, uTexel.y * 2.0)).a, 0.4);
-  float a = vAlpha * mix(1.0, 3.5, clamp(edge, 0.0, 1.0));
-  gl_FragColor = vec4(mix(col, uFogColor, fog), clamp(a, 0.0, 0.9));
+  // 貼近鏡頭的怪（另一批、由遠到近排序，最多 8 隻）：平滑半透明；輪廓用圖集本身的抗鋸齒邊（alpha 0.4～0.85 那圈）加強，不額外讀貼圖
+  float edge = 1.0 - smoothstep(0.45, 0.9, t.a);
+  float a = vAlpha + (1.0 - vAlpha) * edge * 0.75;
+  gl_FragColor = vec4(mix(col, uFogColor, fog), clamp(a, 0.0, 1.0));
 #else
   // 死亡淡出用網點遮罩（不需排序）
   float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));

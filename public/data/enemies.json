@@ -1213,7 +1213,7 @@
    "name": "史萊姆王",
    "theme": "village",
    "boss": true,
-   "hp": 21600,
+   "hp": 34000,
    "contact_damage": 14,
    "speed": 1.6,
    "radius": 3.5,

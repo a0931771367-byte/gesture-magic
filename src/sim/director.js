@@ -17,6 +17,15 @@ export class Director {
       if (e.type === 'boss' || e.type === 'clear_field' || e.reason === 'pre_boss' || e.t <= 35) continue;   // 開場 35 秒內的（第一個寶箱）不抖，保證準時
       e.t = Math.max(15, e.t + sim.rng.range(-J, J));
     }
+    // 魔王時間也隨機：-10～+15 秒（魔王前寶箱、清場一起移動），玩家背不出「3:30 魔王」
+    const BJ = sim.cfg.boss_jitter ?? [-10, 15];
+    const bossEv = this.singles.find((e) => e.type === 'boss');
+    if (bossEv && BJ) {
+      const dB = sim.rng.range(BJ[0], BJ[1]), t0 = bossEv.t;
+      for (const e of this.singles) if (e.type === 'boss' || e.type === 'clear_field' || e.reason === 'pre_boss' || e.t >= t0) e.t += dB;
+    }
+    // 湧怪（surge）串流 ±10 秒
+    for (const st of this.streams) if (st.surge) { const d = sim.rng.range(-10, 10); st.t = [Math.max(5, st.t[0] + d), st.t[1] + d]; }
     const bossT = this.singles.find((e) => e.type === 'boss')?.t ?? Infinity;
     for (const e of this.singles) if (e.type !== 'boss' && e.type !== 'clear_field' && e.reason !== 'pre_boss') e.t = Math.min(e.t, bossT - 4);
     this.singles.sort((a, b) => a.t - b.t);
@@ -59,8 +68,10 @@ export class Director {
       }
       if (t < t0 || t >= t1) continue;
       if (s.max_alive != null && this.alive(s.enemy) >= s.max_alive) { s.acc = 0; continue; }   // 設計部 max_alive：這種怪在場到上限就暫停
-      if (s.surge && !s.fired) { s.fired = true; sim.bus.emit('wave:surge', { enemy: s.enemy, duration: t1 - t0, pattern: s.pattern }); }
-      if (!s.surge && s.max_alive == null) lastActive = s;   // 保底補怪不補有上限的怪（例如遠程怪）
+      if (s.surge && !s.fired) { s.fired = true; this.lastSpecial = t; sim.bus.emit('wave:surge', { enemy: s.enemy, duration: t1 - t0, pattern: s.pattern }); }
+      // 保底補怪的來源＝這段時間生怪率最高的「主力雜兵」：不補自爆、遠程、有上限、湧怪的怪
+      const beh = sim.data.enemies.get(s.enemy)?.behavior;
+      if (!s.surge && s.max_alive == null && beh !== 'suicide' && beh !== 'ranged' && (!lastActive || (s.rate ?? 0) > (lastActive.rate ?? 0))) lastActive = s;
       const k = (t - t0) / Math.max(0.001, t1 - t0), rate = (s.rate + ((s.rate_end ?? s.rate) - s.rate) * k) * this.density;
       s.acc += rate * dt;
       while (s.acc >= 1) {
@@ -74,16 +85,31 @@ export class Director {
     // 保底補怪有速度上限（config.no_downtime_rules.topup_per_second，預設每秒 8 隻）：
     // 否則強力流派秒清整片時，保底會每幀瞬間補滿 → 無限刷經驗（v1.3 實測有局刷到 1.7 萬殺、82 級）
     const bossOn = sim.enemies.active.some((e) => e.boss);
-    this.topupAcc = Math.min((this.topupAcc || 0) + dt * (this.rules.topup_per_second ?? 8) * (bossOn ? 3 : 1), bossOn ? 16 : 10);   // 魔王戰補得快一點：魔王戰要是全場最滿的時候
+    const deficit = Math.max(0, (min || 0) - sim.enemies.count);
+    this.topupAcc = Math.min((this.topupAcc || 0) + dt * (this.rules.topup_per_second ?? 8) * (bossOn ? 3 : deficit > 30 ? 1.6 : 1), bossOn ? 16 : 12);   // 魔王戰補得快一點：魔王戰要是全場最滿的時候
     if (lastActive) this.lastTopup = lastActive;
     const src = lastActive || this.lastTopup;   // 串流剛好空檔（例如魔王戰）也照樣補，用最近一段的怪
     if (min && src && sim.enemies.count < min) {
       while (sim.enemies.count < min && this.topupAcc >= 1) { this.topupAcc -= 1; if (!sim.spawnEnemy(src.enemy, { hpMul: this.hp(src), xpMul: src.xpMul ?? 1, pattern: 'front_arc' })) break; }
     }
 
+    // 防平淡：魔王前任何 28 秒內都沒有特殊事件（精英／事件／湧怪／寶箱），就來一小股怪群
+    if (this.lastSpecial == null) this.lastSpecial = 0;
+    if (t > 20 && t < this.bossTime - 12 && t - this.lastSpecial > (this.rules.max_seconds_without_event ?? 28) && src) {
+      this.lastSpecial = t;
+      const n = 14, ang = sim.player.yaw + sim.rng.range(-1.2, 1.2);
+      for (let i = 0; i < n; i++) sim.spawnEnemy(src.enemy, { hpMul: this.hp(src), xpMul: src.xpMul ?? 1, angle: ang + sim.rng.range(-0.35, 0.35), dist: sim.rng.range(18, 24), force: true });
+      sim.bus.emit('wave:surge', { enemy: src.enemy, mini: true });
+    }
+    // 第一個寶箱保底：42 秒還沒開過寶箱、地上也沒有寶箱 → 前方掉一個銅寶箱
+    if (!this.firstChestGiven && t > 42) {
+      this.firstChestGiven = true;
+      if (!sim.stats.chestsOpened && !sim.gems.active.some((g) => g.kind === 'chest')) { const p = sim.player; sim.dropGem(p.x - Math.sin(p.yaw) * 5, p.z - Math.cos(p.yaw) * 5, 0, 'chest', { source: 'event', quality: 'bronze' }); sim.bus.emit('event:chest', { reason: 'first' }); }
+    }
     for (const e of this.singles) {
       if (e.done || t < e.t) continue;
       e.done = true;
+      if (e.type !== 'clear_field') this.lastSpecial = t;
       if (e.type === 'elite' || e.type === 'boss') {
         let dist = e.type === 'boss' ? 15 : sim.data.enemies.get(e.enemy)?.behavior === 'wander' ? 12 : 20, angle = sim.player.yaw + sim.rng.range(-0.25, 0.25);
         if (e.type === 'boss') {
@@ -92,6 +118,7 @@ export class Director {
           while (dist > 9 && !inside(dist)) dist -= 1;
           if (!inside(dist)) { angle = Math.atan2(p.x, p.z); dist = 12; }
           sim.introHold = sim.time + 2.2;   // 登場 2.2 秒內不跳升級選卡、不出其他提示
+          for (const z of sim.zones.active) if (z.kind === 'defend' && !z.done) { z.done = true; z.life = z.t; }   // 沒守完的據點事件收掉
         }
         const m = sim.spawnEnemy(e.enemy, { hpMul: this.hp(e), force: true, angle, dist });
         if (m) { m.drops = e.drops || m.def.drops; sim.bus.emit(e.type === 'boss' ? 'boss:spawn' : 'elite:spawn', { id: m.id, enemy: e.enemy, name: m.def.name, x: m.x, z: m.z }); }
