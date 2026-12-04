@@ -121,6 +121,12 @@ export class Director {
           for (const z of sim.zones.active) if (z.kind === 'defend' && !z.done) { z.done = true; z.life = z.t; }   // 沒守完的據點事件收掉
         }
         const m = sim.spawnEnemy(e.enemy, { hpMul: this.hp(e), force: true, angle, dist });
+        // 設計部 v2.3 hp_scaling：魔王出場那一刻依玩家進化次數與等級縮放血量（新手的魔王戰不會磨太久）
+        const hs = m?.def.hp_scaling;
+        if (hs) {
+          const lvo = hs.per_level_over || {}, mul = Math.min(hs.max_mul ?? 1, (hs.base_mul ?? 1) + (hs.per_evolution ?? 0) * sim.cards.evolved.size + (lvo.mul ?? 0) * Math.max(0, sim.player.level - (lvo.level ?? 0)));
+          m.maxHp = Math.max(1, Math.round(m.maxHp * mul)); m.hp = m.maxHp; m.hpScale = mul;
+        }
         if (m) { m.drops = e.drops || m.def.drops; sim.bus.emit(e.type === 'boss' ? 'boss:spawn' : 'elite:spawn', { id: m.id, enemy: e.enemy, name: m.def.name, x: m.x, z: m.z }); }
         if (e.type === 'boss' && sim.cfg.pre_boss_heal) { const p = sim.player; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * sim.cfg.pre_boss_heal); }
       } else if (e.type === 'event') sim.spawnEvent(e.kind, e);

@@ -1010,7 +1010,17 @@
     "quality": "boss"
    },
    "sprite": "enemies/beast.png",
-   "scale": 2.4
+   "scale": 2.4,
+   "hp_scaling": {
+    "base_mul": 0.4,
+    "per_evolution": 0.25,
+    "per_level_over": {
+     "level": 12,
+     "mul": 0.03
+    },
+    "max_mul": 1.0,
+    "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   }
   },
   {
    "id": "guardian_forest",
@@ -1099,7 +1109,17 @@
     "quality": "boss"
    },
    "sprite": "enemies/treant_sapling.png",
-   "scale": 2.4
+   "scale": 2.4,
+   "hp_scaling": {
+    "base_mul": 0.4,
+    "per_evolution": 0.25,
+    "per_level_over": {
+     "level": 12,
+     "mul": 0.03
+    },
+    "max_mul": 1.0,
+    "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   }
   },
   {
    "id": "guardian_desert",
@@ -1188,7 +1208,17 @@
     "quality": "boss"
    },
    "sprite": "enemies/stone_golem.png",
-   "scale": 2.4
+   "scale": 2.4,
+   "hp_scaling": {
+    "base_mul": 0.4,
+    "per_evolution": 0.25,
+    "per_level_over": {
+     "level": 12,
+     "mul": 0.03
+    },
+    "max_mul": 1.0,
+    "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   }
   },
   {
    "id": "guardian_frost",
@@ -1277,7 +1307,17 @@
     "quality": "boss"
    },
    "sprite": "enemies/frost_knight.png",
-   "scale": 2.4
+   "scale": 2.4,
+   "hp_scaling": {
+    "base_mul": 0.4,
+    "per_evolution": 0.25,
+    "per_level_over": {
+     "level": 12,
+     "mul": 0.03
+    },
+    "max_mul": 1.0,
+    "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   }
   },
   {
    "id": "guardian_void",
@@ -1366,7 +1406,17 @@
     "quality": "boss"
    },
    "sprite": "enemies/void_brute.png",
-   "scale": 2.4
+   "scale": 2.4,
+   "hp_scaling": {
+    "base_mul": 0.4,
+    "per_evolution": 0.25,
+    "per_level_over": {
+     "level": 12,
+     "mul": 0.03
+    },
+    "max_mul": 1.0,
+    "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   }
   },
   {
    "id": "boss_slime_king",
@@ -1452,7 +1502,17 @@
    ],
    "sprite": "bosses/boss_slime_king.png",
    "freeze_resist": 0.75,
-   "knockback_resist": 1.0
+   "knockback_resist": 1.0,
+   "hp_scaling": {
+    "base_mul": 0.4,
+    "per_evolution": 0.25,
+    "per_level_over": {
+     "level": 12,
+     "mul": 0.03
+    },
+    "max_mul": 1.0,
+    "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   }
   },
   {
    "id": "boss_ancient_treant",
@@ -1539,7 +1599,17 @@
    ],
    "sprite": "bosses/boss_ancient_treant.png",
    "freeze_resist": 0.75,
-   "knockback_resist": 1.0
+   "knockback_resist": 1.0,
+   "hp_scaling": {
+    "base_mul": 0.4,
+    "per_evolution": 0.25,
+    "per_level_over": {
+     "level": 12,
+     "mul": 0.03
+    },
+    "max_mul": 1.0,
+    "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   }
   },
   {
    "id": "boss_sand_bat_queen",
@@ -1630,7 +1700,17 @@
    ],
    "sprite": "bosses/boss_sand_bat_queen.png",
    "freeze_resist": 0.75,
-   "knockback_resist": 1.0
+   "knockback_resist": 1.0,
+   "hp_scaling": {
+    "base_mul": 0.4,
+    "per_evolution": 0.25,
+    "per_level_over": {
+     "level": 12,
+     "mul": 0.03
+    },
+    "max_mul": 1.0,
+    "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   }
   },
   {
    "id": "boss_fallen_knight",
@@ -1721,7 +1801,17 @@
    ],
    "sprite": "bosses/boss_fallen_knight.png",
    "freeze_resist": 0.75,
-   "knockback_resist": 1.0
+   "knockback_resist": 1.0,
+   "hp_scaling": {
+    "base_mul": 0.4,
+    "per_evolution": 0.25,
+    "per_level_over": {
+     "level": 12,
+     "mul": 0.03
+    },
+    "max_mul": 1.0,
+    "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   }
   },
   {
    "id": "boss_void_lord",
@@ -1840,7 +1930,17 @@
    ],
    "sprite": "bosses/boss_void_lord.png",
    "freeze_resist": 0.75,
-   "knockback_resist": 1.0
+   "knockback_resist": 1.0,
+   "hp_scaling": {
+    "base_mul": 0.4,
+    "per_evolution": 0.25,
+    "per_level_over": {
+     "level": 12,
+     "mul": 0.03
+    },
+    "max_mul": 1.0,
+    "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   }
   },
   {
    "id": "treasure_imp",

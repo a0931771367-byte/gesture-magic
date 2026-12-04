@@ -72,7 +72,7 @@
   - `on_death.spawn/count`：死亡分裂。
   - `fly`、`knockback_resist`(0–1)、`freeze_resist`(0–1，魔王 0.75＝凍結時間 x0.25)。
 - 精英：`elite: true`、`drops.chest`、`scale`。
-- 魔王／守關者：`boss: true`（守關者另有 `guardian: true`）、`phase_overrides[]`（與 phases 對齊：`min_enemies` 該階段最少在場數、`summon {enemy,count,interval}` 定時召喚）、`enrage_after`（出場幾秒後狂暴）、`phase_rewards[]`（血量降到 `at_hp` 時掉 `reward`；`level_orb`＝撿到剛好升一級的經驗球）、`phases[]`（`until_hp` 血量比例以上使用的 `skills`）、`skills{}`（每招參數）。
+- 魔王／守關者：`boss: true`（守關者另有 `guardian: true`）、`phase_overrides[]`（與 phases 對齊：`min_enemies` 該階段最少在場數、`summon {enemy,count,interval}` 定時召喚）、`enrage_after`（出場幾秒後狂暴）、`hp_scaling`（出場時依玩家進化次數與等級縮放血量，公式見欄位內 formula）、`phase_rewards[]`（血量降到 `at_hp` 時掉 `reward`；`level_orb`＝撿到剛好升一級的經驗球）、`phases[]`（`until_hp` 血量比例以上使用的 `skills`）、`skills{}`（每招參數）。
 - 實際血量 ＝ `hp × 副本 hpMul × 事件 hpMul`；實際傷害 ＝ `damage × 副本 damageMul`。
 
 ### waves.json
