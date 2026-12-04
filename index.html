@@ -116,18 +116,24 @@
 </div>
 <div id="start"><div class="card">
   <h1>手勢魔法</h1>
-  <div>用電腦的視訊鏡頭玩：右手結印施放忍術，左手控制前進，打倒怪獸。</div>
+  <div>用電腦的視訊鏡頭玩：選一個職業，右手出招，左手控制移動，打倒怪獸。</div>
   <div class="sub" style="margin-top:6px">需要允許瀏覽器使用攝影機，影像只在你的電腦上辨識，不會上傳。建議用 Chrome、光線充足、雙手離鏡頭約一個手臂遠。</div>
-  <div id="clsPick">選擇職業：<button class="c on" data-cls="ninja">🥷 忍者／法師</button><button class="c" data-cls="rogue">😈 流氓</button>
+  <div id="clsPick">選擇職業：<button class="c on" data-cls="ninja">🧙 法師</button><button class="c" data-cls="sword">⚔️ 魔劍士</button><button class="c" data-cls="rogue">😈 流氓</button><button class="c" data-cls="archer">🏹 弓箭手</button>
     <div class="sub" id="clsDesc">右手結印放五種招式，左手移動。</div></div>
   <button id="go">開始（開啟攝影機）</button>
   <button id="nocam" style="background:#555;color:#fff;margin-left:8px">沒有攝影機，用鍵盤滑鼠</button>
   <details><summary>所有手勢一覽</summary>
   <div id="howto">
+  <h3>魔劍士：空間斬（右手）</h3>
+  <div>👌 拇指和食指捏住，拖一條線劃出空間裂縫，放開</div>
+  <div>✋ 手掌往前推並張開，沿著裂縫把建築和怪獸一起斬斷</div>
+  <h3>弓箭手：拉弓射箭（右手）</h3>
+  <div>👌 捏住＝拉弓，捏越久越飽滿（準心會縮小，最多約 1.2 秒）</div>
+  <div>放開手指＝放箭，箭會射向準心。拉滿會變成金色的貫穿箭，一路穿過怪獸後爆炸</div>
   <h3>流氓：鼻屎炸彈（右手）</h3>
   <div>用拇指扣住食指（或中指）的指尖，停一下蓄力，再把手指用力彈出去</div>
   <div>鼻屎會往掌心準心的方向飛，碰到怪獸就爆炸</div>
-  <h3>忍者／法師：結印三步驟（右手）</h3>
+  <h3>法師：結印三步驟（右手）</h3>
   <div>① 預備：🤞 食指和中指伸直（其他手指收起），停一下</div>
   <div>② 解印：比出招式的印，每個印停約 0.3 秒</div>
   <div>③ 施放：✋ 手掌往前張開</div>
@@ -141,11 +147,10 @@
   <h3>瞄準</h3>
   <div>準心在右手掌心，會跟著你的手移動；靠近怪獸會自動鎖定（出現框框），招式就會打向那裡</div>
   <h3>其他</h3>
-  <div>・左手比 1＝往前走，放下就停（轉向用鍵盤 A/D，升降用空白鍵／Shift）</div>
-  <div>・空間斬：平常狀態下右手捏住拖曳劃出裂縫，手掌往前推張開就斬斷</div>
+  <div>・左手（所有職業共用）：✋ 停、☝️ 前進、✌️ 後退、👍 上升、👎 下降、✊ 握拳左右移＝轉向</div>
   <div>・望遠鏡：雙手一起往前推並張開；雙手握拳或再推一次關閉</div>
   </div>
-  <div class="sub" style="margin-top:8px">鍵盤滑鼠：1～5 選招式、F 施放（打向滑鼠位置）；滑鼠拖曳＝裂縫、C＝斬斷；WASD 移動、空白／Shift 升降；T 望遠鏡。</div>
+  <div class="sub" style="margin-top:8px">鍵盤滑鼠：K 換職業。法師 1～5 選招式、F 施放；魔劍士 滑鼠拖曳＝裂縫、C＝斬斷；流氓 F 發射；弓箭手 按住 F 拉弓、放開射箭；WASD 移動、空白／Shift 升降；T 望遠鏡。</div>
   </details>
 </div></div>
 
@@ -758,7 +763,7 @@ function drawMonsterBars() {
 const G_ICON = { two: "🤞", fist: "✊", point: "☝️", pinch: "👌", thumbup: "👍", open: "✋", bfist: "✊✊" };
 const CLASSES = {
   ninja: {
-    name: "忍者／法師",
+    name: "法師",
     ready: "two",          // ① 預備
     cast: "open",          // ③ 施放
     spells: [
@@ -775,9 +780,29 @@ CLASSES.rogue = {
   mode: "flick",         // 不結印：拇指扣住手指再彈出去
   spells: [{ id: "booger", icon: "🟢", name: "鼻屎炸彈", seals: [], color: "#9be15d" }],
 };
-const CLASS_DESC = { ninja: "右手結印放五種招式，左手移動。", rogue: "右手彈手指射出鼻屎炸彈，碰到怪獸就爆炸，左手移動。" };
+CLASSES.sword = {
+  name: "魔劍士",
+  mode: "rift",          // 捏住劃裂縫 → 手掌往前推張開斬斷
+  spells: [{ id: "rift", icon: "🌀", name: "空間斬", seals: [], color: "#d8b4ff" }],
+};
+CLASSES.archer = {
+  name: "弓箭手",
+  mode: "bow",           // 捏住拉弓蓄力 → 放開射箭
+  spells: [{ id: "arrow", icon: "🏹", name: "光之箭", seals: [], color: "#ffe27a" }],
+};
+// 顯示順序：法師、魔劍士、流氓、弓箭手
+const CLASS_ORDER = ["ninja", "sword", "rogue", "archer"];
+const CLASS_DESC = {
+  ninja: "右手結印放五種魔法，左手移動。",
+  sword: "右手捏住劃出空間裂縫，手掌往前推就把建築和怪獸一起斬斷。",
+  rogue: "右手彈手指射出鼻屎炸彈，碰到怪獸就爆炸，左手移動。",
+  archer: "右手捏住拉弓，越久越強，放開射箭；拉滿是會貫穿的金箭。",
+};
 let cls = CLASSES.ninja;
 const isFlick = () => cls.mode === "flick";
+const isMage = () => !cls.mode;
+const isBow = () => cls.mode === "bow";
+const isSword = () => cls.mode === "rift";
 let energy = 0;
 const ENERGY_MAX = 10;
 const castCount = {};
@@ -787,6 +812,12 @@ const startsWith = (arr, pre) => pre.length <= arr.length && pre.every((v, i) =>
 // ---------- 招式表（畫面右側） ----------
 const spellsEl = document.getElementById("spells");
 function renderSpellList() {
+  if (cls.mode === "rift" || cls.mode === "bow") {
+    const how = cls.mode === "rift" ? "👌 拖曳 → ✋ 推" : "👌 拉弓 → 放開";
+    spellsEl.innerHTML = `<div class="cls">${cls.name}</div>` + cls.spells.map(s =>
+      `<div class="row" data-id="${s.id}"><span class="n">${s.icon} ${s.name}</span><span class="s">${how}</span></div>`).join("");
+    return;
+  }
   if (cls.mode === "flick") {
     spellsEl.innerHTML = `<div class="cls">${cls.name}　扣住 → 彈！</div>` + cls.spells.map(s =>
       `<div class="row" data-id="${s.id}"><span class="n">${s.icon} ${s.name}</span><span class="s">🤏 → 👆💨</span></div>`).join("");
@@ -817,6 +848,21 @@ function spellOrigin(dir) {
   return camera.position.clone().addScaledVector(dir, 2).addScaledVector(rightVec(), 0.7).add(new THREE.Vector3(0, -0.7, 0));
 }
 const SPELL_FX = {
+  arrow(aim) {
+    const { dir } = aimPoint(aim);
+    const power = aim.power ?? 1, full = power >= 1;
+    const col = full ? 0xffd75a : 0xf2efe6;
+    const g = new THREE.Group();
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.2, 6), new THREE.MeshBasicMaterial({ color: full ? 0xfff0a0 : 0x9a7a52 }));
+    shaft.rotation.x = Math.PI / 2; g.add(shaft);
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.5, 6), new THREE.MeshBasicMaterial({ color: col }));
+    head.rotation.x = Math.PI / 2; head.position.z = 1.3; g.add(head);
+    if (full) g.add(new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: .35 })));
+    g.position.copy(spellOrigin(dir)); scene.add(g);
+    const vel = dir.clone().multiplyScalar(40 + power * 40);
+    g.lookAt(g.position.clone().add(vel));
+    projectiles.push({ type: "arrow", mesh: g, vel, life: 2.5, power, full, hit: new Set(), target: aim.monster });
+  },
   booger(aim) {
     const { dir } = aimPoint(aim);
     const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.45, 1), new THREE.MeshLambertMaterial({ color: 0x8fcf3a, emissive: 0x223a08 }));
@@ -927,11 +973,38 @@ function castSpell(spell, aim) {
   castCount[spell.id] = (castCount[spell.id] || 0) + 1;
   stats.casts++;
   if (spell.energy) { energy = 0; updateEnergy(); }
-  splash(spell.name + "！", spell.color);
+  if (!aim.quiet) splash(spell.name + "！", spell.color);
 }
 function updateSpellFx(dt) {
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const p = projectiles[i]; p.life -= dt;
+    if (p.type === "arrow") {
+      p.vel.y -= (p.full ? 2 : 10) * dt;
+      if (p.target && !p.target.dying && !p.hit.has(p.target)) {
+        const want = p.target.g.position.clone().add(new THREE.Vector3(0, p.target.T.fly ? 0 : 1, 0)).sub(p.mesh.position).normalize().multiplyScalar(p.vel.length());
+        p.vel.lerp(want, Math.min(1, dt * 6));
+      }
+      p.mesh.position.addScaledVector(p.vel, dt);
+      p.mesh.lookAt(p.mesh.position.clone().add(p.vel));
+      const pos = p.mesh.position;
+      if (p.full && Math.random() < .8) sparks(pos, 0xffe27a, 1, 1.5, .35);
+      let end = p.life <= 0 || pos.y < 0.2;
+      for (const m of monsters) {
+        if (m.dying || p.hit.has(m)) continue;
+        if (m.g.position.clone().add(new THREE.Vector3(0, m.T.fly ? 0 : 1, 0)).distanceTo(pos) < m.T.radius + 0.7) {
+          p.hit.add(m);
+          hurtMonster(m, p.full ? 4 : 1 + Math.round(p.power * 2), p.vel.clone().normalize().multiplyScalar(p.full ? 12 : 6));
+          if (!p.full) end = true;
+        }
+      }
+      if (blocks.some(b => !b.dyn && b.mesh.position.distanceTo(pos) < 1)) end = true;
+      if (end) {
+        if (p.full) { explode(pos.clone(), 5, 1.1, 0xffe27a); flash(.3); }
+        else sparks(pos.clone(), 0xfff2c0, 8, 4, .4);
+        scene.remove(p.mesh); projectiles.splice(i, 1); if (p.full) collapseAbove();
+      }
+      continue;
+    }
     if (p.type === "booger") {
       p.vel.y -= 9 * dt; p.mesh.rotation.x += dt * 14; p.mesh.rotation.z += dt * 9;
       if (p.target && !p.target.dying) {
@@ -1194,6 +1267,24 @@ function updateFlick(dt, now) {
   }
   if (now - flick.lastLoad >= 400) { flick.f = 0; flick.loadT = 0; }
 }
+// 弓箭手：捏住拉弓，放開射箭
+const bow = { drawT: 0, cd: 0, kb: false, kbStart: 0 };
+const BOW_FULL = 1.2;
+function bowShoot(pt) {
+  const power = Math.min(1, bow.drawT / BOW_FULL);
+  castSpell(cls.spells[0], { pt, monster: findTarget(pt), power, quiet: power < 1 });
+  if (power < 1) flashHint(`射箭（拉弓 ${Math.round(power * 100)}%）`, 0.8);
+  bow.cd = 0.25; bow.drawT = 0;
+}
+function updateBow(dt) {
+  bow.cd -= dt;
+  if (bow.kb) return;
+  const R = H.R;
+  if (!R.pts) { bow.drawT = 0; return; }
+  if (R.stable === "pinch") { if (bow.cd <= 0) bow.drawT += dt; return; }
+  if (bow.drawT > 0.15 && bow.cd <= 0 && R.palm) bowShoot(R.palm);
+  bow.drawT = 0;
+}
 function setClass(id) {
   if (!CLASSES[id]) return;
   cls = CLASSES[id]; sealReset(); rift = null;
@@ -1201,11 +1292,14 @@ function setClass(id) {
   renderSpellList();
   document.querySelectorAll("#clsPick .c").forEach(b => b.classList.toggle("on", b.dataset.cls === id));
   const d = document.getElementById("clsDesc"); if (d) d.textContent = CLASS_DESC[id] || "";
-  document.getElementById("ninja").style.display = isFlick() ? "none" : "";
+  document.getElementById("ninja").style.display = isMage() ? "" : "none";
+  document.getElementById("sp-rift").style.display = isSword() ? "" : "none";
+  bow.drawT = 0; bow.kb = false;
 }
 document.querySelectorAll("#clsPick .c").forEach(b => b.onclick = () => setClass(b.dataset.cls));
+document.getElementById("sp-rift").style.display = "none";
 function updateSeal(dt, now) {
-  if (isFlick()) { sealReset(); return; }
+  if (!isMage()) { sealReset(); return; }
   seal.cd -= dt;
   const R = H.R;
   if (!R.pts) { if (seal.stage !== "idle") { seal.t += dt; if (seal.t > 2.5) sealFail("右手不見了，結印中斷"); } return; }
@@ -1251,14 +1345,14 @@ function findTarget(pt, radius = 110) {
 let rift = null;
 const mouseTrail = { pts: [] };
 function finishTrail(pts) {
-  if (!pts || pts.length < 2) return;
+  if (!pts || pts.length < 2 || !isSword()) return;
   const a = pts[0], b = pts[pts.length - 1];
   if (Math.hypot(b.x - a.x, b.y - a.y) < 60) { fading.push({ pts, a: 1, st: RIFT }); return; }
   rift = { pts, t: 0 }; stats.rifts++;
   flashHint("裂縫劃好了：手掌往前推並張開＝斬斷");
 }
 function cutRift() {
-  if (!rift) return;
+  if (!rift || !isSword()) return;
   stats.cuts++;
   const n = slice(rift.pts);
   flash(.5);
@@ -1268,7 +1362,7 @@ function cutRift() {
 }
 function updateRift(dt) {
   const h = H.R, g = h.stable;
-  if (isFlick()) { if (h.trail.length) h.trail = []; return; }
+  if (!isSword()) { if (h.trail.length) h.trail = []; return; }
   if (seal.stage !== "idle") { if (h.trail.length) h.trail = []; return; }
   if (g === "open") h.openT += dt; else h.openT = 0;
   if (rift && g === "open" && (pushed(h) || h.openT > 0.7)) { cutRift(); h.pushCd = 0.8; h.openT = -10; }
@@ -1324,6 +1418,9 @@ function resetWorld() {
   skyTint(false);
   document.getElementById("score").textContent = "擊倒 0 隻";
 }
+addEventListener("keyup", e => {
+  if (e.code === "KeyF" && isBow() && bow.kb) { bow.drawT = (performance.now() - bow.kbStart) / 1000; bow.kb = false; bowShoot(mousePt || { x: innerWidth / 2, y: innerHeight / 2 }); }
+});
 addEventListener("keydown", e => {
   if (e.code === "KeyR") resetWorld();
   if (e.code === "KeyG") shockwave(1.4);
@@ -1332,13 +1429,14 @@ addEventListener("keydown", e => {
   if (e.code === "KeyT") { if (scopeOn) scopeOn = false; else aimScope(mousePt || { x: innerWidth / 2, y: innerHeight / 2 }); }
   if (e.key === "?" || e.code === "Slash") document.getElementById("help").classList.toggle("show");
   const n = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5"].indexOf(e.code);
-  if (n >= 0 && cls.spells[n] && !isFlick()) { const s = cls.spells[n]; seal.stage = "ready"; seal.seq = [...s.seals]; seal.t = -999; flashHint(`解印：${s.name}（按 F 施放）`); }
-  if (e.code === "KeyK") { const ids = Object.keys(CLASSES); setClass(ids[(ids.indexOf(Object.keys(CLASSES).find(k => CLASSES[k] === cls)) + 1) % ids.length]); flashHint("職業：" + cls.name); }
+  if (n >= 0 && cls.spells[n] && isMage()) { const s = cls.spells[n]; seal.stage = "ready"; seal.seq = [...s.seals]; seal.t = -999; flashHint(`解印：${s.name}（按 F 施放）`); }
+  if (e.code === "KeyK") { const ids = CLASS_ORDER; setClass(ids[(ids.indexOf(ids.find(k => CLASSES[k] === cls)) + 1) % ids.length]); flashHint("職業：" + cls.name); }
+  if (e.code === "KeyF" && isBow() && !e.repeat) { bow.kb = true; bow.drawT = 0; bow.kbStart = performance.now(); }
   if (e.code === "KeyF" && isFlick()) {
     const pt = mousePt || { x: innerWidth / 2, y: innerHeight / 2 };
     castSpell(cls.spells[0], { pt, monster: findTarget(pt) });
   }
-  if (e.code === "KeyF" && seal.stage === "ready" && !isFlick()) {
+  if (e.code === "KeyF" && seal.stage === "ready" && isMage()) {
     const pt = mousePt || { x: innerWidth / 2, y: innerHeight / 2 };
     trySpellCast({ pt, monster: findTarget(pt) });
   }
@@ -1439,7 +1537,7 @@ async function startCamera() {
 function keyboardMode() {
   document.getElementById("pip").style.display = "none";
   document.getElementById("legend").style.display = "none";
-  setHint("K 換職業　1～5 選招式＋F 施放（流氓直接按 F）　WASD 移動　空白／Shift 升降　拖曳＋C 空間斬　T 望遠鏡");
+  setHint("K 換職業　法師 1～5＋F　魔劍士 拖曳＋C　流氓 F　弓箭手 按住 F 放開　WASD 移動　空白／Shift 升降　T 望遠鏡");
 }
 async function begin(withTutorial) {
   document.getElementById("start").remove();
@@ -1498,14 +1596,17 @@ function updateHands(dt, now) {
   updateScope();
   updateSeal(dt, now);
   if (isFlick()) updateFlick(dt, now);
+  if (isBow()) updateBow(dt);
   updateLeft(H.L, dt);
   if (H.R.pts) updateRift(dt);
-  seal.target = seal.stage === "ready" || (isFlick() && H.R.palm) ? findTarget(H.R.palm) : null;
+  seal.target = seal.stage === "ready" || ((isFlick() || isBow()) && H.R.palm) ? findTarget(H.R.palm) : null;
   for (const h of Object.values(H)) h.last = h.stable;
 
   stateEl.textContent = `左手：${H.L.pts ? LABEL[H.L.stable] : "未偵測"}　右手：${H.R.pts ? LABEL[H.R.stable] : "未偵測"}`;
   if (!H.L.pts && !H.R.pts) setHint("把雙手舉到攝影機前面");
   else if (isFlick()) setHint(flick.f ? "蓄力中…把手指彈出去！" : "右手拇指扣住食指或中指，再彈出去　左手 ☝️ 前進");
+  else if (isBow()) setHint(bow.drawT > 0 ? (bow.drawT >= BOW_FULL ? "拉滿了！放開射出金箭" : "拉弓中…放開就射") : "右手 👌 捏住拉弓，放開射箭　左手 ☝️ 前進");
+  else if (isSword()) setHint(H.R.stable === "pinch" ? "劃出空間裂縫，放開後手掌往前推張開＝斬斷" : rift ? "手掌往前推並張開＝斬斷裂縫" : "右手 👌 捏住拖一條線劃出裂縫　左手 ☝️ 前進");
   else if (seal.stage === "ready") setHint(armedSpell() ? "✋ 手掌往前張開＝施放" : "比出招式的印（看右邊招式表）");
   else if (H.R.stable === "pinch") setHint("劃出空間裂縫，放開後手掌往前推張開＝斬斷");
   else if (rift) setHint("手掌往前推並張開＝斬斷裂縫");
@@ -1536,7 +1637,7 @@ function updateHud() {
       '<span class="arrow">→</span>' + (a ? "✋" : `<span class="next">${[...new Set(nexts)].join(" ") || "?"}</span>`);
   } else seqEl.innerHTML = "";
   setOn("sp-scope", scopeOn);
-  setOn("sp-rift", H.R.stable === "pinch" && s === "idle" || rift || mouseTrail.pts.length);
+  setOn("sp-rift", isSword() && (H.R.stable === "pinch" || rift || mouseTrail.pts.length));
   setOn("sp-move", Math.abs(act.move) + Math.abs(act.lift) + Math.abs(ctrl.turn) > 0.05);
 }
 
@@ -1545,12 +1646,13 @@ function drawReticle(t) {
   const R = H.R;
   const pt = R.palm || (tut.kb || !landmarker ? mousePt : null);
   if (!pt) return;
-  const ready = seal.stage === "ready" || isFlick(), a = isFlick() ? (flick.f ? cls.spells[0] : null) : ready ? armedSpell() : null;
+  if (bow.kb) bow.drawT = (performance.now() - bow.kbStart) / 1000;
+  const ready = seal.stage === "ready" || isFlick() || isBow(), a = isBow() ? (bow.drawT > 0 ? cls.spells[0] : null) : isFlick() ? (flick.f ? cls.spells[0] : null) : ready ? armedSpell() : null;
   const col = a ? a.color : ready ? "#ffffff" : "rgba(255,255,255,.35)";
   g2.save();
   g2.strokeStyle = col; g2.shadowColor = col; g2.shadowBlur = ready ? 16 : 0;
   g2.lineWidth = ready ? 3 : 1.5;
-  const r = ready ? 26 + Math.sin(t * 6) * 3 : 14;
+  const r = isBow() && bow.drawT > 0 ? 34 - Math.min(1, bow.drawT / BOW_FULL) * 22 + (bow.drawT >= BOW_FULL ? Math.sin(t * 20) * 2 : 0) : ready ? 26 + Math.sin(t * 6) * 3 : 14;
   g2.beginPath(); g2.arc(pt.x, pt.y, r, 0, 7); g2.stroke();
   if (ready) {
     for (let k = 0; k < 4; k++) {
