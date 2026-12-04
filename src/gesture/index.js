@@ -24,12 +24,13 @@ export const CLASS_IDS = Object.keys(FACTORIES);
 const PAUSE_AFTER = 2.0;     // 雙手離開幾秒自動暫停
 const RESUME_AFTER = 0.4;    // 手回來幾秒自動繼續
 const CHOOSE_HOLD = 0.7;     // 選卡：比 1／2／3 停多久
-const MENU_COOLDOWN = 0.3;   // 關掉選單後幾秒內不辨識招式（選卡時比的手勢不會被當成結印）
+const CHOOSE_STABLE_MS = 80; // 選卡數手指的去抖動（用時間算，15Hz 也一樣快）
 const KB_QUIET = 2000;       // 最近 2 秒有鍵盤輸入：手勢不送移動、不自動暫停（鍵盤優先）
 const FATIGUE_SEC = 90;      // 同一隻手連續舉超過幾秒，送 fatigue 提醒（局間升級畫面就是休息時間）
 export const FATIGUE_TEXT = {
   L: "左手撐好久了！打開定速前進，或改按 WASD，讓手喘口氣",
   R: "右手撐好久了！趁空檔放下來甩一甩，再繼續轟",
+  LR: "兩隻手都撐好久了！打開定速前進或改按 WASD，右手趁空檔甩一甩",
 };
 
 export function createGestureInput({
@@ -52,9 +53,10 @@ export function createGestureInput({
   let menu = false, paused = false, goneT = 0, backT = 0;
   // 選卡：armed=false 時要先看到任一隻手「不是 1～3」（例如 ✋）才開始計時，避免選單一跳出來就被正在比的 ☝️／✌️ 選走。
   // 每隻手要自己先張開（數到 0）過，它比的數字才算：左手一直比著 ☝️（前進）不會擋住右手選卡，也不會自己選走第 1 張。
-  const newHandCount = () => ({ cand: -1, frames: 0, n: -1, zero: false });
+  const newHandCount = () => ({ cand: -1, frames: 0, ms: 0, n: -1, zero: false });
   const newChoose = () => ({ n: 0, t: 0, done: false, armed: false, L: newHandCount(), R: newHandCount() });
-  let menuCool = 0;
+  // 關掉選單時右手正比著的手勢（例如選第 2 張的 ✌️）：要先換成別的手勢，職業才開始辨識，免得選卡的手勢被當成預備或結印
+  let menuHeld = null;
   let choose = newChoose();
   let fatigueSent = { L: false, R: false }, fatigueHint = null;
   let move = { forward: 0, strafe: 0, turn: 0 };
@@ -103,7 +105,7 @@ export function createGestureInput({
       if (armT[k] >= FATIGUE_SEC && !fatigueSent[k]) {
         fatigueSent[k] = true;
         emit({ type: "fatigue", side: k, seconds: Math.round(armT[k]) });
-        fatigueHint = k;
+        fatigueHint = fatigueHint && fatigueHint !== k ? "LR" : k;
       }
       if (armT[k] < FATIGUE_SEC * 0.5) fatigueSent[k] = false;
     }
@@ -140,12 +142,12 @@ export function createGestureInput({
         const c = choose[k], h = H[k];
         const n = h.present ? countFingers(h.pts) : -1;
         // 每隻手自己去抖動：同一個數字連續 3 幀才算
-        if (n === c.cand) c.frames++; else { c.cand = n; c.frames = 1; }
-        if (c.frames >= 3) { c.n = n; if (n === 0) c.zero = true; }
+        if (n === c.cand) { c.frames++; c.ms += dt * 1000; } else { c.cand = n; c.frames = 1; c.ms = dt * 500; }
+        if (c.frames >= 2 && c.ms >= CHOOSE_STABLE_MS) { c.n = n; if (n === 0) c.zero = true; }
       }
       choose.armed = choose.L.zero || choose.R.zero;
-      let n = 0;
-      for (const k of ["R", "L"]) { const c = choose[k]; if (c.zero && c.n > 0) { n = c.n; break; } }
+      let n = 0; choose.side = null;
+      for (const k of ["R", "L"]) { const c = choose[k]; if (c.zero && c.n > 0) { n = c.n; choose.side = k; break; } }
       if (n !== choose.n) { choose.n = n; choose.t = 0; choose.done = false; }
       else if (n && !choose.done) {
         choose.t += dt;
@@ -155,12 +157,12 @@ export function createGestureInput({
       move = { forward: 0, strafe: 0, turn: 0 };
       return;
     }
-    if (menuCool > 0) { menuCool -= dt; recog.reset(); }
+    if (menuHeld && H.R.stable !== menuHeld) menuHeld = null;
     if (paused) { move = { forward: 0, strafe: 0, turn: 0 }; return; }
 
     move = { ...movement.update(ctx) };
     if (kbActive) move = { forward: 0, strafe: 0, turn: 0 };
-    recog.update(ctx);
+    if (!menuHeld) recog.update(ctx);
     emit({ type: "aim", x: H.R.palm?.x ?? null, y: H.R.palm?.y ?? null, visible: !!H.R.palm });
   }
 
@@ -207,7 +209,7 @@ export function createGestureInput({
     setMoveMode(m) { movement.mode = m; },
     get moveMode() { return movement.mode; },
     // 開關選單都把職業狀態清掉：選單前結好的印不會在選完卡後放出去，選卡比的 ☝️ 也不會接成隕石的印
-    setMenu(on) { const was = menu; menu = !!on; choose = newChoose(); recog.reset(); if (was && !menu) menuCool = MENU_COOLDOWN; },
+    setMenu(on) { const was = menu; menu = !!on; choose = newChoose(); recog.reset(); menuHeld = was && !menu && H.R.present && H.R.stable !== "none" ? H.R.stable : null; },
     setSwapHands(on) { if (source && "swap" in source) source.swap = !!on; },
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     /** 每一幀原始手部資料（校準、除錯畫面用）。 */
@@ -236,7 +238,12 @@ export function createGestureInput({
         stickAnchor: movement.mode === "joystick" ? movement.anchor : null,
         cls: recog.state(), hint,
         // 選卡：armed＝已經看到張手、可以比數字了；index 0＝還沒比（或比著的數字是解鎖前就在比的）
-        choose: menu ? { armed: choose.armed, index: choose.n, progress: choose.n ? Math.min(1, choose.t / CHOOSE_HOLD) : 0 } : null,
+        // side＝正在選的那隻手；needOpen＝比著數字、但還沒張開過的手（HUD 對那隻手說「先張開 ✋」）
+        choose: menu ? {
+          armed: choose.armed, index: choose.n, side: choose.side, progress: choose.n ? Math.min(1, choose.t / CHOOSE_HOLD) : 0,
+          needOpen: ["R", "L"].filter(k => choose[k].n > 0 && !choose[k].zero),
+        } : null,
+        menuHeld,
       };
     },
   };

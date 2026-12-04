@@ -32,7 +32,7 @@ export function createSword() {
     if (g === "pinch") {
       s.drawing = true;
       // 放開捏合的那一兩幀（原始幀已經不是 👌）不記，裂縫尾端不會甩出去
-      if (R.firmPinch) pushTrail(s.trail, R.pinchPt);
+      if (R.trailPinch) pushTrail(s.trail, R.pinchPt);
       s.openT = 0;
       return;
     }

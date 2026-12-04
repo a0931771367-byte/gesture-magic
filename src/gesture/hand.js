@@ -36,6 +36,8 @@ export class Hand {
   get present() { return !!this.pts; }
   // 確實捏緊（不在遲滯區間）：畫軌跡只記這種幀。正在放開／正在捏上的那一兩幀拇指食指已經分開，記了尾巴會甩出去
   get firmPinch() { return !!this.info && this.raw === "pinch" && this.info.pinchRatio < PINCH_IN && !!this.pinchPt; }
+  // 畫軌跡要記的幀：確實捏緊，或正在捏上（拇指食指越靠越近）。正在放開（越拉越開）的不記
+  get trailPinch() { return !!this.info && this.raw === "pinch" && !!this.pinchPt && (this.info.pinchRatio < PINCH_IN || this.info.pinchRatio <= this.prevPinchRatio + 0.01); }
   get changed() { return this.stable !== this.last; }
 
   // 把原始座標換成畫面座標：鏡像 x，再依校準範圍拉滿
@@ -65,6 +67,7 @@ export class Hand {
     }
     this.lostT = 0;
     this.pts = lm;
+    this.prevPinchRatio = this.info ? this.info.pinchRatio : Infinity;
     this.info = classify(lm, this.pinching);
     this.pinching = this.info.pinching;
     if (this.info.g !== this.raw) this.rawT = now;

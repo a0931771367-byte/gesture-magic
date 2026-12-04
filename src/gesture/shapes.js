@@ -34,7 +34,17 @@ export function triangleCenter(norm) {
   const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
   if (Math.max(w, h) < 80 || Math.min(w, h) < 35) return null;
   const a = pts[0], z = pts[pts.length - 1];
-  if (Math.hypot(z.x - a.x, z.y - a.y) > Math.max(90, per * 0.25)) return null;
+  if (Math.hypot(z.x - a.x, z.y - a.y) > Math.max(90, per * 0.25)) {
+    // 畫得快時，第一條邊的開頭常在 👌 確認前就畫掉了：終點會落在「第一條邊往回延長」的線上。
+    // 終點離這條延長線夠近、而且在起點後方不太遠，就當作有封口，把終點補到最前面。
+    // 延長方向用起點和下一個離它 ≥ 30px 的點（最多看 2 點，免得跨過第一個角）
+    const b = Math.hypot(pts[1].x - a.x, pts[1].y - a.y) >= 30 ? pts[1] : pts[2];
+    const ux = a.x - b.x, uy = a.y - b.y, ul = Math.hypot(ux, uy) || 1;
+    const back = ((z.x - a.x) * ux + (z.y - a.y) * uy) / ul;          // 沿著延長方向，終點在起點後方多遠
+    const off = Math.abs((z.x - a.x) * uy - (z.y - a.y) * ux) / ul;     // 終點離延長線多遠
+    if (!(back > 0 && back <= per * 0.45 && off <= Math.max(45, per * 0.07))) return null;
+    pts = [z, ...pts];
+  }
 
   // 從離中心最遠的點開始（一定是角），再從離它最遠的點切成兩段簡化
   const cx = xs.reduce((q, x) => q + x, 0) / pts.length, cy = ys.reduce((q, y) => q + y, 0) / pts.length;

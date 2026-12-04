@@ -18,6 +18,11 @@ const READY = "two", CAST = "open";
 // SEAL_HOLD：印在去抖動之外再等的時間（第 3 輪從 0.1 降到 0.03，換手勢快也接得上）
 export const READY_HOLD = 0.04, READY_STEADY = 0.2, SEAL_HOLD = 0.03, CAST_HOLD = 0.05;
 export const TIMEOUT = 4, ARMED_LIFE = 8, LOST_CLEAR = 0.7, TOO_SHORT_WIN = 400;
+// LAX_HOLD：沒比得很標準的 ✌️（一般分類是 ✌️，但手指沒完全伸直／收好）穩穩停這麼久也算預備
+// ARMED_SWITCH：印結成後改比「接不下去」的印，要停這麼久才算（換手勢途中閃過的手形不會把印打掉）；算了就改結那個印
+// UNDO_WIN：印結成後被過渡幀接成別的序列，之後這麼短時間內就 ✋，放出原本結成的招
+// OPEN_CANCEL：預備後還沒結印、張手超過這麼久＝其實不是要出招（例如慢慢張手經過 ✌️），安靜取消預備
+export const LAX_HOLD = 0.2, ARMED_SWITCH = 0.25, UNDO_WIN = 250, OPEN_CANCEL = 0.4;
 const NAME = { fire: "火球", lightning: "落雷", wind: "風刃", ice: "冰牆", meteor: "隕石" };
 export const TOKEN_ICON = { fist: "✊", point: "☝️", thumbup: "👍", tri: "🔺" };
 const icons = arr => arr.map(t => TOKEN_ICON[t]).join("");
@@ -50,21 +55,33 @@ export function createMage(spells = MAGE_SPELLS) {
       run: null,        // 預備判定：{ t, r }（這段嚴格 ✌️ 開始時的手指伸直程度）
       block: null,      // 失敗退回預備後，手上還比著的那個印要先換掉才算（不然隕石失敗會接著變風刃）
       rawSeal: null,    // 最近看到的印（原始幀）：太短就張手時，告訴玩家「再停一下下」
+      rawHist: [],      // 預備後、還沒結任何印時，原始幀依序看過的印：15Hz 比太快時抓出被吃掉的隕石前兩印
+      lax: null,        // 寬鬆預備判定
+      undo: null,       // { seq, t }：上一個已結成的序列（被過渡幀接走時可以還原）
     });
   }
   clear("idle");
   const state = () => ({ seq: s.seq, armed: armed()?.id || null, next: nextTokens() });
 
   // 失敗：結錯印只退回「預備」並清掉已結的印，不用重新比 ✌️
+  let lastFailT = -1e9;
   function fail(ctx, reason, msg, backToReady = false) {
     const held = ctx.R.stable;
-    ctx.emit({ type: "fail", skill: "mage", reason });
+    // 同一次失誤只送一筆 fail（0.3 秒內接連的失敗只更新提示）
+    if (ctx.now - lastFailT > 300) ctx.emit({ type: "fail", skill: "mage", reason });
+    lastFailT = ctx.now;
     ctx.hint(msg, "fail");
     clear(backToReady ? "ready" : "idle");
     if (backToReady && SEAL_TOKENS.has(held)) s.block = held;
   }
   function add(ctx, tok) {
     const was = [...s.seq];
+    // 第一個結成的印就是 👍，但原始幀依序看過 ✊、☝️：多半是隕石的前兩印被吃掉（15Hz 比太快），不要默默變成風刃
+    if (!was.length && tok === "thumbup") {
+      const h = s.rawHist, i = h.indexOf("fist");
+      if (i >= 0 && h.indexOf("point", i) > i) { fail(ctx, "missed_seal", "✊☝️ 沒看清楚，從頭再比一次隕石的印（每個印停久一點點）", true); return; }
+    }
+    const wasArmed = armed();
     s.seq.push(tok);
     if (!candidates().length) {
       // 比太快漏掉某個印（例如隕石的 ✊ 或中間的 ☝️ 沒被看到）：說清楚是哪個印沒看到，不怪玩家接錯
@@ -76,7 +93,8 @@ export function createMage(spells = MAGE_SPELLS) {
       fail(ctx, "bad_seal", `${what}！重新比印`, true);
       return;
     }
-    s.t = 0; s.armedT = 0; s.rawSeal = null;
+    s.t = 0; s.armedT = 0; s.rawSeal = null; s.rawHist = [];
+    s.undo = wasArmed ? { seq: was, t: ctx.now } : null;
     const a = armed();
     ctx.emit({ type: "seal", token: tok, seq: [...s.seq], armed: a ? a.id : null });
     ctx.hint(mageStepText(state()), "ok");
@@ -85,6 +103,12 @@ export function createMage(spells = MAGE_SPELLS) {
   // 預備：嚴格 ✌️ 而且手指穩住 READY_HOLD 秒。手指伸直程度跟這段開始時差太多就重算。
   function trackReady(ctx, R) {
     const r = R.info ? fingerRatios(R.pts) : null;
+    const tolL = READY_STEADY * Math.max(1, ctx.dt * 30);
+    // 寬鬆路徑：一般分類的 ✌️ 穩穩停 LAX_HOLD 秒也算（慢慢握拳只會經過 1～2 幀）
+    if (r && R.raw === READY) {
+      if (!s.lax || r.some((v, i) => Math.abs(v - s.lax.r[i]) > tolL)) s.lax = { t: ctx.dt / 2, r }; else s.lax.t += ctx.dt;
+      if (s.lax.t >= LAX_HOLD) return true;
+    } else s.lax = null;
     if (!r || !strictTwo(r)) { s.run = null; return false; }
     // 容許的變化量照幀間隔放大（15Hz 兩幀之間手本來就動得比較多）
     const tol = READY_STEADY * Math.max(1, ctx.dt * 30);
@@ -102,16 +126,16 @@ export function createMage(spells = MAGE_SPELLS) {
     if (!R.present) {
       if (s.stage === "idle") { s.run = null; return; }
       s.pend = [];
-      if (armed()) { if (R.lostT > LOST_CLEAR) fail(ctx, "hand_lost", "右手跟丟了，印散掉了！"); }
+      if (armed()) { if (R.lostT > LOST_CLEAR) fail(ctx, "hand_lost", "右手跟丟了，印散掉了！手舉回來，再比 ✌️ 重新預備"); }
       else if ((s.t += ctx.dt) > TIMEOUT) {
         // 還沒結任何印：跟手在畫面中一樣，安靜回到待機
-        if (s.seq.length) fail(ctx, "hand_lost", "右手跟丟了，印散掉了！"); else clear("idle");
+        if (s.seq.length) fail(ctx, "hand_lost", "右手跟丟了，印散掉了！手舉回來，再比 ✌️ 重新預備"); else clear("idle");
       }
       return;
     }
     const g = R.stable;
     if (s.stage === "idle") {
-      if (trackReady(ctx, R)) { clear("ready"); ctx.emit({ type: "ready" }); ctx.hint("預備！比出招式的印", "ok"); }
+      if (trackReady(ctx, R)) { clear("ready"); ctx.emit({ type: "ready" }); ctx.hint(mageStepText(state()), "ok"); }
       return;
     }
     const canDraw = !s.seq.length && !s.trail.length ? !armed() : s.trail.length > 0;
@@ -122,31 +146,38 @@ export function createMage(spells = MAGE_SPELLS) {
       if (!canDraw) return;
       if (s.pend.length) { for (const p of s.pend) pushTrail(s.trail, p); s.pend = []; }
       // 放開捏合的那一兩幀（原始幀已經不是 👌、拇指食指分開）不記：免得最後一點跳開，封不了口
-      if (R.firmPinch) pushTrail(s.trail, R.pinchPt);
+      if (R.trailPinch) pushTrail(s.trail, R.pinchPt);
       s.holdTok = null; s.holdT = 0; s.openT = 0;
       return;
     }
     // 還沒確認成 👌 的捏合幀先記下來，確認後補進軌跡
-    if (canDraw && R.firmPinch) s.pend.push(R.pinchPt); else s.pend = [];
+    if (canDraw && R.trailPinch) s.pend.push(R.pinchPt); else s.pend = [];
     if (s.trail.length) {
       const pts = s.trail; s.trail = [];
       const c = triangleCenter(pts);
-      if (c) { s.icePt = { x: c.x, y: c.y }; add(ctx, "tri"); }
-      else if (pts.length > 6) fail(ctx, "bad_shape", "看不出是三角形，捏住再畫一次（三個角要明顯）", true);
-      return;
+      if (!c) { if (pts.length > 6) fail(ctx, "bad_shape", "看不出是三角形，捏住再畫一次（三個角要明顯）", true); return; }
+      s.icePt = { x: c.x, y: c.y }; add(ctx, "tri");
+      // 放開捏合的這一幀已經是 ✋：直接往下做出招判定，冰牆不會比別的招慢一幀
+      if (g !== CAST) return;
     }
-    if (SEAL_TOKENS.has(R.raw) && !s.seq.length) {
+    if (s.stage === "ready" && !s.seq.length && SEAL_TOKENS.has(R.raw) && s.rawHist.at(-1) !== R.raw) s.rawHist.push(R.raw);
+    if (SEAL_TOKENS.has(R.raw) && !s.seq.length && R.raw !== s.block) {
       if (s.rawSeal?.tok === R.raw) { s.rawSeal.n++; s.rawSeal.t = ctx.now; } else s.rawSeal = { tok: R.raw, n: 1, t: ctx.now };
     }
     if (g === CAST) {
       s.openT += ctx.dt;
-      if (s.openT >= CAST_HOLD) {
-        const a = armed();
+      // 浮點容差：20Hz 時 0.05 秒剛好是一幀，幀間隔短 1ms 不該多等一幀
+      if (s.openT >= CAST_HOLD - 0.005) {
+        let a = armed();
+        // 印結成後被換手勢的過渡幀接成別的序列，緊接著就 ✋：放出原本結成的招
+        if (!a && s.undo && ctx.now - s.undo.t < UNDO_WIN) { s.seq = s.undo.seq; s.undo = null; a = armed(); }
         if (!a) {
           if (s.seq.length) fail(ctx, "incomplete", `印還沒結完，再比 ${nextTokens().map(t => TOKEN_ICON[t]).join("／")}`, true);
           // 印比了但太短就張手：給回饋，不要讓玩家覺得「比了沒反應」
           else if (s.rawSeal && s.rawSeal.n >= 2 && ctx.now - s.rawSeal.t < TOO_SHORT_WIN) fail(ctx, "seal_too_short", `${TOKEN_ICON[s.rawSeal.tok]} 再停一下下，看到印結成再張手`, true);
-          // 預備後還沒結印就張手：當作還在想，不算失敗
+          else if (s.block) { if (s.openT - ctx.dt < CAST_HOLD) ctx.hint(`${TOKEN_ICON[s.block]} 換個手勢再比一次`, "fail"); }
+          // 預備後還沒結印就張手：短暫張手當作還在想；張著超過 OPEN_CANCEL＝不是要出招，安靜取消預備
+          if (!s.seq.length && s.openT > OPEN_CANCEL) clear("idle");
           return;
         }
         const aim = a.id === "ice" && s.icePt ? s.icePt : R.palm;
@@ -160,10 +191,22 @@ export function createMage(spells = MAGE_SPELLS) {
     if (SEAL_TOKENS.has(g) && g !== s.block) {
       if (g === s.holdTok) s.holdT += ctx.dt; else { s.holdTok = g; s.holdT = 0; }
       const last = s.seq[s.seq.length - 1];
-      if (s.holdT >= SEAL_HOLD && g !== last) add(ctx, g);
+      if (g !== last) {
+        const a = armed();
+        if (a && !nextTokens().includes(g)) {
+          // 印結成後改比接不下去的印：漏印（例如 ✊ 後直接 👍）馬上提示；其他要停 ARMED_SWITCH 秒，算了就改結那個印
+          // 漏印只在「剛結成就接」時才算（印結成停超過 0.3 秒＝玩家是刻意結的，接下來比別的印是改變主意）
+          const missed = s.armedT < 0.3 && spells.some(sp => missingFrom(sp.seals, [...s.seq, g]));
+          const keepMeteor = s.seq[0] === "fist" && g === "thumbup";   // ✊ 後直接 👍：一定是隕石漏了 ☝️
+          if (missed || keepMeteor) { if (s.holdT >= SEAL_HOLD) add(ctx, g); }
+          else if (s.holdT >= ARMED_SWITCH) {
+            if (spells.some(sp => sp.seals[0] === g)) { s.seq = []; add(ctx, g); } else add(ctx, g);
+          }
+        } else if (s.holdT >= SEAL_HOLD) add(ctx, g);
+      }
     } else if (g !== "none") { s.holdTok = null; s.holdT = 0; }
     if (s.stage !== "idle" && !armed() && s.t > TIMEOUT) {
-      if (s.seq.length) fail(ctx, "timeout", "印散掉了！再比 ✌️ 重新預備");
+      if (s.seq.length) fail(ctx, "timeout", "太久沒比下一個印，印散掉了！再比 ✌️ 重新預備");
       else clear("idle");   // 還沒結任何印：安靜回到待機，不送失敗
     }
   }

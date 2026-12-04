@@ -23,9 +23,9 @@ export class HandAssigner {
     this.swap = swap; this.flipMs = flipMs; this.near = near; this.memoryMs = memoryMs;
     this.contMs = contMs; this.trackFlipMs = trackFlipMs;
     this.last = { L: null, R: null };   // { palm, t }
-    this.flipSince = null; this.trackStart = -1e9;
+    this.flipSince = null; this.trackStart = -1e9; this.flippedFrom = null; this.flippedAt = -1e9;
   }
-  reset() { this.last = { L: null, R: null }; this.flipSince = null; this.trackStart = -1e9; }
+  reset() { this.last = { L: null, R: null }; this.flipSince = null; this.trackStart = -1e9; this.flippedFrom = null; }
   /** dets: [{ lm, label: "L"|"R" }]（label 是 MediaPipe 原始標籤，還沒套用 swap） */
   assign(dets, now) {
     const hands = { L: null, R: null };
@@ -43,10 +43,14 @@ export class HandAssigner {
         if (this.flipSince === null) this.flipSince = now;
         // 標籤從手「重新出現」那一刻就說另一邊 → 多半是真的換手；追蹤到一半才翻 → 多半是標籤抖動
         const fromEntry = this.flipSince - this.trackStart <= this.contMs;
-        side = now - this.flipSince >= (fromEntry ? this.flipMs : this.trackFlipMs) ? label : nearest;
+        // 剛因為長時間標籤錯誤換過邊、標籤又回到原本那邊：多半是剛才換錯了，150ms 就換回去
+        const backToOld = this.flippedFrom === label && now - this.flippedAt < 3000;
+        side = now - this.flipSince >= (fromEntry || backToOld ? this.flipMs : this.trackFlipMs) ? label : nearest;
       } else this.flipSince = null;
       if (side === label && nearest && nearest !== label && nd < this.near) {
         // 確定換手：清掉舊那邊的記憶，免得下一幀又被拉回去
+        const wasBack = this.flippedFrom === label;
+        this.flippedFrom = wasBack ? null : nearest; this.flippedAt = now;
         this.last[nearest] = null; this.flipSince = null;
       }
       hands[side] = copyLm(d.lm);

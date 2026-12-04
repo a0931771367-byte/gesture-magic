@@ -26,15 +26,17 @@ function nextStep(s) {
   if (s.paused) return "手舉回畫面就繼續冒險！";
   if (s.menu) {
     const ch = s.choose || {};
-    if (!ch.armed) return "先張開手 ✋，再比 1～3 選卡";
-    return ch.index ? "停住…換手勢就取消" : "比 1～3 根手指，停住就選卡";
+    if (ch.index) return `選第 ${ch.index} 張…停住別動，換手勢就取消`;
+    if (!ch.armed || ch.needOpen?.length) return "先張開手 ✋，再比 1～3 選卡";
+    return "比 1～3 根手指，停住就選卡";
   }
   // 只有真的有東西保留著（拉弓中、劃裂縫中、印已結成）才說「還在」
   if (s.lost?.R && s.cls && (s.cls.drawing || s.cls.armed)) return "右手跟丟了！快舉回來，招式還在";
   if (!s.R.present && !s.L.present) return "把雙手舉到攝影機前面";
   switch (s.classId) {
     case "mage":
-      if (c.stage === "idle") return "右手 ✌️ 預備結印";
+      if (s.menuHeld) return `${ICON[s.menuHeld] || ""} 換個手勢，再比 ✌️ 預備結印`;
+      if (c.stage === "idle") return s.R.gesture === "two" && s.R.since > 0.3 ? "✌️ 兩指伸直、另外兩指收起來，就能預備" : "右手 ✌️ 預備結印";
       return mageStepText(c);   // 跟出招事件的提示同一句話
     case "archer": return c.power >= 1 ? "光之箭拉滿了！放手射穿一切" : c.drawing ? "拉弓中…放開就射出光之箭" : "右手 👌 捏住拉弓";
     case "sword": return c.rift ? "裂縫劃好了！✋ 手掌往前推，空間斬！" : c.drawing ? "劃出空間裂縫…放開就定住" : "右手 👌 捏住，在空中劃一條裂縫";
@@ -86,11 +88,14 @@ export function mountGestureHint(parent) {
       el.querySelector(".ic").textContent = h.present ? ICON[h.gesture] || "…" : "🚫";
       let act;
       if (!h.present) act = s.lost?.[side] ? "跟丟了…" : side === "L" && s.cruising ? "自動前進" : "看不到";
-      else if (s.menu) act = !s.choose?.armed ? "張開手" : s.choose.index ? `選第 ${s.choose.index} 張` : "比 1～3";
+      else if (s.menu) {
+        const ch = s.choose || {};
+        act = ch.index ? (ch.side === side ? `選第 ${ch.index} 張` : "—") : ch.needOpen?.includes(side) || !ch.armed ? "先張開 ✋" : "比 1～3";
+      }
       else if (side === "L") act = s.cruising && h.gesture !== "fist" ? "自動前進" : (LEFT_ACTION[s.moveMode][h.gesture] || LABEL[h.gesture]);
       else act = rightAction(s);
       el.querySelector(".ac").textContent = act;
-      const p = side === "L" ? (s.menu ? s.choose?.progress || 0 : Math.min(1, h.since / 0.3)) : rightProgress(s);
+      const p = s.menu ? (s.choose?.side === side ? s.choose.progress : 0) : side === "L" ? Math.min(1, h.since / 0.3) : rightProgress(s);
       el.querySelector(".bar").style.width = `${Math.round((h.present ? p : 0) * 100)}%`;
     }
     // 一般提示顯示 1.2 秒；休息提醒（rest）顯示 4 秒、暖黃色

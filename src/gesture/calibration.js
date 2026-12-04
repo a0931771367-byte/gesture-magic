@@ -49,11 +49,11 @@ export function createCalibration() {
       const want = step.id === "sweepR" ? "R" : "L";
       const h = sideOf(frame, want, st.seen.L > st.seen.R);
       if (h) { st.pts[want].push({ x: h[9].x, y: h[9].y }); ok = true; st.msg = "繼續畫圈…"; }
-      else st.msg = want === "R" ? "看不到右手" : "看不到左手";
+      else st.msg = want === "R" ? "看不到右手，把右手舉進畫面裡" : "看不到左手，把左手舉進畫面裡";
     } else if (step.id === "both") {
       ok = !!(L && R);
       if (L) st.sizes.push(handSize(L)); if (R) st.sizes.push(handSize(R));
-      st.msg = ok ? "保持…" : "要看到兩隻手";
+      st.msg = ok ? "保持…" : "兩隻手都要進畫面喔，再舉高一點";
     }
     if (ok) { st.t += dt; st.hit++; }
     if (st.t >= step.secs) { st.i++; st.t = 0; if (st.i >= CAL_STEPS.length) finish(); }
