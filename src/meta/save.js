@@ -1,24 +1,29 @@
 // 存檔：瀏覽器 localStorage，免登入、免伺服器。有版本號與遷移，壞檔會備份後重建。
 export const SAVE_KEY = 'okokok.save';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export function defaultSave() {
   return {
     version: SAVE_VERSION,
     gold: 0, accountXp: 0, accountLevel: 1, talentPoints: 0,
     talents: {},                      // talentId -> level
-    inventory: [],                    // [{ uid, id }]
-    equipped: { weapon: null, armor: null, trinket1: null, trinket2: null },   // slot -> uid
-    unlockedClasses: ['mage'], clearedStages: [], unlockedStages: ['prologue', 'sandbox'],
+    inventory: [],                    // [{ uid, id, name, slot, class, rarity, mods }]（掉落當下的實際數值）
+    equipped: { weapon: null, armor: null, accessory1: null, accessory2: null },   // slot -> uid
+    unlockedClasses: ['mage'], clearedStages: [], unlockedStages: ['p_1'],
     selectedClass: 'mage',
-    settings: { turnSpeed: 1, moveMode: 'proto', volume: 0.8, showRadar: true, handedness: 'right', tutorialDone: false },
+    settings: { turnSpeed: 1, mouseSensitivity: 1, screenShake: true, moveMode: 'proto', volume: 0.8, showRadar: true, handedness: 'right', tutorialDone: false },
     stats: { runs: 0, wins: 0, kills: 0, bestTime: 0, playSeconds: 0 },
     history: [],                      // 最近 20 局結果（審查與平衡用）
   };
 }
 
 const MIGRATIONS = {
-  // 0: (s) => ({ ...s, version: 1 }),   之後改格式時在這裡加
+  // v1 → v2：設計部 v1.1 資料（副本 id 改為 p_1…、飾品欄改名）
+  1: (s) => {
+    const eq = s.equipped || {};
+    const stages = (s.unlockedStages || []).filter((id) => id !== 'prologue');
+    return { ...s, unlockedStages: stages.length ? stages : ['p_1'], equipped: { weapon: eq.weapon ?? null, armor: eq.armor ?? null, accessory1: eq.trinket1 ?? eq.accessory1 ?? null, accessory2: eq.trinket2 ?? eq.accessory2 ?? null } };
+  },
 };
 
 export function migrate(s) {

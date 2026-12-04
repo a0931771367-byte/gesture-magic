@@ -1,16 +1,59 @@
 {
-  "schemaVersion": 1,
-  "_note": "程式架構部的暫定樣板，設計部交付 game-data/data/ 後以設計部版本為準",
-  "run_duration": 240,
-  "max_enemies": 150,
-  "arena_radius": 46,
-  "spawn_distance": [20, 30],
-  "spawn_front_ratio": 0.7,
-  "pickup_radius": 3.5,
-  "gem_magnet_speed": 16,
-  "meteor_energy": 10,
-  "player": { "max_hp": 100, "move_speed": 6.2, "turn_speed": 2.4, "invuln": 0.45, "regen": 0, "crit_chance": 0.05, "crit_damage": 1.5, "armor": 0 },
-  "slots": { "skill_mod": 6, "auto": 6, "stat": 6 },
-  "cards_per_choice": 3,
-  "chest_gold": [15, 30]
+ "schemaVersion": 1,
+ "run_duration": 240,
+ "boss_time": 210,
+ "soft_time_limit": 330,
+ "max_enemies": 150,
+ "pickup_radius": 2.5,
+ "spawn_front_ratio": 0.7,
+ "spawn_front_arc_deg": 120,
+ "spawn_distance": [
+  22,
+  34
+ ],
+ "despawn_distance": 70,
+ "gesture_damage_bonus": 0.25,
+ "global_cast_lock": 0.35,
+ "keyboard_cast_lock": 0.6,
+ "crit_damage_base": 1.5,
+ "player_iframes": 0.5,
+ "gem_merge_over": 80,
+ "gem_magnet_level_up": true,
+ "pre_boss_heal": 0.3,
+ "heal_drop_chance": 0.006,
+ "heal_drop_amount": 25,
+ "gold_drop_chance": 0.04,
+ "chest_choices": {
+  "1": 0.75,
+  "3": 0.2,
+  "5": 0.05
+ },
+ "max_active_slots": 6,
+ "max_passive_slots": 6,
+ "card_max_level": 5,
+ "choices_per_level": 3,
+ "reroll_per_run": 1,
+ "full_build_fallback": [
+  {
+   "id": "fallback_heal",
+   "name": "烤雞腿",
+   "desc": "回復 30 HP",
+   "effect": {
+    "heal": 30
+   }
+  },
+  {
+   "id": "fallback_gold",
+   "name": "錢袋",
+   "desc": "+15 金幣",
+   "effect": {
+    "gold": 15
+   }
+  }
+ ],
+ "no_downtime_rules": {
+  "max_seconds_without_reward": 30,
+  "min_enemies_on_field": 25,
+  "boss_min_enemies": 15
+ }
 }

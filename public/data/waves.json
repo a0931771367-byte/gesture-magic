@@ -1,34 +1,5156 @@
 {
-  "schemaVersion": 1,
-  "stages": {
-    "prologue": {
-      "name": "序章・燃燒的村莊", "duration": 240, "theme": "village",
-      "events": [
-        { "t": [0, 20],    "enemy": "slime", "rate": 1.2, "pattern": "front_arc" },
-        { "t": [20, 90],   "enemy": "slime", "rate": 2.6, "hpMul": 1.0, "pattern": "front_arc" },
-        { "t": [40, 90],   "enemy": "bat",   "rate": 0.8, "pattern": "ring" },
-        { "t": [60, 61],   "enemy": "slime", "rate": 14, "pattern": "burst" },
-        { "t": 88,  "type": "elite", "enemy": "elite_golem" },
-        { "t": [90, 165],  "enemy": "slime", "rate": 2.4, "hpMul": 1.6, "pattern": "front_arc" },
-        { "t": [95, 165],  "enemy": "goblin_archer", "rate": 0.6, "pattern": "front_arc" },
-        { "t": [110, 165], "enemy": "boar", "rate": 0.45, "pattern": "ring" },
-        { "t": [130, 131], "enemy": "bat", "rate": 18, "pattern": "burst" },
-        { "t": 165, "type": "elite", "enemy": "elite_golem", "hpMul": 1.4 },
-        { "t": 168, "type": "event", "kind": "altar" },
-        { "t": [165, 210], "enemy": "slime", "rate": 4.4, "hpMul": 2.2, "pattern": "ring" },
-        { "t": [165, 210], "enemy": "bat", "rate": 1.6, "hpMul": 2.0, "pattern": "front_arc" },
-        { "t": [175, 210], "enemy": "boar", "rate": 0.8, "hpMul": 1.6, "pattern": "ring" },
-        { "t": [180, 210], "enemy": "goblin_archer", "rate": 0.8, "hpMul": 1.8, "pattern": "front_arc" },
-        { "t": 210, "type": "boss", "enemy": "slime_king" },
-        { "t": [215, 300], "enemy": "slime", "rate": 1.0, "hpMul": 2.4, "pattern": "ring" }
-      ]
+ "schemaVersion": 1,
+ "stages": {
+  "p_1": {
+   "id": "p_1",
+   "chapter": 0,
+   "name": "燃燒的村莊",
+   "theme": "village",
+   "hpMul": 0.8,
+   "damageMul": 1.0,
+   "densityMul": 0.8,
+   "mechanic": null,
+   "boss": "boss_slime_king",
+   "duration_target": [
+    210,
+    300
+   ],
+   "events": [
+    {
+     "t": [
+      0,
+      20
+     ],
+     "enemy": "slime",
+     "rate": 0.96,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 0
     },
-    "sandbox": {
-      "name": "空白關卡（測試）", "duration": 240, "theme": "village",
-      "events": [
-        { "t": [0, 240], "enemy": "slime", "rate": 2.0, "pattern": "front_arc" },
-        { "t": [60, 240], "enemy": "bat", "rate": 1.0, "pattern": "ring" }
-      ]
+    {
+     "t": [
+      20,
+      90
+     ],
+     "enemy": "slime",
+     "rate": 1.76,
+     "rate_end": 2.72,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "t": [
+      40,
+      90
+     ],
+     "enemy": "bat",
+     "rate": 0.64,
+     "rate_end": 1.12,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      60,
+      60
+     ],
+     "enemy": "slime",
+     "count": 11,
+     "hpMul": 1.0,
+     "pattern": "burst",
+     "wave": 1
+    },
+    {
+     "t": [
+      80,
+      80
+     ],
+     "enemy": "bat",
+     "count": 13,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "type": "elite",
+     "t": 90,
+     "enemy": "elite_beast",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "t": [
+      90,
+      165
+     ],
+     "enemy": "slime",
+     "rate": 2.24,
+     "rate_end": 2.88,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      95,
+      165
+     ],
+     "enemy": "spit_slime",
+     "rate": 0.36,
+     "rate_end": 0.56,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      105,
+      165
+     ],
+     "enemy": "boar",
+     "rate": 0.28,
+     "rate_end": 0.44,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "t": [
+      120,
+      165
+     ],
+     "enemy": "beast",
+     "rate": 0.16,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      115,
+      115
+     ],
+     "enemy": "slime",
+     "count": 16,
+     "hpMul": 1.4,
+     "pattern": "burst",
+     "wave": 2
+    },
+    {
+     "t": [
+      140,
+      140
+     ],
+     "enemy": "bat",
+     "count": 14,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "type": "elite",
+     "t": 130,
+     "enemy": "treasure_imp",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "elite",
+     "t": 165,
+     "enemy": "elite_boar",
+     "hpMul": 1.2,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "event",
+     "t": 165,
+     "kind": "altar",
+     "duration": 25
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "slime",
+     "rate": 3.36,
+     "rate_end": 4.4,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "fire_imp",
+     "rate": 0.64,
+     "rate_end": 0.96,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "t": [
+      170,
+      210
+     ],
+     "enemy": "beast",
+     "rate": 0.32,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      175,
+      210
+     ],
+     "enemy": "spit_slime",
+     "rate": 0.4,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      190,
+      190
+     ],
+     "enemy": "slime",
+     "count": 24,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "type": "chest",
+     "t": 208,
+     "reason": "pre_boss",
+     "evolution_priority": true
+    },
+    {
+     "type": "clear_field",
+     "t": 210,
+     "keep": 20
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "slime",
+     "rate": 1.6,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "bat",
+     "rate": 0.64,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      215,
+      330
+     ],
+     "enemy": "fire_imp",
+     "rate": 0.24,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      235,
+      235
+     ],
+     "enemy": "slime",
+     "count": 11,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      260,
+      260
+     ],
+     "enemy": "slime",
+     "count": 11,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      285,
+      285
+     ],
+     "enemy": "slime",
+     "count": 11,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      310,
+      310
+     ],
+     "enemy": "slime",
+     "count": 11,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "type": "boss",
+     "t": 210,
+     "enemy": "boss_slime_king",
+     "hpMul": 1.0
     }
+   ],
+   "rewards": {
+    "first_clear_gold": 50,
+    "clear_gold": 25,
+    "account_xp_clear": 60
+   }
+  },
+  "c1_s1": {
+   "id": "c1_s1",
+   "chapter": 1,
+   "name": "迷霧森林·入口",
+   "theme": "forest",
+   "hpMul": 1.0,
+   "damageMul": 1.08,
+   "densityMul": 1.0,
+   "mechanic": "vines",
+   "boss": "guardian_forest",
+   "duration_target": [
+    210,
+    300
+   ],
+   "events": [
+    {
+     "t": [
+      0,
+      20
+     ],
+     "enemy": "mushroom",
+     "rate": 1.2,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 0
+    },
+    {
+     "t": [
+      20,
+      90
+     ],
+     "enemy": "mushroom",
+     "rate": 2.2,
+     "rate_end": 3.4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "t": [
+      40,
+      90
+     ],
+     "enemy": "fog_wisp",
+     "rate": 0.8,
+     "rate_end": 1.4,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      60,
+      60
+     ],
+     "enemy": "mushroom",
+     "count": 14,
+     "hpMul": 1.0,
+     "pattern": "burst",
+     "wave": 1
+    },
+    {
+     "t": [
+      80,
+      80
+     ],
+     "enemy": "fog_wisp",
+     "count": 16,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      50,
+      90
+     ],
+     "enemy": "moss_blob",
+     "rate": 0.25,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "type": "elite",
+     "t": 90,
+     "enemy": "elite_treant_sapling",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "t": [
+      90,
+      165
+     ],
+     "enemy": "mushroom",
+     "rate": 2.8,
+     "rate_end": 3.6,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      95,
+      165
+     ],
+     "enemy": "thorn_shooter",
+     "rate": 0.45,
+     "rate_end": 0.7,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      105,
+      165
+     ],
+     "enemy": "fog_wolf",
+     "rate": 0.35,
+     "rate_end": 0.55,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "t": [
+      120,
+      165
+     ],
+     "enemy": "treant_sapling",
+     "rate": 0.2,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      115,
+      115
+     ],
+     "enemy": "mushroom",
+     "count": 20,
+     "hpMul": 1.4,
+     "pattern": "burst",
+     "wave": 2
+    },
+    {
+     "t": [
+      140,
+      140
+     ],
+     "enemy": "fog_wisp",
+     "count": 18,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "type": "elite",
+     "t": 130,
+     "enemy": "treasure_imp",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "elite",
+     "t": 165,
+     "enemy": "elite_fog_wolf",
+     "hpMul": 1.2,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "event",
+     "t": 165,
+     "kind": "merchant",
+     "duration": 25
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "mushroom",
+     "rate": 4.2,
+     "rate_end": 5.5,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "spore_pod",
+     "rate": 0.8,
+     "rate_end": 1.2,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "t": [
+      170,
+      210
+     ],
+     "enemy": "treant_sapling",
+     "rate": 0.4,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      175,
+      210
+     ],
+     "enemy": "thorn_shooter",
+     "rate": 0.5,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      190,
+      190
+     ],
+     "enemy": "mushroom",
+     "count": 30,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "type": "chest",
+     "t": 208,
+     "reason": "pre_boss",
+     "evolution_priority": true
+    },
+    {
+     "type": "clear_field",
+     "t": 210,
+     "keep": 20
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "mushroom",
+     "rate": 2.0,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "fog_wisp",
+     "rate": 0.8,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      215,
+      330
+     ],
+     "enemy": "spore_pod",
+     "rate": 0.3,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      235,
+      235
+     ],
+     "enemy": "mushroom",
+     "count": 14,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      260,
+      260
+     ],
+     "enemy": "mushroom",
+     "count": 14,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      285,
+      285
+     ],
+     "enemy": "mushroom",
+     "count": 14,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      310,
+      310
+     ],
+     "enemy": "mushroom",
+     "count": 14,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "type": "boss",
+     "t": 210,
+     "enemy": "guardian_forest",
+     "hpMul": 1.0
+    }
+   ],
+   "rewards": {
+    "first_clear_gold": 90,
+    "clear_gold": 40,
+    "account_xp_clear": 90
+   }
+  },
+  "c1_s2": {
+   "id": "c1_s2",
+   "chapter": 1,
+   "name": "迷霧森林·深處",
+   "theme": "forest",
+   "hpMul": 1.05,
+   "damageMul": 1.08,
+   "densityMul": 1.05,
+   "mechanic": "vines",
+   "boss": "guardian_forest",
+   "duration_target": [
+    210,
+    300
+   ],
+   "events": [
+    {
+     "t": [
+      0,
+      20
+     ],
+     "enemy": "mushroom",
+     "rate": 1.26,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 0
+    },
+    {
+     "t": [
+      20,
+      90
+     ],
+     "enemy": "mushroom",
+     "rate": 2.31,
+     "rate_end": 3.57,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "t": [
+      40,
+      90
+     ],
+     "enemy": "fog_wisp",
+     "rate": 0.84,
+     "rate_end": 1.47,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      60,
+      60
+     ],
+     "enemy": "mushroom",
+     "count": 15,
+     "hpMul": 1.0,
+     "pattern": "burst",
+     "wave": 1
+    },
+    {
+     "t": [
+      80,
+      80
+     ],
+     "enemy": "fog_wisp",
+     "count": 17,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      50,
+      90
+     ],
+     "enemy": "moss_blob",
+     "rate": 0.26,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "type": "elite",
+     "t": 90,
+     "enemy": "elite_treant_sapling",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "t": [
+      90,
+      165
+     ],
+     "enemy": "mushroom",
+     "rate": 2.94,
+     "rate_end": 3.78,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      95,
+      165
+     ],
+     "enemy": "thorn_shooter",
+     "rate": 0.47,
+     "rate_end": 0.73,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      105,
+      165
+     ],
+     "enemy": "fog_wolf",
+     "rate": 0.37,
+     "rate_end": 0.58,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "t": [
+      120,
+      165
+     ],
+     "enemy": "treant_sapling",
+     "rate": 0.21,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      115,
+      115
+     ],
+     "enemy": "mushroom",
+     "count": 21,
+     "hpMul": 1.4,
+     "pattern": "burst",
+     "wave": 2
+    },
+    {
+     "t": [
+      140,
+      140
+     ],
+     "enemy": "fog_wisp",
+     "count": 19,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "type": "elite",
+     "t": 130,
+     "enemy": "treasure_imp",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "elite",
+     "t": 165,
+     "enemy": "elite_fog_wolf",
+     "hpMul": 1.2,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "event",
+     "t": 165,
+     "kind": "merchant",
+     "duration": 25
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "mushroom",
+     "rate": 4.41,
+     "rate_end": 5.78,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "spore_pod",
+     "rate": 0.84,
+     "rate_end": 1.26,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "t": [
+      170,
+      210
+     ],
+     "enemy": "treant_sapling",
+     "rate": 0.42,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      175,
+      210
+     ],
+     "enemy": "thorn_shooter",
+     "rate": 0.53,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      190,
+      190
+     ],
+     "enemy": "mushroom",
+     "count": 32,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "type": "chest",
+     "t": 208,
+     "reason": "pre_boss",
+     "evolution_priority": true
+    },
+    {
+     "type": "clear_field",
+     "t": 210,
+     "keep": 20
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "mushroom",
+     "rate": 2.1,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "fog_wisp",
+     "rate": 0.84,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      215,
+      330
+     ],
+     "enemy": "spore_pod",
+     "rate": 0.32,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      235,
+      235
+     ],
+     "enemy": "mushroom",
+     "count": 15,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      260,
+      260
+     ],
+     "enemy": "mushroom",
+     "count": 15,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      285,
+      285
+     ],
+     "enemy": "mushroom",
+     "count": 15,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      310,
+      310
+     ],
+     "enemy": "mushroom",
+     "count": 15,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "type": "boss",
+     "t": 210,
+     "enemy": "guardian_forest",
+     "hpMul": 1.0
+    }
+   ],
+   "rewards": {
+    "first_clear_gold": 90,
+    "clear_gold": 40,
+    "account_xp_clear": 90
+   }
+  },
+  "c1_s3": {
+   "id": "c1_s3",
+   "chapter": 1,
+   "name": "迷霧森林·古樹前",
+   "theme": "forest",
+   "hpMul": 1.1,
+   "damageMul": 1.08,
+   "densityMul": 1.1,
+   "mechanic": "vines",
+   "boss": "guardian_forest",
+   "duration_target": [
+    210,
+    300
+   ],
+   "events": [
+    {
+     "t": [
+      0,
+      20
+     ],
+     "enemy": "mushroom",
+     "rate": 1.32,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 0
+    },
+    {
+     "t": [
+      20,
+      90
+     ],
+     "enemy": "mushroom",
+     "rate": 2.42,
+     "rate_end": 3.74,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "t": [
+      40,
+      90
+     ],
+     "enemy": "fog_wisp",
+     "rate": 0.88,
+     "rate_end": 1.54,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      60,
+      60
+     ],
+     "enemy": "mushroom",
+     "count": 15,
+     "hpMul": 1.0,
+     "pattern": "burst",
+     "wave": 1
+    },
+    {
+     "t": [
+      80,
+      80
+     ],
+     "enemy": "fog_wisp",
+     "count": 18,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      50,
+      90
+     ],
+     "enemy": "moss_blob",
+     "rate": 0.28,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "type": "elite",
+     "t": 90,
+     "enemy": "elite_treant_sapling",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "t": [
+      90,
+      165
+     ],
+     "enemy": "mushroom",
+     "rate": 3.08,
+     "rate_end": 3.96,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      95,
+      165
+     ],
+     "enemy": "thorn_shooter",
+     "rate": 0.5,
+     "rate_end": 0.77,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      105,
+      165
+     ],
+     "enemy": "fog_wolf",
+     "rate": 0.39,
+     "rate_end": 0.61,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "t": [
+      120,
+      165
+     ],
+     "enemy": "treant_sapling",
+     "rate": 0.22,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      115,
+      115
+     ],
+     "enemy": "mushroom",
+     "count": 22,
+     "hpMul": 1.4,
+     "pattern": "burst",
+     "wave": 2
+    },
+    {
+     "t": [
+      140,
+      140
+     ],
+     "enemy": "fog_wisp",
+     "count": 20,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "type": "elite",
+     "t": 130,
+     "enemy": "treasure_imp",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "elite",
+     "t": 165,
+     "enemy": "elite_fog_wolf",
+     "hpMul": 1.2,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "event",
+     "t": 165,
+     "kind": "merchant",
+     "duration": 25
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "mushroom",
+     "rate": 4.62,
+     "rate_end": 6.05,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "spore_pod",
+     "rate": 0.88,
+     "rate_end": 1.32,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "t": [
+      170,
+      210
+     ],
+     "enemy": "treant_sapling",
+     "rate": 0.44,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      175,
+      210
+     ],
+     "enemy": "thorn_shooter",
+     "rate": 0.55,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      190,
+      190
+     ],
+     "enemy": "mushroom",
+     "count": 33,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "type": "chest",
+     "t": 208,
+     "reason": "pre_boss",
+     "evolution_priority": true
+    },
+    {
+     "type": "clear_field",
+     "t": 210,
+     "keep": 20
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "mushroom",
+     "rate": 2.2,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "fog_wisp",
+     "rate": 0.88,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      215,
+      330
+     ],
+     "enemy": "spore_pod",
+     "rate": 0.33,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      235,
+      235
+     ],
+     "enemy": "mushroom",
+     "count": 15,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      260,
+      260
+     ],
+     "enemy": "mushroom",
+     "count": 15,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      285,
+      285
+     ],
+     "enemy": "mushroom",
+     "count": 15,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      310,
+      310
+     ],
+     "enemy": "mushroom",
+     "count": 15,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "type": "boss",
+     "t": 210,
+     "enemy": "guardian_forest",
+     "hpMul": 1.0
+    }
+   ],
+   "rewards": {
+    "first_clear_gold": 90,
+    "clear_gold": 40,
+    "account_xp_clear": 90
+   }
+  },
+  "c1_boss": {
+   "id": "c1_boss",
+   "chapter": 1,
+   "name": "古樹巨人",
+   "theme": "forest",
+   "hpMul": 1.1,
+   "damageMul": 1.08,
+   "densityMul": 0.9,
+   "mechanic": "vines",
+   "boss": "boss_ancient_treant",
+   "duration_target": [
+    210,
+    300
+   ],
+   "events": [
+    {
+     "t": [
+      0,
+      20
+     ],
+     "enemy": "mushroom",
+     "rate": 1.08,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 0
+    },
+    {
+     "t": [
+      20,
+      90
+     ],
+     "enemy": "mushroom",
+     "rate": 1.98,
+     "rate_end": 3.06,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "t": [
+      40,
+      90
+     ],
+     "enemy": "fog_wisp",
+     "rate": 0.72,
+     "rate_end": 1.26,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      60,
+      60
+     ],
+     "enemy": "mushroom",
+     "count": 13,
+     "hpMul": 1.0,
+     "pattern": "burst",
+     "wave": 1
+    },
+    {
+     "t": [
+      80,
+      80
+     ],
+     "enemy": "fog_wisp",
+     "count": 14,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      50,
+      90
+     ],
+     "enemy": "moss_blob",
+     "rate": 0.23,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "type": "elite",
+     "t": 90,
+     "enemy": "elite_treant_sapling",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "t": [
+      90,
+      165
+     ],
+     "enemy": "mushroom",
+     "rate": 2.52,
+     "rate_end": 3.24,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      95,
+      165
+     ],
+     "enemy": "thorn_shooter",
+     "rate": 0.41,
+     "rate_end": 0.63,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      105,
+      165
+     ],
+     "enemy": "fog_wolf",
+     "rate": 0.32,
+     "rate_end": 0.5,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "t": [
+      120,
+      165
+     ],
+     "enemy": "treant_sapling",
+     "rate": 0.18,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      115,
+      115
+     ],
+     "enemy": "mushroom",
+     "count": 18,
+     "hpMul": 1.4,
+     "pattern": "burst",
+     "wave": 2
+    },
+    {
+     "t": [
+      140,
+      140
+     ],
+     "enemy": "fog_wisp",
+     "count": 16,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "type": "elite",
+     "t": 130,
+     "enemy": "treasure_imp",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "elite",
+     "t": 165,
+     "enemy": "elite_fog_wolf",
+     "hpMul": 1.2,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "event",
+     "t": 165,
+     "kind": "merchant",
+     "duration": 25
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "mushroom",
+     "rate": 3.78,
+     "rate_end": 4.95,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "spore_pod",
+     "rate": 0.72,
+     "rate_end": 1.08,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "t": [
+      170,
+      210
+     ],
+     "enemy": "treant_sapling",
+     "rate": 0.36,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      175,
+      210
+     ],
+     "enemy": "thorn_shooter",
+     "rate": 0.45,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      190,
+      190
+     ],
+     "enemy": "mushroom",
+     "count": 27,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "type": "chest",
+     "t": 208,
+     "reason": "pre_boss",
+     "evolution_priority": true
+    },
+    {
+     "type": "clear_field",
+     "t": 210,
+     "keep": 20
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "mushroom",
+     "rate": 1.8,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "fog_wisp",
+     "rate": 0.72,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      215,
+      330
+     ],
+     "enemy": "spore_pod",
+     "rate": 0.27,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      235,
+      235
+     ],
+     "enemy": "mushroom",
+     "count": 13,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      260,
+      260
+     ],
+     "enemy": "mushroom",
+     "count": 13,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      285,
+      285
+     ],
+     "enemy": "mushroom",
+     "count": 13,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      310,
+      310
+     ],
+     "enemy": "mushroom",
+     "count": 13,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "type": "boss",
+     "t": 210,
+     "enemy": "boss_ancient_treant",
+     "hpMul": 1.0
+    }
+   ],
+   "rewards": {
+    "first_clear_gold": 90,
+    "clear_gold": 40,
+    "account_xp_clear": 90
+   }
+  },
+  "c2_s1": {
+   "id": "c2_s1",
+   "chapter": 2,
+   "name": "黃金沙漠·外圍",
+   "theme": "desert",
+   "hpMul": 1.15,
+   "damageMul": 1.16,
+   "densityMul": 1.1,
+   "mechanic": "quicksand",
+   "boss": "guardian_desert",
+   "duration_target": [
+    210,
+    300
+   ],
+   "events": [
+    {
+     "t": [
+      0,
+      20
+     ],
+     "enemy": "sand_crab",
+     "rate": 1.32,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 0
+    },
+    {
+     "t": [
+      20,
+      90
+     ],
+     "enemy": "sand_crab",
+     "rate": 2.42,
+     "rate_end": 3.74,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "t": [
+      40,
+      90
+     ],
+     "enemy": "sand_bat",
+     "rate": 0.88,
+     "rate_end": 1.54,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      60,
+      60
+     ],
+     "enemy": "sand_crab",
+     "count": 15,
+     "hpMul": 1.0,
+     "pattern": "burst",
+     "wave": 1
+    },
+    {
+     "t": [
+      80,
+      80
+     ],
+     "enemy": "sand_bat",
+     "count": 18,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      50,
+      90
+     ],
+     "enemy": "mummy",
+     "rate": 0.28,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "type": "elite",
+     "t": 90,
+     "enemy": "elite_stone_golem",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "t": [
+      90,
+      165
+     ],
+     "enemy": "sand_crab",
+     "rate": 3.08,
+     "rate_end": 3.96,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      95,
+      165
+     ],
+     "enemy": "scorpion_archer",
+     "rate": 0.5,
+     "rate_end": 0.77,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      105,
+      165
+     ],
+     "enemy": "dune_lizard",
+     "rate": 0.39,
+     "rate_end": 0.61,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "t": [
+      120,
+      165
+     ],
+     "enemy": "stone_golem",
+     "rate": 0.22,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      115,
+      115
+     ],
+     "enemy": "sand_crab",
+     "count": 22,
+     "hpMul": 1.4,
+     "pattern": "burst",
+     "wave": 2
+    },
+    {
+     "t": [
+      140,
+      140
+     ],
+     "enemy": "sand_bat",
+     "count": 20,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "type": "elite",
+     "t": 130,
+     "enemy": "treasure_imp",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "elite",
+     "t": 165,
+     "enemy": "elite_dune_lizard",
+     "hpMul": 1.2,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "event",
+     "t": 165,
+     "kind": "altar",
+     "duration": 25
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "sand_crab",
+     "rate": 4.62,
+     "rate_end": 6.05,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "scarab_bomb",
+     "rate": 0.88,
+     "rate_end": 1.32,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "t": [
+      170,
+      210
+     ],
+     "enemy": "stone_golem",
+     "rate": 0.44,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      175,
+      210
+     ],
+     "enemy": "scorpion_archer",
+     "rate": 0.55,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      190,
+      190
+     ],
+     "enemy": "sand_crab",
+     "count": 33,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "type": "chest",
+     "t": 208,
+     "reason": "pre_boss",
+     "evolution_priority": true
+    },
+    {
+     "type": "clear_field",
+     "t": 210,
+     "keep": 20
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "sand_crab",
+     "rate": 2.2,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "sand_bat",
+     "rate": 0.88,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      215,
+      330
+     ],
+     "enemy": "scarab_bomb",
+     "rate": 0.33,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      235,
+      235
+     ],
+     "enemy": "sand_crab",
+     "count": 15,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      260,
+      260
+     ],
+     "enemy": "sand_crab",
+     "count": 15,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      285,
+      285
+     ],
+     "enemy": "sand_crab",
+     "count": 15,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      310,
+      310
+     ],
+     "enemy": "sand_crab",
+     "count": 15,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "type": "boss",
+     "t": 210,
+     "enemy": "guardian_desert",
+     "hpMul": 1.0
+    }
+   ],
+   "rewards": {
+    "first_clear_gold": 130,
+    "clear_gold": 55,
+    "account_xp_clear": 120
+   }
+  },
+  "c2_s2": {
+   "id": "c2_s2",
+   "chapter": 2,
+   "name": "黃金沙漠·遺跡",
+   "theme": "desert",
+   "hpMul": 1.2,
+   "damageMul": 1.16,
+   "densityMul": 1.15,
+   "mechanic": "quicksand",
+   "boss": "guardian_desert",
+   "duration_target": [
+    210,
+    300
+   ],
+   "events": [
+    {
+     "t": [
+      0,
+      20
+     ],
+     "enemy": "sand_crab",
+     "rate": 1.38,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 0
+    },
+    {
+     "t": [
+      20,
+      90
+     ],
+     "enemy": "sand_crab",
+     "rate": 2.53,
+     "rate_end": 3.91,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "t": [
+      40,
+      90
+     ],
+     "enemy": "sand_bat",
+     "rate": 0.92,
+     "rate_end": 1.61,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      60,
+      60
+     ],
+     "enemy": "sand_crab",
+     "count": 16,
+     "hpMul": 1.0,
+     "pattern": "burst",
+     "wave": 1
+    },
+    {
+     "t": [
+      80,
+      80
+     ],
+     "enemy": "sand_bat",
+     "count": 18,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      50,
+      90
+     ],
+     "enemy": "mummy",
+     "rate": 0.29,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "type": "elite",
+     "t": 90,
+     "enemy": "elite_stone_golem",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "t": [
+      90,
+      165
+     ],
+     "enemy": "sand_crab",
+     "rate": 3.22,
+     "rate_end": 4.14,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      95,
+      165
+     ],
+     "enemy": "scorpion_archer",
+     "rate": 0.52,
+     "rate_end": 0.8,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      105,
+      165
+     ],
+     "enemy": "dune_lizard",
+     "rate": 0.4,
+     "rate_end": 0.63,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "t": [
+      120,
+      165
+     ],
+     "enemy": "stone_golem",
+     "rate": 0.23,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      115,
+      115
+     ],
+     "enemy": "sand_crab",
+     "count": 23,
+     "hpMul": 1.4,
+     "pattern": "burst",
+     "wave": 2
+    },
+    {
+     "t": [
+      140,
+      140
+     ],
+     "enemy": "sand_bat",
+     "count": 21,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "type": "elite",
+     "t": 130,
+     "enemy": "treasure_imp",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "elite",
+     "t": 165,
+     "enemy": "elite_dune_lizard",
+     "hpMul": 1.2,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "event",
+     "t": 165,
+     "kind": "altar",
+     "duration": 25
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "sand_crab",
+     "rate": 4.83,
+     "rate_end": 6.32,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "scarab_bomb",
+     "rate": 0.92,
+     "rate_end": 1.38,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "t": [
+      170,
+      210
+     ],
+     "enemy": "stone_golem",
+     "rate": 0.46,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      175,
+      210
+     ],
+     "enemy": "scorpion_archer",
+     "rate": 0.57,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      190,
+      190
+     ],
+     "enemy": "sand_crab",
+     "count": 34,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "type": "chest",
+     "t": 208,
+     "reason": "pre_boss",
+     "evolution_priority": true
+    },
+    {
+     "type": "clear_field",
+     "t": 210,
+     "keep": 20
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "sand_crab",
+     "rate": 2.3,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "sand_bat",
+     "rate": 0.92,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      215,
+      330
+     ],
+     "enemy": "scarab_bomb",
+     "rate": 0.34,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      235,
+      235
+     ],
+     "enemy": "sand_crab",
+     "count": 16,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      260,
+      260
+     ],
+     "enemy": "sand_crab",
+     "count": 16,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      285,
+      285
+     ],
+     "enemy": "sand_crab",
+     "count": 16,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      310,
+      310
+     ],
+     "enemy": "sand_crab",
+     "count": 16,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "type": "boss",
+     "t": 210,
+     "enemy": "guardian_desert",
+     "hpMul": 1.0
+    }
+   ],
+   "rewards": {
+    "first_clear_gold": 130,
+    "clear_gold": 55,
+    "account_xp_clear": 120
+   }
+  },
+  "c2_s3": {
+   "id": "c2_s3",
+   "chapter": 2,
+   "name": "黃金沙漠·神殿",
+   "theme": "desert",
+   "hpMul": 1.25,
+   "damageMul": 1.16,
+   "densityMul": 1.2,
+   "mechanic": "quicksand",
+   "boss": "guardian_desert",
+   "duration_target": [
+    210,
+    300
+   ],
+   "events": [
+    {
+     "t": [
+      0,
+      20
+     ],
+     "enemy": "sand_crab",
+     "rate": 1.44,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 0
+    },
+    {
+     "t": [
+      20,
+      90
+     ],
+     "enemy": "sand_crab",
+     "rate": 2.64,
+     "rate_end": 4.08,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "t": [
+      40,
+      90
+     ],
+     "enemy": "sand_bat",
+     "rate": 0.96,
+     "rate_end": 1.68,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      60,
+      60
+     ],
+     "enemy": "sand_crab",
+     "count": 17,
+     "hpMul": 1.0,
+     "pattern": "burst",
+     "wave": 1
+    },
+    {
+     "t": [
+      80,
+      80
+     ],
+     "enemy": "sand_bat",
+     "count": 19,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      50,
+      90
+     ],
+     "enemy": "mummy",
+     "rate": 0.3,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "type": "elite",
+     "t": 90,
+     "enemy": "elite_stone_golem",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "t": [
+      90,
+      165
+     ],
+     "enemy": "sand_crab",
+     "rate": 3.36,
+     "rate_end": 4.32,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      95,
+      165
+     ],
+     "enemy": "scorpion_archer",
+     "rate": 0.54,
+     "rate_end": 0.84,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      105,
+      165
+     ],
+     "enemy": "dune_lizard",
+     "rate": 0.42,
+     "rate_end": 0.66,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "t": [
+      120,
+      165
+     ],
+     "enemy": "stone_golem",
+     "rate": 0.24,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      115,
+      115
+     ],
+     "enemy": "sand_crab",
+     "count": 24,
+     "hpMul": 1.4,
+     "pattern": "burst",
+     "wave": 2
+    },
+    {
+     "t": [
+      140,
+      140
+     ],
+     "enemy": "sand_bat",
+     "count": 22,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "type": "elite",
+     "t": 130,
+     "enemy": "treasure_imp",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "elite",
+     "t": 165,
+     "enemy": "elite_dune_lizard",
+     "hpMul": 1.2,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "event",
+     "t": 165,
+     "kind": "altar",
+     "duration": 25
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "sand_crab",
+     "rate": 5.04,
+     "rate_end": 6.6,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "scarab_bomb",
+     "rate": 0.96,
+     "rate_end": 1.44,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "t": [
+      170,
+      210
+     ],
+     "enemy": "stone_golem",
+     "rate": 0.48,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      175,
+      210
+     ],
+     "enemy": "scorpion_archer",
+     "rate": 0.6,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      190,
+      190
+     ],
+     "enemy": "sand_crab",
+     "count": 36,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "type": "chest",
+     "t": 208,
+     "reason": "pre_boss",
+     "evolution_priority": true
+    },
+    {
+     "type": "clear_field",
+     "t": 210,
+     "keep": 20
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "sand_crab",
+     "rate": 2.4,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "sand_bat",
+     "rate": 0.96,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      215,
+      330
+     ],
+     "enemy": "scarab_bomb",
+     "rate": 0.36,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      235,
+      235
+     ],
+     "enemy": "sand_crab",
+     "count": 17,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      260,
+      260
+     ],
+     "enemy": "sand_crab",
+     "count": 17,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      285,
+      285
+     ],
+     "enemy": "sand_crab",
+     "count": 17,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      310,
+      310
+     ],
+     "enemy": "sand_crab",
+     "count": 17,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "type": "boss",
+     "t": 210,
+     "enemy": "guardian_desert",
+     "hpMul": 1.0
+    }
+   ],
+   "rewards": {
+    "first_clear_gold": 130,
+    "clear_gold": 55,
+    "account_xp_clear": 120
+   }
+  },
+  "c2_boss": {
+   "id": "c2_boss",
+   "chapter": 2,
+   "name": "沙蝙女王",
+   "theme": "desert",
+   "hpMul": 1.25,
+   "damageMul": 1.16,
+   "densityMul": 1.0,
+   "mechanic": "quicksand",
+   "boss": "boss_sand_bat_queen",
+   "duration_target": [
+    210,
+    300
+   ],
+   "events": [
+    {
+     "t": [
+      0,
+      20
+     ],
+     "enemy": "sand_crab",
+     "rate": 1.2,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 0
+    },
+    {
+     "t": [
+      20,
+      90
+     ],
+     "enemy": "sand_crab",
+     "rate": 2.2,
+     "rate_end": 3.4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "t": [
+      40,
+      90
+     ],
+     "enemy": "sand_bat",
+     "rate": 0.8,
+     "rate_end": 1.4,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      60,
+      60
+     ],
+     "enemy": "sand_crab",
+     "count": 14,
+     "hpMul": 1.0,
+     "pattern": "burst",
+     "wave": 1
+    },
+    {
+     "t": [
+      80,
+      80
+     ],
+     "enemy": "sand_bat",
+     "count": 16,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      50,
+      90
+     ],
+     "enemy": "mummy",
+     "rate": 0.25,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "type": "elite",
+     "t": 90,
+     "enemy": "elite_stone_golem",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "t": [
+      90,
+      165
+     ],
+     "enemy": "sand_crab",
+     "rate": 2.8,
+     "rate_end": 3.6,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      95,
+      165
+     ],
+     "enemy": "scorpion_archer",
+     "rate": 0.45,
+     "rate_end": 0.7,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      105,
+      165
+     ],
+     "enemy": "dune_lizard",
+     "rate": 0.35,
+     "rate_end": 0.55,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "t": [
+      120,
+      165
+     ],
+     "enemy": "stone_golem",
+     "rate": 0.2,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      115,
+      115
+     ],
+     "enemy": "sand_crab",
+     "count": 20,
+     "hpMul": 1.4,
+     "pattern": "burst",
+     "wave": 2
+    },
+    {
+     "t": [
+      140,
+      140
+     ],
+     "enemy": "sand_bat",
+     "count": 18,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "type": "elite",
+     "t": 130,
+     "enemy": "treasure_imp",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "elite",
+     "t": 165,
+     "enemy": "elite_dune_lizard",
+     "hpMul": 1.2,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "event",
+     "t": 165,
+     "kind": "altar",
+     "duration": 25
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "sand_crab",
+     "rate": 4.2,
+     "rate_end": 5.5,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "scarab_bomb",
+     "rate": 0.8,
+     "rate_end": 1.2,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "t": [
+      170,
+      210
+     ],
+     "enemy": "stone_golem",
+     "rate": 0.4,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      175,
+      210
+     ],
+     "enemy": "scorpion_archer",
+     "rate": 0.5,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      190,
+      190
+     ],
+     "enemy": "sand_crab",
+     "count": 30,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "type": "chest",
+     "t": 208,
+     "reason": "pre_boss",
+     "evolution_priority": true
+    },
+    {
+     "type": "clear_field",
+     "t": 210,
+     "keep": 20
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "sand_crab",
+     "rate": 2.0,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "sand_bat",
+     "rate": 0.8,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      215,
+      330
+     ],
+     "enemy": "scarab_bomb",
+     "rate": 0.3,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      235,
+      235
+     ],
+     "enemy": "sand_crab",
+     "count": 14,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      260,
+      260
+     ],
+     "enemy": "sand_crab",
+     "count": 14,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      285,
+      285
+     ],
+     "enemy": "sand_crab",
+     "count": 14,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      310,
+      310
+     ],
+     "enemy": "sand_crab",
+     "count": 14,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "type": "boss",
+     "t": 210,
+     "enemy": "boss_sand_bat_queen",
+     "hpMul": 1.0
+    }
+   ],
+   "rewards": {
+    "first_clear_gold": 130,
+    "clear_gold": 55,
+    "account_xp_clear": 120
+   }
+  },
+  "c3_s1": {
+   "id": "c3_s1",
+   "chapter": 3,
+   "name": "冰封王都·城門",
+   "theme": "frost",
+   "hpMul": 1.3,
+   "damageMul": 1.24,
+   "densityMul": 1.2,
+   "mechanic": "ice_floor",
+   "boss": "guardian_frost",
+   "duration_target": [
+    210,
+    300
+   ],
+   "events": [
+    {
+     "t": [
+      0,
+      20
+     ],
+     "enemy": "ice_soldier",
+     "rate": 1.44,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 0
+    },
+    {
+     "t": [
+      20,
+      90
+     ],
+     "enemy": "ice_soldier",
+     "rate": 2.64,
+     "rate_end": 4.08,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "t": [
+      40,
+      90
+     ],
+     "enemy": "frost_crow",
+     "rate": 0.96,
+     "rate_end": 1.68,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      60,
+      60
+     ],
+     "enemy": "ice_soldier",
+     "count": 17,
+     "hpMul": 1.0,
+     "pattern": "burst",
+     "wave": 1
+    },
+    {
+     "t": [
+      80,
+      80
+     ],
+     "enemy": "frost_crow",
+     "count": 19,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      50,
+      90
+     ],
+     "enemy": "snow_golem",
+     "rate": 0.3,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "type": "elite",
+     "t": 90,
+     "enemy": "elite_frost_knight",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "t": [
+      90,
+      165
+     ],
+     "enemy": "ice_soldier",
+     "rate": 3.36,
+     "rate_end": 4.32,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      95,
+      165
+     ],
+     "enemy": "ice_mage",
+     "rate": 0.54,
+     "rate_end": 0.84,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      105,
+      165
+     ],
+     "enemy": "frost_hound",
+     "rate": 0.42,
+     "rate_end": 0.66,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "t": [
+      120,
+      165
+     ],
+     "enemy": "frost_knight",
+     "rate": 0.24,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      115,
+      115
+     ],
+     "enemy": "ice_soldier",
+     "count": 24,
+     "hpMul": 1.4,
+     "pattern": "burst",
+     "wave": 2
+    },
+    {
+     "t": [
+      140,
+      140
+     ],
+     "enemy": "frost_crow",
+     "count": 22,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "type": "elite",
+     "t": 130,
+     "enemy": "treasure_imp",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "elite",
+     "t": 165,
+     "enemy": "elite_frost_hound",
+     "hpMul": 1.2,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "event",
+     "t": 165,
+     "kind": "merchant",
+     "duration": 25
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "ice_soldier",
+     "rate": 5.04,
+     "rate_end": 6.6,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "ice_bomb",
+     "rate": 0.96,
+     "rate_end": 1.44,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "t": [
+      170,
+      210
+     ],
+     "enemy": "frost_knight",
+     "rate": 0.48,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      175,
+      210
+     ],
+     "enemy": "ice_mage",
+     "rate": 0.6,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      190,
+      190
+     ],
+     "enemy": "ice_soldier",
+     "count": 36,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "type": "chest",
+     "t": 208,
+     "reason": "pre_boss",
+     "evolution_priority": true
+    },
+    {
+     "type": "clear_field",
+     "t": 210,
+     "keep": 20
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "ice_soldier",
+     "rate": 2.4,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "frost_crow",
+     "rate": 0.96,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      215,
+      330
+     ],
+     "enemy": "ice_bomb",
+     "rate": 0.36,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      235,
+      235
+     ],
+     "enemy": "ice_soldier",
+     "count": 17,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      260,
+      260
+     ],
+     "enemy": "ice_soldier",
+     "count": 17,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      285,
+      285
+     ],
+     "enemy": "ice_soldier",
+     "count": 17,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      310,
+      310
+     ],
+     "enemy": "ice_soldier",
+     "count": 17,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "type": "boss",
+     "t": 210,
+     "enemy": "guardian_frost",
+     "hpMul": 1.0
+    }
+   ],
+   "rewards": {
+    "first_clear_gold": 170,
+    "clear_gold": 70,
+    "account_xp_clear": 150
+   }
+  },
+  "c3_s2": {
+   "id": "c3_s2",
+   "chapter": 3,
+   "name": "冰封王都·大街",
+   "theme": "frost",
+   "hpMul": 1.35,
+   "damageMul": 1.24,
+   "densityMul": 1.25,
+   "mechanic": "ice_floor",
+   "boss": "guardian_frost",
+   "duration_target": [
+    210,
+    300
+   ],
+   "events": [
+    {
+     "t": [
+      0,
+      20
+     ],
+     "enemy": "ice_soldier",
+     "rate": 1.5,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 0
+    },
+    {
+     "t": [
+      20,
+      90
+     ],
+     "enemy": "ice_soldier",
+     "rate": 2.75,
+     "rate_end": 4.25,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "t": [
+      40,
+      90
+     ],
+     "enemy": "frost_crow",
+     "rate": 1.0,
+     "rate_end": 1.75,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      60,
+      60
+     ],
+     "enemy": "ice_soldier",
+     "count": 18,
+     "hpMul": 1.0,
+     "pattern": "burst",
+     "wave": 1
+    },
+    {
+     "t": [
+      80,
+      80
+     ],
+     "enemy": "frost_crow",
+     "count": 20,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      50,
+      90
+     ],
+     "enemy": "snow_golem",
+     "rate": 0.31,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "type": "elite",
+     "t": 90,
+     "enemy": "elite_frost_knight",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "t": [
+      90,
+      165
+     ],
+     "enemy": "ice_soldier",
+     "rate": 3.5,
+     "rate_end": 4.5,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      95,
+      165
+     ],
+     "enemy": "ice_mage",
+     "rate": 0.56,
+     "rate_end": 0.88,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      105,
+      165
+     ],
+     "enemy": "frost_hound",
+     "rate": 0.44,
+     "rate_end": 0.69,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "t": [
+      120,
+      165
+     ],
+     "enemy": "frost_knight",
+     "rate": 0.25,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      115,
+      115
+     ],
+     "enemy": "ice_soldier",
+     "count": 25,
+     "hpMul": 1.4,
+     "pattern": "burst",
+     "wave": 2
+    },
+    {
+     "t": [
+      140,
+      140
+     ],
+     "enemy": "frost_crow",
+     "count": 22,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "type": "elite",
+     "t": 130,
+     "enemy": "treasure_imp",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "elite",
+     "t": 165,
+     "enemy": "elite_frost_hound",
+     "hpMul": 1.2,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "event",
+     "t": 165,
+     "kind": "merchant",
+     "duration": 25
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "ice_soldier",
+     "rate": 5.25,
+     "rate_end": 6.88,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "ice_bomb",
+     "rate": 1.0,
+     "rate_end": 1.5,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "t": [
+      170,
+      210
+     ],
+     "enemy": "frost_knight",
+     "rate": 0.5,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      175,
+      210
+     ],
+     "enemy": "ice_mage",
+     "rate": 0.62,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      190,
+      190
+     ],
+     "enemy": "ice_soldier",
+     "count": 38,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "type": "chest",
+     "t": 208,
+     "reason": "pre_boss",
+     "evolution_priority": true
+    },
+    {
+     "type": "clear_field",
+     "t": 210,
+     "keep": 20
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "ice_soldier",
+     "rate": 2.5,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "frost_crow",
+     "rate": 1.0,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      215,
+      330
+     ],
+     "enemy": "ice_bomb",
+     "rate": 0.38,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      235,
+      235
+     ],
+     "enemy": "ice_soldier",
+     "count": 18,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      260,
+      260
+     ],
+     "enemy": "ice_soldier",
+     "count": 18,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      285,
+      285
+     ],
+     "enemy": "ice_soldier",
+     "count": 18,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      310,
+      310
+     ],
+     "enemy": "ice_soldier",
+     "count": 18,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "type": "boss",
+     "t": 210,
+     "enemy": "guardian_frost",
+     "hpMul": 1.0
+    }
+   ],
+   "rewards": {
+    "first_clear_gold": 170,
+    "clear_gold": 70,
+    "account_xp_clear": 150
+   }
+  },
+  "c3_s3": {
+   "id": "c3_s3",
+   "chapter": 3,
+   "name": "冰封王都·王宮",
+   "theme": "frost",
+   "hpMul": 1.4,
+   "damageMul": 1.24,
+   "densityMul": 1.3,
+   "mechanic": "ice_floor",
+   "boss": "guardian_frost",
+   "duration_target": [
+    210,
+    300
+   ],
+   "events": [
+    {
+     "t": [
+      0,
+      20
+     ],
+     "enemy": "ice_soldier",
+     "rate": 1.56,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 0
+    },
+    {
+     "t": [
+      20,
+      90
+     ],
+     "enemy": "ice_soldier",
+     "rate": 2.86,
+     "rate_end": 4.42,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "t": [
+      40,
+      90
+     ],
+     "enemy": "frost_crow",
+     "rate": 1.04,
+     "rate_end": 1.82,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      60,
+      60
+     ],
+     "enemy": "ice_soldier",
+     "count": 18,
+     "hpMul": 1.0,
+     "pattern": "burst",
+     "wave": 1
+    },
+    {
+     "t": [
+      80,
+      80
+     ],
+     "enemy": "frost_crow",
+     "count": 21,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      50,
+      90
+     ],
+     "enemy": "snow_golem",
+     "rate": 0.33,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "type": "elite",
+     "t": 90,
+     "enemy": "elite_frost_knight",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "t": [
+      90,
+      165
+     ],
+     "enemy": "ice_soldier",
+     "rate": 3.64,
+     "rate_end": 4.68,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      95,
+      165
+     ],
+     "enemy": "ice_mage",
+     "rate": 0.59,
+     "rate_end": 0.91,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      105,
+      165
+     ],
+     "enemy": "frost_hound",
+     "rate": 0.45,
+     "rate_end": 0.72,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "t": [
+      120,
+      165
+     ],
+     "enemy": "frost_knight",
+     "rate": 0.26,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      115,
+      115
+     ],
+     "enemy": "ice_soldier",
+     "count": 26,
+     "hpMul": 1.4,
+     "pattern": "burst",
+     "wave": 2
+    },
+    {
+     "t": [
+      140,
+      140
+     ],
+     "enemy": "frost_crow",
+     "count": 23,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "type": "elite",
+     "t": 130,
+     "enemy": "treasure_imp",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "elite",
+     "t": 165,
+     "enemy": "elite_frost_hound",
+     "hpMul": 1.2,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "event",
+     "t": 165,
+     "kind": "merchant",
+     "duration": 25
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "ice_soldier",
+     "rate": 5.46,
+     "rate_end": 7.15,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "ice_bomb",
+     "rate": 1.04,
+     "rate_end": 1.56,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "t": [
+      170,
+      210
+     ],
+     "enemy": "frost_knight",
+     "rate": 0.52,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      175,
+      210
+     ],
+     "enemy": "ice_mage",
+     "rate": 0.65,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      190,
+      190
+     ],
+     "enemy": "ice_soldier",
+     "count": 39,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "type": "chest",
+     "t": 208,
+     "reason": "pre_boss",
+     "evolution_priority": true
+    },
+    {
+     "type": "clear_field",
+     "t": 210,
+     "keep": 20
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "ice_soldier",
+     "rate": 2.6,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "frost_crow",
+     "rate": 1.04,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      215,
+      330
+     ],
+     "enemy": "ice_bomb",
+     "rate": 0.39,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      235,
+      235
+     ],
+     "enemy": "ice_soldier",
+     "count": 18,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      260,
+      260
+     ],
+     "enemy": "ice_soldier",
+     "count": 18,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      285,
+      285
+     ],
+     "enemy": "ice_soldier",
+     "count": 18,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      310,
+      310
+     ],
+     "enemy": "ice_soldier",
+     "count": 18,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "type": "boss",
+     "t": 210,
+     "enemy": "guardian_frost",
+     "hpMul": 1.0
+    }
+   ],
+   "rewards": {
+    "first_clear_gold": 170,
+    "clear_gold": 70,
+    "account_xp_clear": 150
+   }
+  },
+  "c3_boss": {
+   "id": "c3_boss",
+   "chapter": 3,
+   "name": "墮落騎士",
+   "theme": "frost",
+   "hpMul": 1.4,
+   "damageMul": 1.24,
+   "densityMul": 1.05,
+   "mechanic": "ice_floor",
+   "boss": "boss_fallen_knight",
+   "duration_target": [
+    210,
+    300
+   ],
+   "events": [
+    {
+     "t": [
+      0,
+      20
+     ],
+     "enemy": "ice_soldier",
+     "rate": 1.26,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 0
+    },
+    {
+     "t": [
+      20,
+      90
+     ],
+     "enemy": "ice_soldier",
+     "rate": 2.31,
+     "rate_end": 3.57,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "t": [
+      40,
+      90
+     ],
+     "enemy": "frost_crow",
+     "rate": 0.84,
+     "rate_end": 1.47,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      60,
+      60
+     ],
+     "enemy": "ice_soldier",
+     "count": 15,
+     "hpMul": 1.0,
+     "pattern": "burst",
+     "wave": 1
+    },
+    {
+     "t": [
+      80,
+      80
+     ],
+     "enemy": "frost_crow",
+     "count": 17,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      50,
+      90
+     ],
+     "enemy": "snow_golem",
+     "rate": 0.26,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "type": "elite",
+     "t": 90,
+     "enemy": "elite_frost_knight",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "t": [
+      90,
+      165
+     ],
+     "enemy": "ice_soldier",
+     "rate": 2.94,
+     "rate_end": 3.78,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      95,
+      165
+     ],
+     "enemy": "ice_mage",
+     "rate": 0.47,
+     "rate_end": 0.73,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      105,
+      165
+     ],
+     "enemy": "frost_hound",
+     "rate": 0.37,
+     "rate_end": 0.58,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "t": [
+      120,
+      165
+     ],
+     "enemy": "frost_knight",
+     "rate": 0.21,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      115,
+      115
+     ],
+     "enemy": "ice_soldier",
+     "count": 21,
+     "hpMul": 1.4,
+     "pattern": "burst",
+     "wave": 2
+    },
+    {
+     "t": [
+      140,
+      140
+     ],
+     "enemy": "frost_crow",
+     "count": 19,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "type": "elite",
+     "t": 130,
+     "enemy": "treasure_imp",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "elite",
+     "t": 165,
+     "enemy": "elite_frost_hound",
+     "hpMul": 1.2,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "event",
+     "t": 165,
+     "kind": "merchant",
+     "duration": 25
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "ice_soldier",
+     "rate": 4.41,
+     "rate_end": 5.78,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "ice_bomb",
+     "rate": 0.84,
+     "rate_end": 1.26,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "t": [
+      170,
+      210
+     ],
+     "enemy": "frost_knight",
+     "rate": 0.42,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      175,
+      210
+     ],
+     "enemy": "ice_mage",
+     "rate": 0.53,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      190,
+      190
+     ],
+     "enemy": "ice_soldier",
+     "count": 32,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "type": "chest",
+     "t": 208,
+     "reason": "pre_boss",
+     "evolution_priority": true
+    },
+    {
+     "type": "clear_field",
+     "t": 210,
+     "keep": 20
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "ice_soldier",
+     "rate": 2.1,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "frost_crow",
+     "rate": 0.84,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      215,
+      330
+     ],
+     "enemy": "ice_bomb",
+     "rate": 0.32,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      235,
+      235
+     ],
+     "enemy": "ice_soldier",
+     "count": 15,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      260,
+      260
+     ],
+     "enemy": "ice_soldier",
+     "count": 15,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      285,
+      285
+     ],
+     "enemy": "ice_soldier",
+     "count": 15,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      310,
+      310
+     ],
+     "enemy": "ice_soldier",
+     "count": 15,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "type": "boss",
+     "t": 210,
+     "enemy": "boss_fallen_knight",
+     "hpMul": 1.0
+    }
+   ],
+   "rewards": {
+    "first_clear_gold": 170,
+    "clear_gold": 70,
+    "account_xp_clear": 150
+   }
+  },
+  "f_1": {
+   "id": "f_1",
+   "chapter": 4,
+   "name": "天空裂縫",
+   "theme": "void",
+   "hpMul": 1.45,
+   "damageMul": 1.32,
+   "densityMul": 1.3,
+   "mechanic": "floor_collapse",
+   "boss": "guardian_void",
+   "duration_target": [
+    210,
+    300
+   ],
+   "events": [
+    {
+     "t": [
+      0,
+      20
+     ],
+     "enemy": "void_spawn",
+     "rate": 1.56,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 0
+    },
+    {
+     "t": [
+      20,
+      90
+     ],
+     "enemy": "void_spawn",
+     "rate": 2.86,
+     "rate_end": 4.42,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "t": [
+      40,
+      90
+     ],
+     "enemy": "void_eye",
+     "rate": 1.04,
+     "rate_end": 1.82,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      60,
+      60
+     ],
+     "enemy": "void_spawn",
+     "count": 18,
+     "hpMul": 1.0,
+     "pattern": "burst",
+     "wave": 1
+    },
+    {
+     "t": [
+      80,
+      80
+     ],
+     "enemy": "void_eye",
+     "count": 21,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      50,
+      90
+     ],
+     "enemy": "void_ooze",
+     "rate": 0.33,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "type": "elite",
+     "t": 90,
+     "enemy": "elite_void_brute",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "t": [
+      90,
+      165
+     ],
+     "enemy": "void_spawn",
+     "rate": 3.64,
+     "rate_end": 4.68,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      95,
+      165
+     ],
+     "enemy": "void_caster",
+     "rate": 0.59,
+     "rate_end": 0.91,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      105,
+      165
+     ],
+     "enemy": "void_hound",
+     "rate": 0.45,
+     "rate_end": 0.72,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "t": [
+      120,
+      165
+     ],
+     "enemy": "void_brute",
+     "rate": 0.26,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      115,
+      115
+     ],
+     "enemy": "void_spawn",
+     "count": 26,
+     "hpMul": 1.4,
+     "pattern": "burst",
+     "wave": 2
+    },
+    {
+     "t": [
+      140,
+      140
+     ],
+     "enemy": "void_eye",
+     "count": 23,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "type": "elite",
+     "t": 130,
+     "enemy": "treasure_imp",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "elite",
+     "t": 165,
+     "enemy": "elite_void_hound",
+     "hpMul": 1.2,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "event",
+     "t": 165,
+     "kind": "altar",
+     "duration": 25
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "void_spawn",
+     "rate": 5.46,
+     "rate_end": 7.15,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "void_mite",
+     "rate": 1.04,
+     "rate_end": 1.56,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "t": [
+      170,
+      210
+     ],
+     "enemy": "void_brute",
+     "rate": 0.52,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      175,
+      210
+     ],
+     "enemy": "void_caster",
+     "rate": 0.65,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      190,
+      190
+     ],
+     "enemy": "void_spawn",
+     "count": 39,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "type": "chest",
+     "t": 208,
+     "reason": "pre_boss",
+     "evolution_priority": true
+    },
+    {
+     "type": "clear_field",
+     "t": 210,
+     "keep": 20
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "void_spawn",
+     "rate": 2.6,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "void_eye",
+     "rate": 1.04,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      215,
+      330
+     ],
+     "enemy": "void_mite",
+     "rate": 0.39,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      235,
+      235
+     ],
+     "enemy": "void_spawn",
+     "count": 18,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      260,
+      260
+     ],
+     "enemy": "void_spawn",
+     "count": 18,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      285,
+      285
+     ],
+     "enemy": "void_spawn",
+     "count": 18,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      310,
+      310
+     ],
+     "enemy": "void_spawn",
+     "count": 18,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "type": "boss",
+     "t": 210,
+     "enemy": "guardian_void",
+     "hpMul": 1.0
+    }
+   ],
+   "rewards": {
+    "first_clear_gold": 210,
+    "clear_gold": 85,
+    "account_xp_clear": 180
+   }
+  },
+  "f_boss": {
+   "id": "f_boss",
+   "chapter": 4,
+   "name": "虛無城",
+   "theme": "void",
+   "hpMul": 1.5,
+   "damageMul": 1.32,
+   "densityMul": 1.1,
+   "mechanic": "floor_collapse",
+   "boss": "boss_void_lord",
+   "duration_target": [
+    210,
+    300
+   ],
+   "events": [
+    {
+     "t": [
+      0,
+      20
+     ],
+     "enemy": "void_spawn",
+     "rate": 1.32,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 0
+    },
+    {
+     "t": [
+      20,
+      90
+     ],
+     "enemy": "void_spawn",
+     "rate": 2.42,
+     "rate_end": 3.74,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "t": [
+      40,
+      90
+     ],
+     "enemy": "void_eye",
+     "rate": 0.88,
+     "rate_end": 1.54,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      60,
+      60
+     ],
+     "enemy": "void_spawn",
+     "count": 15,
+     "hpMul": 1.0,
+     "pattern": "burst",
+     "wave": 1
+    },
+    {
+     "t": [
+      80,
+      80
+     ],
+     "enemy": "void_eye",
+     "count": 18,
+     "hpMul": 1.0,
+     "pattern": "ring",
+     "wave": 1
+    },
+    {
+     "t": [
+      50,
+      90
+     ],
+     "enemy": "void_ooze",
+     "rate": 0.28,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "wave": 1
+    },
+    {
+     "type": "elite",
+     "t": 90,
+     "enemy": "elite_void_brute",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "t": [
+      90,
+      165
+     ],
+     "enemy": "void_spawn",
+     "rate": 3.08,
+     "rate_end": 3.96,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      95,
+      165
+     ],
+     "enemy": "void_caster",
+     "rate": 0.5,
+     "rate_end": 0.77,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      105,
+      165
+     ],
+     "enemy": "void_hound",
+     "rate": 0.39,
+     "rate_end": 0.61,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "t": [
+      120,
+      165
+     ],
+     "enemy": "void_brute",
+     "rate": 0.22,
+     "hpMul": 1.4,
+     "pattern": "front_arc",
+     "wave": 2
+    },
+    {
+     "t": [
+      115,
+      115
+     ],
+     "enemy": "void_spawn",
+     "count": 22,
+     "hpMul": 1.4,
+     "pattern": "burst",
+     "wave": 2
+    },
+    {
+     "t": [
+      140,
+      140
+     ],
+     "enemy": "void_eye",
+     "count": 20,
+     "hpMul": 1.4,
+     "pattern": "ring",
+     "wave": 2
+    },
+    {
+     "type": "elite",
+     "t": 130,
+     "enemy": "treasure_imp",
+     "hpMul": 1.0,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "elite",
+     "t": 165,
+     "enemy": "elite_void_hound",
+     "hpMul": 1.2,
+     "drops": {
+      "chest": 1
+     }
+    },
+    {
+     "type": "event",
+     "t": 165,
+     "kind": "altar",
+     "duration": 25
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "void_spawn",
+     "rate": 4.62,
+     "rate_end": 6.05,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      165,
+      210
+     ],
+     "enemy": "void_mite",
+     "rate": 0.88,
+     "rate_end": 1.32,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "t": [
+      170,
+      210
+     ],
+     "enemy": "void_brute",
+     "rate": 0.44,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      175,
+      210
+     ],
+     "enemy": "void_caster",
+     "rate": 0.55,
+     "hpMul": 1.9,
+     "pattern": "front_arc",
+     "wave": 3
+    },
+    {
+     "t": [
+      190,
+      190
+     ],
+     "enemy": "void_spawn",
+     "count": 33,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 3
+    },
+    {
+     "type": "chest",
+     "t": 208,
+     "reason": "pre_boss",
+     "evolution_priority": true
+    },
+    {
+     "type": "clear_field",
+     "t": 210,
+     "keep": 20
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "void_spawn",
+     "rate": 2.2,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      212,
+      330
+     ],
+     "enemy": "void_eye",
+     "rate": 0.88,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      215,
+      330
+     ],
+     "enemy": "void_mite",
+     "rate": 0.33,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      235,
+      235
+     ],
+     "enemy": "void_spawn",
+     "count": 15,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      260,
+      260
+     ],
+     "enemy": "void_spawn",
+     "count": 15,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      285,
+      285
+     ],
+     "enemy": "void_spawn",
+     "count": 15,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "t": [
+      310,
+      310
+     ],
+     "enemy": "void_spawn",
+     "count": 15,
+     "hpMul": 1.9,
+     "pattern": "ring",
+     "wave": 4
+    },
+    {
+     "type": "boss",
+     "t": 210,
+     "enemy": "boss_void_lord",
+     "hpMul": 1.0
+    }
+   ],
+   "rewards": {
+    "first_clear_gold": 210,
+    "clear_gold": 85,
+    "account_xp_clear": 180
+   }
   }
+ },
+ "endless": {
+  "id": "endless",
+  "theme_cycle": [
+   "village",
+   "forest",
+   "desert",
+   "frost",
+   "void"
+  ],
+  "cycle_seconds": 120,
+  "hpMul_per_minute": 0.18,
+  "damageMul_per_minute": 0.06,
+  "rate_mul_per_minute": 0.08,
+  "elite_every": 60,
+  "boss_every": 300,
+  "desc": "每 2 分鐘換主題怪，怪物血量每分鐘 +18%，沒有終點，記錄存活時間"
+ }
 }

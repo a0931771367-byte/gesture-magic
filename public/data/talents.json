@@ -1,13 +1,196 @@
 {
-  "schemaVersion": 1,
-  "branches": [ { "id": "power", "name": "力量" }, { "id": "survival", "name": "生存" }, { "id": "control", "name": "掌控" } ],
-  "talents": [
-    { "id": "pow_damage", "branch": "power", "name": "魔力強化", "desc": "傷害 +3%／級", "maxLevel": 10, "cost": 1, "perLevel": [ { "stat": "damage", "op": "mul", "value": 0.03 } ] },
-    { "id": "pow_crit", "branch": "power", "name": "致命一擊", "desc": "暴擊率 +2%／級", "maxLevel": 10, "cost": 1, "perLevel": [ { "stat": "crit_chance", "op": "add", "value": 0.02 } ] },
-    { "id": "sur_hp", "branch": "survival", "name": "強健體魄", "desc": "生命 +5%／級", "maxLevel": 10, "cost": 1, "perLevel": [ { "stat": "max_hp", "op": "mul", "value": 0.05 } ] },
-    { "id": "sur_revive", "branch": "survival", "name": "不死鳥", "desc": "死亡時復活一次", "maxLevel": 1, "cost": 5, "requires": { "sur_hp": 10 }, "perLevel": [ { "stat": "revive", "op": "add", "value": 1 } ] },
-    { "id": "ctl_cooldown", "branch": "control", "name": "詠唱加速", "desc": "冷卻 −3%／級", "maxLevel": 10, "cost": 1, "perLevel": [ { "stat": "cooldown", "op": "mul", "value": -0.03 } ] },
-    { "id": "ctl_magnet", "branch": "control", "name": "引力", "desc": "拾取範圍 +10%／級", "maxLevel": 10, "cost": 1, "perLevel": [ { "stat": "pickup_radius", "op": "mul", "value": 0.1 } ] },
-    { "id": "ctl_reroll", "branch": "control", "name": "博學", "desc": "升級時多 1 張卡可選", "maxLevel": 1, "cost": 5, "requires": { "ctl_cooldown": 10 }, "perLevel": [ { "stat": "extra_choices", "op": "add", "value": 1 } ] }
-  ]
+ "schemaVersion": 1,
+ "rules": {
+  "respec": "free",
+  "points_source": "account_level",
+  "capstone_requires_points_in_branch": 15
+ },
+ "branches": [
+  {
+   "id": "power",
+   "name": "力量",
+   "nodes": [
+    {
+     "id": "t_might",
+     "name": "力量",
+     "max": 10,
+     "cost": 1,
+     "per_level": [
+      {
+       "stat": "damage",
+       "op": "mul",
+       "value": 0.03
+      }
+     ]
+    },
+    {
+     "id": "t_crit",
+     "name": "精準",
+     "max": 10,
+     "cost": 1,
+     "per_level": [
+      {
+       "stat": "crit",
+       "op": "add",
+       "value": 0.02
+      }
+     ]
+    },
+    {
+     "id": "t_reach",
+     "name": "擴張",
+     "max": 10,
+     "cost": 1,
+     "per_level": [
+      {
+       "stat": "radius",
+       "op": "mul",
+       "value": 0.02
+      }
+     ]
+    },
+    {
+     "id": "t_fury",
+     "name": "狂戰（頂點）",
+     "max": 1,
+     "cost": 3,
+     "capstone": true,
+     "per_level": [
+      {
+       "stat": "low_hp_damage",
+       "op": "set",
+       "value": 0.2
+      }
+     ],
+     "desc": "生命低於 40% 時傷害 +20%"
+    }
+   ]
+  },
+  {
+   "id": "survival",
+   "name": "生存",
+   "nodes": [
+    {
+     "id": "t_vitality",
+     "name": "體魄",
+     "max": 10,
+     "cost": 1,
+     "per_level": [
+      {
+       "stat": "max_hp",
+       "op": "mul",
+       "value": 0.05
+      }
+     ]
+    },
+    {
+     "id": "t_armor",
+     "name": "堅韌",
+     "max": 10,
+     "cost": 1,
+     "per_level": [
+      {
+       "stat": "armor",
+       "op": "add",
+       "value": 0.4
+      }
+     ]
+    },
+    {
+     "id": "t_regen",
+     "name": "回復",
+     "max": 10,
+     "cost": 1,
+     "per_level": [
+      {
+       "stat": "regen",
+       "op": "add",
+       "value": 0.1
+      }
+     ]
+    },
+    {
+     "id": "t_revive",
+     "name": "復活（頂點）",
+     "max": 1,
+     "cost": 3,
+     "capstone": true,
+     "per_level": [
+      {
+       "stat": "revives",
+       "op": "add",
+       "value": 1
+      }
+     ],
+     "desc": "每局可原地復活 1 次，回 50% 生命"
+    }
+   ]
+  },
+  {
+   "id": "control",
+   "name": "掌控",
+   "nodes": [
+    {
+     "id": "t_haste",
+     "name": "急速",
+     "max": 10,
+     "cost": 1,
+     "per_level": [
+      {
+       "stat": "cooldown",
+       "op": "mul",
+       "value": -0.02
+      }
+     ]
+    },
+    {
+     "id": "t_magnet",
+     "name": "磁力",
+     "max": 10,
+     "cost": 1,
+     "per_level": [
+      {
+       "stat": "pickup_radius",
+       "op": "mul",
+       "value": 0.1
+      }
+     ]
+    },
+    {
+     "id": "t_wisdom",
+     "name": "智慧",
+     "max": 10,
+     "cost": 1,
+     "per_level": [
+      {
+       "stat": "xp_gain",
+       "op": "mul",
+       "value": 0.03
+      }
+     ]
+    },
+    {
+     "id": "t_insight",
+     "name": "洞察（頂點）",
+     "max": 1,
+     "cost": 3,
+     "capstone": true,
+     "per_level": [
+      {
+       "stat": "choices_per_level",
+       "op": "add",
+       "value": 1
+      },
+      {
+       "stat": "reroll",
+       "op": "add",
+       "value": 1
+      }
+     ],
+     "desc": "升級時多 1 張卡可選、多 1 次重抽"
+    }
+   ]
+  }
+ ],
+ "power_cap_note": "全部點滿需 99 點，帳號等級上限 50 → 只能點一半，戰力加成約 +30～35%；加上裝備約 +25%，合計約 +60%"
 }

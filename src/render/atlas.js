@@ -56,6 +56,11 @@ function drawPlaceholder(g, x, y, def, f) {
       g.moveTo(-56, 0); g.lineTo(-60, -50); g.lineTo(-30, -78); g.lineTo(30, -78); g.lineTo(58, -54); g.lineTo(60, -20); g.lineTo(48, 0); g.closePath();
     } else if (shape === 'golem') {
       g.moveTo(-50, 0); g.lineTo(-60, -60); g.lineTo(-40, -112); g.lineTo(40, -112); g.lineTo(60, -60); g.lineTo(50, 0); g.closePath();
+    } else if (shape === 'imp') {
+      // 小惡魔／會爆炸的怪：圓肚子＋兩支角＋尖尾巴，看起來「危險」
+      g.moveTo(-34, -64); g.lineTo(-46, -100); g.lineTo(-20, -74);
+      g.quadraticCurveTo(0, -82, 20, -74); g.lineTo(46, -100); g.lineTo(34, -64);
+      g.quadraticCurveTo(52, -30, 30, 0); g.lineTo(-30, 0); g.quadraticCurveTo(-52, -30, -34, -64); g.closePath();
     } else if (shape === 'king') {
       g.ellipse(0, -48, 60, 48, 0, Math.PI, 0); g.lineTo(60, 0); g.lineTo(-60, 0); g.closePath();
     } else {
@@ -71,7 +76,7 @@ function drawPlaceholder(g, x, y, def, f) {
   }
   if (shape === 'boar') { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(44, -24); g.lineTo(62, -40); g.lineTo(50, -18); g.fill(); }
   // 眼睛
-  const ey = { bat: -56, goblin: -70, boar: -56, golem: -84, king: -56 }[shape] ?? -44, es = shape === 'golem' ? 18 : 15;
+  const ey = { bat: -56, goblin: -70, boar: -56, golem: -84, king: -56, imp: -54 }[shape] ?? -44, es = shape === 'golem' ? 18 : 15;
   if (f === 2 || f === 3) {
     g.strokeStyle = '#1a0a1a'; g.lineWidth = 5;
     for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * es - 7, ey - 7); g.lineTo(s * es + 7, ey + 7); g.moveTo(s * es + 7, ey - 7); g.lineTo(s * es - 7, ey + 7); g.stroke(); }

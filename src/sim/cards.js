@@ -1,37 +1,63 @@
-// 技能卡系統：持有清單、升級三選一、進化判定。
-// 卡片每級的 levels[n-1] 是「該等級的完整修正器組」（取代前一級，不累加）。
+// 技能卡系統：持有清單、升級抽卡、寶箱升級、進化判定。規則來自 cards.json 的 rules 與 config。
+// 內部約定：card.levels[n-1] 是「持有 n 級時的完整修正器組」（載入器已把設計部的逐級新增轉成累積）。
+const GROUP = (type) => (type === 'stat' ? 'passive' : 'active');   // 招式強化與自動技能共用 active 欄位
+
 export class CardSystem {
   constructor(data, classId, rng, extraChoices = 0) {
     this.data = data; this.classId = classId; this.rng = rng;
     this.owned = new Map();         // id -> level
     this.evolved = new Set();
     this.extraChoices = extraChoices;
+    this.offers = 0;
+    this.rules = data.cardRules || {};
   }
-  slotsUsed(type) { let n = 0; for (const id of this.owned.keys()) if (this.data.cards.get(id)?.type === type) n++; return n; }
-  slotLimit(type) { return this.data.config.slots?.[type] ?? 6; }
+  slotsUsed(group) { let n = 0; for (const id of this.owned.keys()) if (GROUP(this.data.cards.get(id)?.type) === group) n++; return n; }
+  slotLimit(group) { return this.data.config.slots?.[group] ?? 6; }
+  classSkillIds() { return new Set((this.data.classes.get(this.classId)?.skills || []).map((s) => s.id)); }
+  replacedBy(id) { for (const e of this.evolved) if (this.data.cards.get(e)?.replaces === id) return e; return null; }
   eligible() {
     const out = [];
     for (const c of this.data.cards.values()) {
-      if (c.type === 'evolution') continue;
+      if (c.type === 'evolution' || c.hidden) continue;
       if (c.class && c.class !== this.classId) continue;
-      if (c.target && c.type === 'skill_mod' && !this.classSkillIds().has(c.target)) continue;
+      if (c.type === 'skill_mod' && c.target && !this.classSkillIds().has(c.target)) continue;
       const lv = this.owned.get(c.id) || 0;
-      if (lv >= c.maxLevel) continue;
-      if ([...this.evolved].some((e) => this.data.cards.get(e)?.replaces === c.id)) continue;
-      if (lv === 0 && this.slotsUsed(c.type) >= this.slotLimit(c.type)) continue;
+      if (lv >= c.maxLevel || this.replacedBy(c.id)) continue;
+      if (lv === 0 && this.slotsUsed(GROUP(c.type)) >= this.slotLimit(GROUP(c.type))) continue;
       out.push(c);
     }
     return out;
   }
-  classSkillIds() { return new Set((this.data.classes.get(this.classId)?.skills || []).map((s) => s.id)); }
-  roll() {
+  weightOf(c, level) {
+    let w = c.weight ?? 1;
+    if (this.owned.has(c.id)) w *= this.rules.owned_weight_mult ?? 2;
+    const late = this.rules.new_auto_weight_mult_after_level;
+    if (late && c.type === 'auto' && !this.owned.has(c.id) && level >= late.level) w *= late.mult;
+    return w;
+  }
+  pickWeighted(pool, level) {
+    const total = pool.reduce((s, c) => s + this.weightOf(c, level), 0);
+    let r = this.rng.next() * total;
+    for (let i = 0; i < pool.length; i++) { r -= this.weightOf(pool[i], level); if (r <= 0) return pool.splice(i, 1)[0]; }
+    return pool.pop();
+  }
+  roll(level = 1) {
     const pool = this.eligible();
     const n = (this.data.config.cards_per_choice ?? 3) + this.extraChoices;
     const picks = [];
-    while (picks.length < n && pool.length) picks.push(pool.splice(Math.floor(this.rng.next() * pool.length), 1)[0]);
+    // 第一次升級：保底 2 張本職業招式強化 + 1 張自動技能（設計部規則）
+    if (this.offers === 0) {
+      for (const [type, k] of [['skill_mod', 2], ['auto', 1]]) for (let i = 0; i < k; i++) {
+        const sub = pool.filter((c) => c.type === type);
+        if (!sub.length || picks.length >= n) continue;
+        const c = this.pickWeighted(sub, level); pool.splice(pool.indexOf(c), 1); picks.push(c);
+      }
+    }
+    while (picks.length < n && pool.length) picks.push(this.pickWeighted(pool, level));
+    this.offers++;
     const opts = picks.map((c) => ({ id: c.id, card: c, level: (this.owned.get(c.id) || 0) + 1 }));
-    if (!opts.length) opts.push({ id: '_heal', card: { id: '_heal', type: 'fallback', name: '回復藥水', icon: '🧪', desc: '回復 30% 生命' }, level: 1 },
-      { id: '_gold', card: { id: '_gold', type: 'fallback', name: '金幣袋', icon: '💰', desc: '金幣 +25' }, level: 1 });
+    if (!opts.length) for (const f of this.data.config.full_build_fallback || [{ id: '_heal', name: '回復藥水', desc: '回復 30 生命', effect: { heal: 30 } }, { id: '_gold', name: '金幣袋', desc: '金幣 +25', effect: { gold: 25 } }])
+      opts.push({ id: f.id, card: { ...f, type: 'fallback', icon: f.effect?.heal ? '🍗' : '💰' }, level: 1 });
     return opts;
   }
   add(id) {
@@ -43,31 +69,31 @@ export class CardSystem {
   availableEvolution() {
     for (const c of this.data.cards.values()) {
       if (c.type !== 'evolution' || this.evolved.has(c.id)) continue;
+      if (c.class && c.class !== this.classId) continue;
       const req = c.requires || [];
-      if (!req.length) continue;
-      const [main, ...rest] = req;
-      const mc = this.data.cards.get(main);
-      if (!mc || (this.owned.get(main) || 0) < mc.maxLevel) continue;
-      if (rest.every((r) => (this.owned.get(r) || 0) >= 1)) return c;
+      if (req.length && req.every((r) => (this.owned.get(r.id) || 0) >= (r.level ?? 1))) return c;
     }
     return null;
   }
+  // 寶箱：升級已持有、未滿級的卡（優先進化路線上的招式強化卡）
+  chestUpgrades(n = 1) {
+    const evoPath = new Set();
+    for (const c of this.data.cards.values()) if (c.type === 'evolution' && (!c.class || c.class === this.classId)) for (const r of c.requires || []) evoPath.add(r.id);
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const cand = [...this.owned].filter(([id, lv]) => lv < (this.data.cards.get(id)?.maxLevel ?? 5) && !this.replacedBy(id)).map(([id]) => id);
+      if (!cand.length) break;
+      const pref = cand.filter((id) => evoPath.has(id) && this.data.cards.get(id)?.type === 'skill_mod');
+      const pick = pref.length ? pref[0] : cand[Math.floor(this.rng.next() * cand.length)];
+      this.add(pick); out.push({ id: pick, level: this.owned.get(pick), card: this.data.cards.get(pick) });
+    }
+    return out;
+  }
   evolve(id) { this.evolved.add(id); }
-  // 目前所有卡片給的修正器
   mods() {
     const out = [];
-    for (const [id, lv] of this.owned) {
-      const c = this.data.cards.get(id);
-      if (!c) continue;
-      const evo = [...this.evolved].map((e) => this.data.cards.get(e)).find((e) => e?.replaces === id);
-      if (!evo) out.push(...(c.levels[lv - 1] || []));
-    }
-    for (const e of this.evolved) {
-      const c = this.data.cards.get(e);
-      const rep = c.replaces && this.data.cards.get(c.replaces);
-      if (rep) out.push(...(rep.levels[rep.maxLevel - 1] || []));   // 進化保留原卡滿級效果再加上進化效果
-      out.push(...(c.levels[0] || []));
-    }
+    for (const [id, lv] of this.owned) { const c = this.data.cards.get(id); if (c) out.push(...(c.levels[lv - 1] || [])); }
+    for (const e of this.evolved) out.push(...(this.data.cards.get(e)?.levels[0] || []));   // 進化：疊在原卡滿級之上
     return out;
   }
   autoWeapons() { return [...this.owned.keys()].map((id) => this.data.cards.get(id)).filter((c) => c?.type === 'auto' && c.weapon); }

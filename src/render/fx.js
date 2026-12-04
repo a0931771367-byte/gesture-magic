@@ -59,23 +59,106 @@ export class Particles {
   get alive() { let n = 0; for (let i = 0; i < this.cap; i++) if (this.life[i] > 0) n++; return n; }
 }
 
-// 一次性網格特效的循環池（同種特效共用幾個 mesh）
+// 一次性網格特效的循環池（同種特效共用幾個 mesh）— 只剩冰牆、裂縫、隕石這種低頻特效使用
 class MeshPool {
   constructor(scene, n, make) { this.items = Array.from({ length: n }, () => { const m = make(); m.visible = false; scene.add(m); return { m, t: 0, life: 0, upd: null }; }); this.i = 0; }
   take(life, upd) { const it = this.items[this.i]; this.i = (this.i + 1) % this.items.length; it.t = 0; it.life = life; it.upd = upd; it.m.visible = true; return it.m; }
-  update(dt) { for (const it of this.items) { if (!it.m.visible) continue; it.t += dt; const k = Math.min(1, it.t / it.life); it.upd?.(it.m, k, dt); if (k >= 1) it.m.visible = false; } }
+  update(dt) { for (const it of this.items) { if (!it.m.visible) continue; it.t += dt; const k = Math.min(1, it.t / it.life); it.upd?.(it.m, k, dt, it); if (k >= 1) it.m.visible = false; } }
 }
 
+// 實例化特效：同一種形狀的所有短效特效合成 1 次繪製。
+// 加亮混合下「顏色 × 透明度」就等於淡出，所以每個實例只需要矩陣＋顏色。
+export class InstancedFX {
+  constructor(scene, geometry, cap, { flat = false, renderOrder = 5 } = {}) {
+    if (flat) geometry.rotateX(-Math.PI / 2);
+    this.mesh = new THREE.InstancedMesh(geometry, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), cap);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.setColorAt(0, new THREE.Color()); this.mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = renderOrder; this.mesh.count = 0;
+    scene.add(this.mesh);
+    this.cap = cap; this.items = []; this.next = 0;
+    this.m4 = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.sv = new THREE.Vector3(); this.c = new THREE.Color();
+  }
+  // upd(it, k) 每幀改 it.s（縮放）、it.a（透明度）、it.y …
+  take(life, x, y, z, color, upd) {
+    let it;
+    if (this.items.length < this.cap) { it = {}; this.items.push(it); } else { it = this.items[this.next]; this.next = (this.next + 1) % this.cap; }
+    Object.assign(it, { t: 0, life, x, y, z, s: 1, sy: null, a: 1, rot: 0, color: new THREE.Color(color), upd });
+    return it;
+  }
+  update(dt) {
+    let n = 0;
+    for (let i = this.items.length - 1; i >= 0; i--) {
+      const it = this.items[i]; it.t += dt;
+      const k = Math.min(1, it.t / it.life);
+      if (k >= 1) { this.items[i] = this.items[this.items.length - 1]; this.items.pop(); if (this.next >= this.items.length) this.next = 0; continue; }
+      it.upd?.(it, k);
+      this.q.setFromAxisAngle(this.v.set(0, 1, 0), it.rot);
+      this.m4.compose(this.v.set(it.x, it.y, it.z), this.q, this.sv.set(it.s, it.sy ?? it.s, it.s));
+      this.mesh.setMatrixAt(n, this.m4);
+      this.mesh.setColorAt(n, this.c.copy(it.color).multiplyScalar(Math.max(0, it.a)));
+      n++;
+    }
+    this.mesh.count = n;
+    this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true;
+  }
+}
+
+// 閃電：所有閃電共用一個動態網格（每節兩片十字交叉的面），一次繪製
+class LightningBatch {
+  constructor(scene, maxSegs = 160) {
+    this.max = maxSegs; this.bolts = [];
+    this.pos = new Float32Array(maxSegs * 2 * 2 * 6 * 3); this.col = new Float32Array(this.pos.length);
+    const g = new THREE.BufferGeometry();
+    this.aPos = new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage);
+    this.aCol = new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('position', this.aPos); g.setAttribute('color', this.aCol);
+    this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; scene.add(this.mesh);
+  }
+  add(pts, life, small) { this.bolts.push({ pts, life, t: 0, small }); if (this.bolts.length > 12) this.bolts.shift(); }
+  update(dt) {
+    let v = 0;
+    const quad = (a, b, ox, oz, r, g, bl) => {
+      if (v + 18 > this.pos.length) return;
+      const P = [a.x - ox, a.y, a.z - oz, a.x + ox, a.y, a.z + oz, b.x + ox, b.y, b.z + oz, a.x - ox, a.y, a.z - oz, b.x + ox, b.y, b.z + oz, b.x - ox, b.y, b.z - oz];
+      for (let i = 0; i < 18; i++) this.pos[v + i] = P[i];
+      for (let i = 0; i < 18; i += 3) { this.col[v + i] = r; this.col[v + i + 1] = g; this.col[v + i + 2] = bl; }
+      v += 18;
+    };
+    for (let i = this.bolts.length - 1; i >= 0; i--) {
+      const B = this.bolts[i]; B.t += dt;
+      if (B.t >= B.life) { this.bolts.splice(i, 1); continue; }
+      const f = (1 - B.t / B.life) * (B.small ? 0.7 : 1);
+      for (let j = 0; j + 1 < B.pts.length; j++) {
+        const a = B.pts[j], b = B.pts[j + 1];
+        for (const [w, r, g, bl] of [[(B.small ? 0.08 : 0.16) * 3.5, 0.15 * f, 0.25 * f, 0.5 * f], [B.small ? 0.08 : 0.16, 0.9 * f, 0.95 * f, f]]) {
+          quad(a, b, w, 0, r, g, bl); quad(a, b, 0, w, r, g, bl);
+        }
+      }
+    }
+    for (let i = v; i < this.pos.length && this.pos[i] !== 0; i++) this.pos[i] = 0;   // 清掉上一幀殘留
+    this.mesh.geometry.setDrawRange(0, v / 3);
+    this.aPos.needsUpdate = true; this.aCol.needsUpdate = true;
+    this.mesh.visible = v > 0;
+  }
+}
+
+function distToSeg(px, pz, s) {
+  const dx = s.bx - s.ax, dz = s.bz - s.az, L2 = dx * dx + dz * dz || 1;
+  const t = Math.max(0, Math.min(1, ((px - s.ax) * dx + (pz - s.az) * dz) / L2));
+  return Math.hypot(px - (s.ax + dx * t), pz - (s.az + dz * t));
+}
 const addMat = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
 
 export class Effects {
   constructor(scene) {
     this.scene = scene;
     this.particles = new Particles(scene, 500);
-    this.rings = new MeshPool(scene, 16, () => { const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.0, 32), addMat(0xffffff)); m.rotation.x = -Math.PI / 2; return m; });
-    this.balls = new MeshPool(scene, 12, () => new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), addMat(0xffffff)));
-    // 閃電：每道 12 節細圓柱
-    this.bolts = new MeshPool(scene, 8, () => { const g = new THREE.Group(); for (let i = 0; i < 16; i++) g.add(new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 4, 1, true), addMat(i % 2 ? 0x7fb0ff : 0xffffff, i % 2 ? 0.5 : 1))); return g; });
+    this.rings = new InstancedFX(scene, new THREE.RingGeometry(0.8, 1.0, 40), 64, { flat: true });
+    this.discs = new InstancedFX(scene, new THREE.CircleGeometry(1, 32), 48, { flat: true, renderOrder: 4 });
+    this.balls = new InstancedFX(scene, new THREE.IcosahedronGeometry(1, 1), 24);
+    this.bolts = new LightningBatch(scene);
     // 冰牆：一排冰塊（實例化 12 塊）
     this.walls = new MeshPool(scene, 4, () => new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xbfefff, emissive: 0x2a7aa0, emissiveIntensity: 0.6, transparent: true, opacity: 0.85, flatShading: true }), 24));
     // 裂縫：地上發光的帶狀折線
@@ -83,40 +166,44 @@ export class Effects {
     this.meteorRock = new MeshPool(scene, 2, () => new THREE.Mesh(new THREE.DodecahedronGeometry(3, 0), new THREE.MeshLambertMaterial({ color: 0x3a2a22, emissive: 0xff4a10, emissiveIntensity: 0.8, flatShading: true })));
     this.tmp = new THREE.Object3D();
   }
-  update(dt) {
+  update(dt, camPos) {
     this.particles.update(dt);
-    for (const p of [this.rings, this.balls, this.bolts, this.walls, this.rifts, this.meteorRock]) p.update(dt);
+    for (const p of [this.rings, this.discs, this.balls, this.bolts, this.walls, this.rifts, this.meteorRock]) p.update(dt);
+    // 冰牆離鏡頭很近時變透明，避免擋住視線
+    if (camPos) for (const it of this.walls.items) {
+      if (!it.m.visible || !it.seg) continue;
+      const d = distToSeg(camPos.x, camPos.z, it.seg);
+      it.m.material.opacity *= Math.max(0.18, Math.min(1, (d - 0.8) / 3.5));
+    }
   }
   explode(x, y, z, r, color = 0xffa040, camDist = 99) {
     // 爆炸火球：離鏡頭太近時縮小變淡，避免整個畫面被白光蓋住（混戰中要看得清楚）
     const near = Math.max(0.25, Math.min(1, (camDist - 2) / 10));
-    const ball = this.balls.take(0.35, (m, k) => { m.scale.setScalar(r * (0.25 + k * 0.45) * near); m.material.opacity = (1 - k) * 0.55 * near; });
-    ball.position.set(x, Math.min(y, r * 0.4), z); ball.material.color.set(color);
+    this.balls.take(0.35, x, Math.min(y, r * 0.4), z, color, (it, k) => { it.s = r * (0.25 + k * 0.45) * near; it.a = (1 - k) * 0.55 * near; });
     this.ring(x, z, r, color);
     this.particles.burst(x, y, z, color, Math.min(30, 8 + r * 3), 4 + r * 1.5, 0.7, 0.9);
   }
   ring(x, z, r, color = 0xffffff, life = 0.5) {
-    const m = this.rings.take(life, (mm, k) => { mm.scale.setScalar(0.5 + k * r * 1.1); mm.material.opacity = 1 - k; });
-    m.position.set(x, 0.08, z); m.material.color.set(color);
+    this.rings.take(life, x, 0.08, z, color, (it, k) => { it.s = 0.5 + k * r * 1.1; it.a = 1 - k; });
   }
   lightning(points, small = false) {
     for (const p of points) {
-      const g = this.bolts.take(small ? 0.22 : 0.32, (m, k) => { m.children.forEach((c, j) => (c.material.opacity = (1 - k) * (j % 2 ? 0.3 : 0.9) * (small ? 0.7 : 1))); });
       const top = { x: p.x + (Math.random() - 0.5) * 4, y: small ? 12 : 30, z: p.z + (Math.random() - 0.5) * 4 };
       const n = 8, pts = [];
-      for (let i = 0; i <= n; i++) { const t = i / n; pts.push(new THREE.Vector3(top.x + (p.x - top.x) * t + (i && i < n ? (Math.random() - 0.5) * 2.4 : 0), top.y * (1 - t), top.z + (p.z - top.z) * t + (i && i < n ? (Math.random() - 0.5) * 2.4 : 0))); }
-      g.children.forEach((c, j) => {
-        const seg = Math.floor(j / 2); if (seg >= n) { c.visible = false; return; }
-        c.visible = true;
-        const a = pts[seg], b = pts[seg + 1], w = (small ? 0.08 : 0.16) * (j % 2 ? 3.5 : 1);
-        c.position.copy(a).lerp(b, 0.5); c.scale.set(w, a.distanceTo(b), w);
-        c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
-      });
+      for (let i = 0; i <= n; i++) { const t = i / n; pts.push({ x: top.x + (p.x - top.x) * t + (i && i < n ? (Math.random() - 0.5) * 2.4 : 0), y: top.y * (1 - t), z: top.z + (p.z - top.z) * t + (i && i < n ? (Math.random() - 0.5) * 2.4 : 0) }); }
+      this.bolts.add(pts, small ? 0.22 : 0.32, small);
       this.particles.burst(p.x, 0.5, p.z, 0xcfe3ff, small ? 6 : 14, 7, 0.5, 0.6);
       this.ring(p.x, p.z, small ? 1.5 : 2.5, 0xcfe3ff, 0.35);
     }
   }
+  // 魔王技能預警：紅色外圈＋由內往外填滿的圓（填滿那一刻落下）
+  hazard(x, z, r, delay) {
+    this.rings.take(delay, x, 0.09, z, 0xff3030, (it, k) => { it.s = r; it.a = 0.55 + 0.35 * Math.abs(Math.sin(k * 10)); });
+    this.discs.take(delay, x, 0.07, z, 0xff2020, (it, k) => { it.s = r * k; it.a = 0.18 + 0.2 * k; });
+  }
+  nova(x, z, r, color = 0xbfe8ff) { this.ring(x, z, r, color, 0.45); this.discs.take(0.3, x, 0.06, z, color, (it, k) => { it.s = r * (0.4 + 0.6 * k); it.a = 0.35 * (1 - k); }); }
   iceWall(x, z, w, angle, life) {
+    const cs0 = Math.cos(angle), sn0 = Math.sin(angle);
     const m = this.walls.take(life, (mm, k, dt) => {
       const grow = Math.min(1, (k * life) / 0.25), fade = k > 0.9 ? (1 - k) / 0.1 : 1;
       mm.scale.set(1, grow * fade, 1); mm.material.opacity = 0.85 * fade;
@@ -128,6 +215,7 @@ export class Effects {
       m.setMatrixAt(i, this.tmp.matrix);
     }
     m.count = n; m.instanceMatrix.needsUpdate = true; m.position.set(x, 0, z);
+    const it = this.walls.items.find((q) => q.m === m); if (it) it.seg = { ax: x - cs0 * w / 2, az: z - sn0 * w / 2, bx: x + cs0 * w / 2, bz: z + sn0 * w / 2 };
     this.particles.burst(x, 0.5, z, 0xdff8ff, 24, 7, 0.9, 0.8);
   }
   rift(points) {
@@ -143,8 +231,7 @@ export class Effects {
     for (const p of points) this.particles.burst(p.x, 1.2, p.z, 0xd8b4ff, 2, 4, 0.5, 0.6);
   }
   meteorWarn(x, z, r, delay) {
-    const m = this.rings.take(delay, (mm, k) => { mm.scale.setScalar(r * (1.15 - k * 0.15)); mm.material.opacity = (0.3 + 0.5 * Math.abs(Math.sin(k * 14))) * k; });
-    m.position.set(x, 0.1, z); m.material.color.set(0xff5a2a);
+    this.rings.take(delay, x, 0.1, z, 0xff5a2a, (it, k) => { it.s = r * (1.15 - k * 0.15); it.a = (0.3 + 0.5 * Math.abs(Math.sin(k * 14))) * k; });
     const rock = this.meteorRock.take(delay, (mm, k) => { mm.position.set(x + 12 * (1 - k), 40 * (1 - k) + 1, z - 10 * (1 - k)); mm.rotation.x += 0.1; mm.rotation.z += 0.07; });
     rock.position.set(x + 12, 40, z - 10);
   }

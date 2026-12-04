@@ -15,6 +15,7 @@ export class Hud {
       <div class="energy hidden"><div class="bar"><i></i></div><span>☄️ 隕石 <b></b></span></div>
       <div class="splash"></div>
       <div class="toast"></div>
+      <div class="story"></div>
       <div class="hurt"></div>
       <canvas class="overlay"></canvas>
       <div class="crosshair"></div>`;
@@ -22,7 +23,7 @@ export class Hud {
       xp: $('.xpbar i', root), lv: $('.xpbar .lv', root), timer: $('.timer', root), kills: $('.kills', root),
       hp: $('.hp .bar i', root), hpTxt: $('.hp .txt', root), boss: $('.boss', root), bossName: $('.boss .name', root), bossBar: $('.boss .bar i', root),
       skills: $('.skills', root), energy: $('.energy', root), energyBar: $('.energy .bar i', root), energyTxt: $('.energy b', root),
-      splash: $('.splash', root), toast: $('.toast', root), hurt: $('.hurt', root), overlay: $('.overlay', root), cross: $('.crosshair', root),
+      splash: $('.splash', root), story: $('.story', root), toast: $('.toast', root), hurt: $('.hurt', root), overlay: $('.overlay', root), cross: $('.crosshair', root),
     };
     this.ctx = this.el.overlay.getContext('2d');
     this.last = {}; this.hurtA = 0; this.hurtFrom = null; this.toastT = 0;
@@ -45,10 +46,29 @@ export class Hud {
     b.on('event:altar', (e) => this.toast(`💚 祭壇回復 ${e.heal} 生命`));
     b.on('skill:notready', (e) => { const s = this.skillEls.get(e.skill); if (s) { s.root.classList.remove('deny'); void s.root.offsetWidth; s.root.classList.add('deny'); } });
     b.on('skill:cast', (e) => { const s = this.skillEls.get(e.skill); if (s) { s.root.classList.remove('fire'); void s.root.offsetWidth; s.root.classList.add('fire'); } });
+    b.on('boss:defeated', (e) => this.splash(`擊敗 ${e.name || '魔王'}！`, '#ffd36b'));
     b.on('player:revive', () => this.splash('不死鳥！復活', '#ffb84a'));
   }
   setSelected(id) { for (const [k, v] of this.skillEls || []) v.root.classList.toggle('sel', k === id); }
   splash(text, color = '#fff') { const s = this.el.splash; s.textContent = text; s.style.color = color; s.classList.remove('go'); void s.offsetWidth; s.classList.add('go'); }
+  // 升級選卡時把戰鬥資訊收起來（魔王血條、提示、箭頭、雷達、準心），只留選卡畫面
+  setChoosing(on) {
+    this.choosing = !!on; this.root.classList.toggle('choosing', this.choosing);
+    if (on) { this.el.toast.classList.remove('show'); this.toastT = 0; }
+  }
+  // 開場劇情：一句一句淡入（用遊戲時間計，選卡／暫停時會停住）
+  storyLines(lines = [], gap = 1.6, start = 1.2) {
+    this.storyQ = lines.map((t, i) => ({ t, at: start + i * gap, until: start + i * gap + gap + 1.2 }));
+    this.storyT = 0; this.el.story.innerHTML = '';
+  }
+  tickStory(dt) {
+    if (!this.storyQ?.length) return;
+    this.storyT += dt;
+    let html = '';
+    for (const l of this.storyQ) if (this.storyT >= l.at && this.storyT < l.until) html += `<div>${l.t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</div>`;
+    if (html !== this.lastStory) { this.lastStory = html; this.el.story.innerHTML = html; }
+    if (this.storyT > this.storyQ[this.storyQ.length - 1].until) { this.storyQ = null; this.el.story.innerHTML = ''; }
+  }
   toast(text, sec = 2.2) { this.el.toast.textContent = text; this.el.toast.classList.add('show'); this.toastT = sec; }
 
   update(dt, view, aim) {
@@ -69,6 +89,8 @@ export class Hud {
     el.boss.classList.toggle('hidden', !s.boss);
     if (s.boss) { el.bossName.textContent = s.boss.def.name; el.bossBar.style.width = `${Math.max(0, s.boss.hp / s.boss.maxHp * 100)}%`; }
     this.hurtA = Math.max(0, this.hurtA - dt * 1.6); el.hurt.style.opacity = this.hurtA.toFixed(2);
+    this.tickStory(dt);
+    set('shield', !!this.sim.player.shield, (v) => this.root.classList.toggle('shielded', v));
     if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) el.toast.classList.remove('show'); }
     if (aim) { el.cross.style.left = `${aim.x * 100}%`; el.cross.style.top = `${aim.y * 100}%`; }
     this.drawOverlay(view);
@@ -77,6 +99,7 @@ export class Hud {
   drawOverlay(view) {
     const g = this.ctx, W = innerWidth, H = innerHeight, sim = this.sim, p = sim.player;
     g.clearRect(0, 0, W, H);
+    if (this.choosing) return;
     // 傷害數字
     g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.7)';
     for (const d of view.damageTexts) {

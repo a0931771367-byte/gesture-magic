@@ -1,6 +1,6 @@
 // 進入點：把四層接起來 —— 輸入層（鍵盤／手勢／機器人 → 指令）→ 遊戲層（sim 邏輯 + view 畫面）→ UI；資料層由 loader 提供。
 // 網址參數（測試與開發用）：
-//   ?autostart=1 直接開局　?class=mage　?stage=prologue　?seed=123　?speed=4（時間倍速）
+//   ?autostart=1 直接開局　?class=mage　?stage=p_1　?seed=123　?speed=4（時間倍速）
 //   ?autoplay=1 機器人自動玩　?stress=150 維持 150 隻怪＋玩家無敵（效能測試）　?debug=1 效能面板　?unlockall=1 解鎖全部職業副本
 import './ui/style.css';
 import { loadData } from './data/loader.js';
@@ -18,12 +18,13 @@ import { PerfMonitor } from './debug/perf.js';
 const Q = new URLSearchParams(location.search);
 const qn = (k, d) => (Q.has(k) ? Number(Q.get(k)) : d);
 const STEP = 1 / 60;
+const CHOOSE_LOCK_MS = 450;
 const gestureModules = import.meta.glob('./gesture/index.js');   // 手勢部的模組；不存在就是空物件
 
 const game = {
   data: null, store: null, view: null, hud: null, screens: null, sim: null, bus: createCommandBus(),
   keyboard: null, gesture: null, bot: null, perf: new PerfMonitor(), timeScale: qn('speed', 1), acc: 0, inputMode: 'keyboard',
-  aim: { x: 0.5, y: 0.5 }, lastMove: { forward: 0, strafe: 0, turn: 0 }, runConfig: null,
+  aim: { x: 0.5, y: 0.5 }, lastMove: { forward: 0, strafe: 0, turn: 0 }, runConfig: null, choiceOpenedAt: 0,
 };
 window.__game = game;   // 測試部、除錯用
 
@@ -38,19 +39,21 @@ async function boot() {
   game.screens = new Screens(ui, { data: game.data, store: game.store, onStart: startRun });
   game.keyboard = createKeyboardInput({ bus: game.bus, getContext: () => ({
     state: game.sim?.state, classId: game.sim?.classId, skills: game.sim?.classDef.skills, chargeTime: game.sim?.skillStats('arrow')?.charge_time,
+    turnSpeed: game.store.get().settings.turnSpeed, mouseSensitivity: game.store.get().settings.mouseSensitivity,
   }) });
   wireCommands();
   document.addEventListener('visibilitychange', () => { if (document.hidden && game.sim?.state === 'playing') pauseGame('hidden'); });
   if (Q.has('debug')) document.getElementById('debug').hidden = false;
   if (Q.has('autostart') || Q.has('autoplay') || Q.has('stress')) {
-    startRun({ classId: Q.get('class') || 'mage', stageId: Q.get('stage') || (Q.has('stress') ? 'sandbox' : 'prologue'), input: 'keyboard' });
+    startRun({ classId: Q.get('class') || 'mage', stageId: Q.get('stage') || (Q.has('stress') ? 'sandbox' : 'p_1'), input: 'keyboard' });
   } else showTown();
   requestAnimationFrame(frame);
 }
 
 function showTown() {
   game.hud.root.hidden = true;
-  game.screens.showTown({ gestureAvailable: Object.keys(gestureModules).length > 0, devUnlock: Q.has('unlockall') });
+  game.view.clearScene();
+  game.screens.showTown({ gestureAvailable: Object.keys(gestureModules).length > 0, devUnlock: Q.has('unlockall'), dev: Q.has('dev') || Q.has('unlockall') });
 }
 
 async function startRun({ classId, stageId, input }) {
@@ -66,12 +69,16 @@ async function startRun({ classId, stageId, input }) {
   game.hud.setSelected(game.keyboard.selected());
   game.bot = Q.has('autoplay') || Q.has('stress') ? createBot(sim) : null;
   game.perf.reset();
-  sim.bus.on('choice:open', (c) => (game.hud.el.toast.classList.remove('show'), game.hud.toastT = 0, game.screens.showLevelUp(c, (i) => game.bus.emit({ type: 'choose', index: i, source: 'mouse' }), sim.cards.summary())));
-  sim.bus.on('choice:made', () => { if (sim.state === 'playing') game.screens.clear(); });
+  sim.bus.on('choice:open', (c) => {
+    game.choiceOpenedAt = performance.now();   // 防誤觸：開啟後 450ms 內、或開啟前就按下的鍵不算
+    game.hud.setChoosing(true);
+    game.screens.showLevelUp(c, (i) => game.bus.emit({ type: 'choose', index: i, source: 'mouse', at: performance.now() }), sim.cards.summary(), sim.pendingLevels);
+  });
+  sim.bus.on('choice:made', () => { if (sim.state === 'playing') { game.screens.clear(); game.hud.setChoosing(false); } });
   sim.bus.on('run:end', (r) => setTimeout(() => endRun(r), r.victory ? 1600 : 1100));
-  const intro = data.story?.stages?.[stageId]?.intro;
+  const intro = data.story?.stages?.[stageId]?.intro || data.story?.stages?.[stageId]?.pre || [];
   game.hud.splash(sim.stage.name || stageId, '#ffd36b');
-  if (intro?.length) game.hud.toast(intro.join('　'), 4);
+  game.hud.storyLines(intro, 1.6);   // 標題淡出後逐句出現
   if (input === 'gesture') await startGesture(classId);
   else stopGesture();
 }
@@ -81,7 +88,12 @@ function endRun(result) {
   let metaOut = { levelsGained: 0, newUnlocks: [] };
   if (!Q.has('stress')) game.store.update((s) => { metaOut = applyRunResult(s, result, game.data); });
   window.__lastResult = { ...result, perf: game.perf.report() };
-  game.screens.showResult(result, metaOut, (again) => { if (again) startRun(game.runConfig); else { game.sim = null; game.view.detach(); showTown(); } });
+  game.hud.setChoosing(false);
+  game.screens.showResult(result, metaOut, (again) => {
+    if (again === 'next' && result.nextStage) startRun({ ...game.runConfig, stageId: result.nextStage });
+    else if (again) startRun(game.runConfig);
+    else { game.sim = null; game.view.detach(); showTown(); }
+  });
 }
 
 function pauseGame(reason) {
@@ -96,9 +108,10 @@ function wireCommands() {
   b.on('cast', (c) => {
     const sim = game.sim; if (!sim) return;
     const v = game.view;
+    if (c.repeat && game.sim.canCast(c.skill, c.source) !== true) return;   // 按住連發：還不能放就安靜跳過
     const aimed = c.target ? c.target : c.aim ? v.screenToWorld(c.aim.x, c.aim.y) : null;
     const path = c.path ? c.path.map((q) => v.screenToWorld(q.x, q.y, { snapPx: 0 })) : null;
-    sim.cast(c.skill, { target: aimed && { x: aimed.x, z: aimed.z }, enemyId: c.enemyId ?? aimed?.enemyId, power: c.power, path });
+    sim.cast(c.skill, { target: aimed && { x: aimed.x, z: aimed.z }, enemyId: c.enemyId ?? aimed?.enemyId, power: c.power, path, source: c.source });
     if (c.skill === 'rift') game.hud.riftPreview = null;
     if (c.skill === 'arrow') game.hud.chargePower = 0;
   });
@@ -109,7 +122,13 @@ function wireCommands() {
     else if (c.skill === 'choose' && game.sim?.state === 'levelup') game.screens.setChooseProgress(c.index, c.power ?? 0);
   });
   b.on('select', (c) => game.hud.setSelected(c.skill));
-  b.on('choose', (c) => { if (game.sim?.state === 'levelup') game.sim.choose(c.index); });
+  b.on('choose', (c) => {
+    if (game.sim?.state !== 'levelup') return;
+    const at = c.at ?? performance.now();
+    if (at - game.choiceOpenedAt < CHOOSE_LOCK_MS) return;          // 所有來源（鍵盤、滑鼠、手勢）都受保護
+    game.sim.choose(c.index);
+  });
+  b.on('look', (c) => game.sim?.look(c.dyaw || 0));
   b.on('pause', (c) => pauseGame(c.reason || c.source));
   b.on('resume', () => { if (game.sim?.state === 'paused') { game.sim.resume(); game.screens.clear(); } });
   b.on('dodge', () => game.sim?.dodge(game.lastMove));
@@ -146,7 +165,7 @@ function frame(now) {
   game.keyboard.update(dt);
   game.gesture?.update?.(now);
   const sim = game.sim;
-  if (sim) {
+  if (sim && game.view.ready && game.hud.sim === sim) {   // 等場景與 HUD 都接上這一局才開始跑
     game.acc += dt * game.timeScale;
     const maxSteps = Math.ceil(game.timeScale) * 2 + 3;
     let steps = 0;
@@ -164,7 +183,7 @@ function frame(now) {
     }
     if (steps >= maxSteps) game.acc = 0;
     const m = game.lastMove, moving = sim.state === 'playing' ? Math.min(1, Math.hypot(m.forward, m.strafe)) : 0;
-    game.view.render(dt, moving);
+    game.view.render(dt, moving, game.store.get().settings);
     game.hud.update(dt, game.view, game.aim);
   }
   if (Q.has('debug') && (debugT += dt) > 0.25) {

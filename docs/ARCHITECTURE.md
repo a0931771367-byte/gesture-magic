@@ -41,11 +41,12 @@
 
 | type | 欄位 | 說明 |
 |---|---|---|
-| `move` | `forward`, `strafe`, `turn`（-1..1）, `source` | 持續狀態，每 frame 送一次；多個來源相加。300ms 沒更新視為放開。`turn` 正值＝向右轉，乘上設定的轉向速度 |
+| `move` | `forward`, `strafe`, `turn`（-1..1）, `source` | 持續狀態，每 frame 送一次；多個來源相加。**150ms** 沒更新視為放開（手勢部：手離開畫面時請主動送一次 `forward:0`）。`turn`（-2..2，超出會被截斷）是**轉向速率**，正值＝向右，乘上職業轉向速度與設定的轉向倍率；適合搖桿式輸入 |
+| `look` | `dyaw`（弧度，正值＝向右） | **位移式轉向**：直接加到視角上、不受轉向速度限制。滑鼠右鍵拖曳、手腕角度變化這類「移動多少就轉多少」的輸入用這個 |
 | `aim` | `x`, `y`（畫面正規化 0..1） | 準心位置 |
-| `cast` | `skill`, `aim?:{x,y}`, `power?:0..1`, `path?:[{x,y}]`, `t` | 施放主動招。`aim` 省略＝自動瞄準（前方扇形最近的怪）。`path` 是魔劍士裂縫的畫面座標折線。也可直接給世界座標 `target:{x,z}`（機器人用） |
+| `cast` | `skill`, `aim?:{x,y}`, `power?:0..1`, `path?:[{x,y}]`, `source`, `repeat?`, `t` | 施放主動招。`source:'gesture'` 會吃 `gesture_damage_bonus`；`config.keyboard_cast_lock` 只限制 `source:'keyboard'` 的法師。冷卻剩 0.2 秒內的施放會先排隊、好了自動放。`repeat:true`（按住連發）還不能放時安靜略過，不會跳「冷卻中」。`aim` 省略＝自動瞄準（前方扇形最近的怪）。`path` 是魔劍士裂縫的畫面座標折線。也可直接給世界座標 `target:{x,z}`（機器人用） |
 | `charge` | `skill`, `power?`, `path?`, `index?` | 蓄力／結印／畫線進度，只給 HUD 顯示。`skill:'choose'` + `index` + `power` ＝手勢選卡停留進度 |
-| `choose` | `index`（1..n） | 升級選卡 |
+| `choose` | `index`（1..n）, `at?`（performance.now 毫秒） | 升級選卡。**防誤觸鎖**：選卡畫面打開後 450ms 內收到的 `choose`（不論鍵盤、滑鼠、手勢）一律忽略 |
 | `pause` / `resume` | `reason?` | 暫停（手勢部：雙手離開畫面 2 秒送 `pause`） |
 | `dodge` | — | 閃避衝刺（鍵盤 Shift、左手 👍） |
 | `interact` | — | 互動（保留，左手 👎） |
@@ -77,13 +78,22 @@ g.setClass(id); g.setMoveMode('proto' | 'joystick'); g.stop(); g.state
 | `gem:pickup` / `chest:open` | `chest:open` 帶 `evolution` 或 `item` 與 `gold` |
 | `choice:open` / `choice:made` | 升級選卡開／關 |
 | `event:spawn` / `event:altar` | 地圖事件（祭壇） |
+| `zone:spawn` / `zone:end` | 區域（`kind:'hazard'` 是魔王技能預警圈：`delay` 秒後落下） |
+| `boss:defeated` | 魔王倒下，2.5 秒勝利演出後才 `run:end` |
+| `fx:nova` | 自動技能新星爆發 |
 | `fx:explode` / `fx:lightning` / `fx:ice` / `fx:rift` / `fx:meteor_warn` | 特效演出用 |
 | `game:pause` / `game:resume` / `run:end` | `run:end` 帶完整結算 |
 
 ## 4. 資料表（public/data/*.json）
 
 每檔頂層 `{"schemaVersion":1, ...}`。單位：距離公尺、時間秒、傷害整數 HP、百分比用小數。id 英文 snake_case，顯示文字放 `name`/`desc`。
-設計部的完整欄位說明在 `game-data/SCHEMA.md`（設計部交付後放進 `docs/`）。
+**欄位以設計部的 `docs/DATA_SCHEMA.md` 為準**（目前是 v1.1）。程式不直接吃設計格式，而是經過 `src/data/loader.js` 的 `normalize()` 轉接層轉成內部格式，所以設計部改欄位名時只需要改轉接層一處：
+- 卡片 `levels[i]` 是「升到第 i+1 級**新增**的修正器」→ 轉接層轉成累積值放 `levels`，原始的放 `levelsRaw`（選卡畫面顯示「下一級：…」用）。
+- 數值別名：`crit→crit_chance`、`revives→revive`、`choices_per_level→extra_choices`、`energy_cost→energy`、`projectiles→count`、`tick→hit_interval`、`orbit_radius→radius`、`rot_speed→speed`、`strikes→count`。
+- 怪物碰撞半徑＝`radius×0.6`（魔王 ×0.55），畫面大小＝`radius×1.3`。
+- 副本依 `waves.json` 的順序用 `stage.next` 串成解鎖鏈；職業 `unlock` 填副本 id，通關即解鎖。
+- 裝備欄 `{id:'accessory', count:2}` 展開成 `accessory1`、`accessory2`。掉落的裝備把「當下擲出的實際數值」整筆存進存檔背包。
+- 不認識的數值名稱會在主控台警告一次（`data.warnings`）。
 
 | 檔案 | 內容 | 程式讀取處 |
 |---|---|---|
@@ -102,11 +112,20 @@ g.setClass(id); g.setMoveMode('proto' | 'joystick'); g.stop(); g.state
 { "stat": "damage", "op": "add" | "mul" | "set", "value": 0.1, "target": "fire" }
 ```
 - 計算：`(base + Σadd) × (1 + Σmul)`，有 `set` 則最後覆蓋。`target` 省略＝全域（查任何招式的同名數值都會套）。
-- 卡片 `levels[n-1]` 是**該等級的完整修正器組**（取代前一級，不累加）。
+- 程式內部的 `levels[n-1]` 是**該等級的完整修正器組**（轉接層已從設計格式的「每級新增」累加好）。
 - 會改變行為的旗標也用修正器：`{"stat":"split_count","op":"set","value":3,"target":"fire"}`，招式程式讀最終數值。
 - 招式目前會讀的數值：fire `damage cooldown radius speed split_count burn`、lightning `damage cooldown radius chain`、wind `damage cooldown width speed pierce count`、ice `damage cooldown width freeze duration`、meteor `damage radius energy`、rift `damage cooldown width max_length`、booger `damage cooldown radius speed`、arrow `damage cooldown speed charge_time pierce_full radius`。
 - 玩家數值：`max_hp move_speed turn_speed pickup_radius crit_chance crit_damage regen armor xp_gain revive extra_choices`。
 - 自動技能 `weapon.behavior`：`orbit`（`damage count radius speed hit_interval size`）、`aura`（`damage radius hit_interval slow`）、`homing`（`damage cooldown count speed`）、`storm`（`damage cooldown count radius range`）。
+
+### 已實作／尚未實作的數值（2026-12 v1.1）
+
+`src/data/loader.js` 匯出 `KNOWN_STATS`（設計表裡出現過的 101 個）與 `IMPLEMENTED_STATS`（程式真的會讀的 49 個）。**尚未實作**、目前填了不會有效果的：
+- 魔劍士：`parry_window counter_damage pull collapse_damage mirror_slash echo_count echo_damage wave_damage wave_count lifesteal_per_hit linger_*`
+- 流氓：`mine_time mine_max always_mine mine_chain poison_* bounce big_every big_mult`
+- 弓箭手：`draw_time_max full_charge_hold full_charge_crit all_full_charge scatter_damage scatter_on_partial scatter_recursive mark_amp mark_spread rain_* fan_deg homing`
+- 法師進化／其他：`fire_trail wind_reflect_ice shatter_damage seal_hold_time overheal_to_damage reroll cheat_death gem_burst charges return`
+- 魔王技能依名稱分類（summon/split、slam、rain、line、ring/orbs、wave、charge/dive），其他名稱的技能暫時略過。
 
 ### 波次事件
 

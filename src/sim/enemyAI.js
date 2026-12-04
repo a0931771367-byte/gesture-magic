@@ -1,20 +1,19 @@
-// 怪物行為：chase（追擊）、ranged（保持距離射擊）、charger（蓄力衝撞）、boss（追擊＋彈幕＋召喚）
+// 怪物行為：chase 追擊、ranged 保持距離射擊（有預警）、charger 蓄力衝撞、suicide 自爆、flee 逃跑（寶藏小鬼）、boss（依 phases 用 skills）
 import { PLAYER_RADIUS } from './sim.js';
 
 export function updateEnemyAI(sim, dt) {
   const p = sim.player;
   sim.enemies.forEach((e) => {
-    e.anim += dt; e.flash = Math.max(0, e.flash - dt);
-    // 擊退衰減
+    e.anim += dt; e.flash = Math.max(0, e.flash - dt); e.age = (e.age || 0) + dt;
     e.x += e.kx * dt; e.z += e.kz * dt; e.kx *= Math.max(0, 1 - dt * 8); e.kz *= Math.max(0, 1 - dt * 8);
+    if (e.def.despawn_after && e.age > e.def.despawn_after) { sim.bus.emit('enemy:vanish', { id: e.id, type: e.type, x: e.x, y: e.y, z: e.z, escaped: true }); sim.enemies.release(e); return; }
     if (e.frozen > 0) { e.frozen -= dt; return; }
     if (e.slowT > 0) e.slowT -= dt; else e.slow = 0;
     const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz) || 0.001, nx = dx / d, nz = dz / d;
     let sp = e.speed * (1 - e.slow), mx = nx, mz = nz;
-    const B = BEHAVIOR[e.def.behavior] || BEHAVIOR.chase;
-    const r = B(sim, e, dt, d, nx, nz);
+    const r = (BEHAVIOR[e.def.behavior] || BEHAVIOR.chase)(sim, e, dt, d, nx, nz);
+    if (!e.alive) return;                         // 自爆等行為可能已移除自己
     if (r) { mx = r.mx; mz = r.mz; sp = r.sp * (1 - e.slow); }
-    // 分離：和附近的怪互推，避免疊成一團
     let sx = 0, sz = 0;
     sim.grid.query(e.x, e.z, e.r + 1.5, (o) => {
       if (o === e) return;
@@ -24,8 +23,7 @@ export function updateEnemyAI(sim, dt) {
     e.x += (mx * sp + sx * 3) * dt; e.z += (mz * sp + sz * 3) * dt;
     const ar = Math.hypot(e.x, e.z), lim = sim.arena - 0.5;
     if (ar > lim) { e.x *= lim / ar; e.z *= lim / ar; }
-    // 接觸傷害
-    if (d < e.r + PLAYER_RADIUS + 0.15 && (!e.def.fly || true)) sim.hurtPlayer(e.dmg, { x: e.x, z: e.z });
+    if (e.dmg > 0 && d < e.r + PLAYER_RADIUS + 0.15) sim.hurtPlayer(e.state === 'dash' ? (e.def.dash_damage ?? e.dmg) : e.dmg, { x: e.x, z: e.z });
   });
 }
 
@@ -34,42 +32,93 @@ const BEHAVIOR = {
   ranged(sim, e, dt, d, nx, nz) {
     const range = e.def.range ?? 12;
     e.shotT -= dt;
-    if (e.shotT <= 0 && d < range + 4) {
-      e.shotT = e.def.shot_cooldown ?? 2.5;
-      const sp = e.def.shot_speed ?? 10;
-      sim.spawnProjectile({ owner: 'enemy', x: e.x, z: e.z, y: 1.2, vx: nx * sp, vz: nz * sp, damage: e.dmg, size: 0.45, life: 4, skill: 'enemy_shot' });
-      sim.bus.emit('enemy:shoot', { id: e.id, x: e.x, z: e.z });
+    if (e.state === 'aim') {   // 出手前預警
+      e.timer -= dt;
+      if (e.timer <= 0) {
+        e.state = 'walk'; const sp = e.def.shot_speed ?? 10;
+        sim.spawnProjectile({ owner: 'enemy', x: e.x, z: e.z, y: 1.2, vx: nx * sp, vz: nz * sp, damage: e.def.shot_damage ?? e.dmg, size: 0.45, life: 4, skill: 'enemy_shot' });
+        sim.bus.emit('enemy:shoot', { id: e.id, x: e.x, z: e.z });
+      }
+      return { mx: 0, mz: 0, sp: 0 };
     }
-    if (d < range * 0.7) return { mx: -nx, mz: -nz, sp: e.speed * 0.6 };     // 太近就退
-    if (d < range) return { mx: -nz, mz: nx, sp: e.speed * 0.4 };            // 範圍內橫移
+    if (e.shotT <= 0 && d < range + 4) { e.shotT = e.def.shot_cooldown ?? 2.5; e.state = 'aim'; e.timer = e.def.telegraph ?? 0.5; sim.bus.emit('enemy:windup', { id: e.id, x: e.x, z: e.z, kind: 'shot' }); }
+    if (d < range * 0.7) return { mx: -nx, mz: -nz, sp: e.speed * 0.6 };
+    if (d < range) return { mx: -nz, mz: nx, sp: e.speed * 0.4 };
     return null;
   },
   charger(sim, e, dt, d, nx, nz) {
     e.timer -= dt;
     if (e.state === 'walk') {
-      if (d < (e.def.charge_range ?? 10) && e.timer <= 0) { e.state = 'windup'; e.timer = 0.7; e.dirX = nx; e.dirZ = nz; sim.bus.emit('enemy:windup', { id: e.id, x: e.x, z: e.z }); }
+      if (d < (e.def.charge_range ?? 10) && e.timer <= 0) { e.state = 'windup'; e.timer = e.def.windup ?? 0.7; e.dirX = nx; e.dirZ = nz; sim.bus.emit('enemy:windup', { id: e.id, x: e.x, z: e.z, kind: 'dash' }); }
       return null;
     }
     if (e.state === 'windup') { if (e.timer <= 0) { e.state = 'dash'; e.timer = 0.9; } return { mx: 0, mz: 0, sp: 0 }; }
-    if (e.state === 'dash') { if (e.timer <= 0) { e.state = 'walk'; e.timer = 2.2; } return { mx: e.dirX, mz: e.dirZ, sp: e.def.charge_speed ?? 12 }; }
+    if (e.state === 'dash') { if (e.timer <= 0) { e.state = 'walk'; e.timer = e.def.charge_cooldown ?? 2.5; } return { mx: e.dirX, mz: e.dirZ, sp: e.def.charge_speed ?? 12 }; }
     return null;
   },
-  boss(sim, e, dt, d, nx, nz) {
-    e.shotT -= dt; e.summonT -= dt;
-    if (e.shotT <= 0) {
-      e.shotT = (e.def.shot_cooldown ?? 3) * (e.hp < e.maxHp * 0.5 ? 0.7 : 1);
-      const n = e.hp < e.maxHp * 0.5 ? 16 : 10, sp = e.def.shot_speed ?? 9, off = sim.rng.range(0, 1);
-      for (let i = 0; i < n; i++) {
-        const a = (i + off) / n * Math.PI * 2;
-        sim.spawnProjectile({ owner: 'enemy', x: e.x, z: e.z, y: 1.5, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, damage: Math.round(e.dmg * 0.5), size: 0.6, life: 5, skill: 'boss_shot' });
+  suicide(sim, e, dt, d) {
+    if (e.state === 'fuse') {
+      e.timer -= dt;
+      if (e.timer <= 0) {
+        const R = e.def.blast_radius ?? 2.5, p = sim.player;
+        if (Math.hypot(p.x - e.x, p.z - e.z) < R + 0.5) sim.hurtPlayer(e.def.blast_damage ?? 15, { x: e.x, z: e.z });
+        sim.bus.emit('fx:explode', { x: e.x, y: 0.8, z: e.z, r: R, skill: 'enemy_blast' });
+        sim.bus.emit('enemy:vanish', { id: e.id, type: e.type, x: e.x, y: e.y, z: e.z, exploded: true });
+        sim.enemies.release(e);
+        return null;
       }
-      sim.bus.emit('boss:attack', { id: e.id, kind: 'ring' });
+      return { mx: 0, mz: 0, sp: 0 };
     }
-    if (e.summonT <= 0 && e.def.summon) {
-      e.summonT = 9;
-      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; sim.spawnEnemy(e.def.summon, { x: e.x + Math.cos(a) * 4, z: e.z + Math.sin(a) * 4, force: true, hpMul: 1.5 }); }
-      sim.bus.emit('boss:attack', { id: e.id, kind: 'summon' });
-    }
+    if (d < (e.def.blast_radius ?? 2.5) * 0.7) { e.state = 'fuse'; e.timer = e.def.fuse ?? 0.7; sim.bus.emit('enemy:windup', { id: e.id, x: e.x, z: e.z, kind: 'fuse' }); }
     return null;
+  },
+  flee(sim, e, dt, d, nx, nz) { return { mx: -nx * 0.9 + -nz * 0.4, mz: -nz * 0.9 + nx * 0.4, sp: e.speed }; },
+  boss(sim, e, dt, d, nx, nz) {
+    const def = e.def, phases = def.phases || [{ until_hp: 0, skills: Object.keys(def.skills || {}) }];
+    const hpk = e.hp / e.maxHp;
+    let pi = phases.findIndex((ph) => hpk >= (ph.until_hp ?? 0)); if (pi < 0) pi = phases.length - 1;
+    if (pi !== e.phase) {
+      e.phase = pi; sim.bus.emit('boss:phase', { id: e.id, phase: pi });
+      for (const k of phases[pi].skills || []) { const sk = def.skills?.[k]; if (sk?.once && !e.usedOnce[k]) { e.usedOnce[k] = true; bossSkill(sim, e, k, sk, nx, nz); } }
+    }
+    const ph = phases[pi];
+    if (e.state === 'dash') { e.timer -= dt; if (e.timer <= 0) e.state = 'walk'; return { mx: e.dirX, mz: e.dirZ, sp: e.dashSpeed || 16 }; }
+    if (e.state === 'windup') { e.timer -= dt; if (e.timer <= 0) { e.state = 'dash'; e.timer = 0.8; } return { mx: 0, mz: 0, sp: 0 }; }
+    for (const k of ph.skills || []) {
+      const sk = def.skills?.[k]; if (!sk || sk.once) continue;
+      e.skillT[k] = (e.skillT[k] ?? (sk.cooldown || 6) * 0.5) - dt;
+      if (e.skillT[k] <= 0) { e.skillT[k] = (sk.cooldown || 6) * (e.enraged ? 0.6 : 1); bossSkill(sim, e, k, sk, nx, nz); break; }
+    }
+    // 沒有技能資料時的通用攻擊（舊格式）
+    if (!def.skills && def.shot_cooldown) { e.shotT -= dt; if (e.shotT <= 0) { e.shotT = def.shot_cooldown; bossSkill(sim, e, 'ring', { count: 12, speed: def.shot_speed ?? 9, damage: e.dmg * 0.5 }, nx, nz); } }
+    return { mx: nx, mz: nz, sp: e.speed * (ph.speed_mul ?? 1) };
   },
 };
+
+// 魔王技能：依名稱分類成幾種通用招式（之後關卡部加新魔王時沿用）
+function bossSkill(sim, e, key, sk, nx, nz) {
+  const p = sim.player, k = key.toLowerCase();
+  const telegraph = sk.telegraph ?? 1.0;
+  if (k.includes('summon') || k.startsWith('split') || (sk.spawn && sk.count)) {
+    const n = sk.count || 6;
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; sim.spawnEnemy(sk.spawn || 'slime', { x: e.x + Math.cos(a) * (e.r + 2), z: e.z + Math.sin(a) * (e.r + 2), force: true }); }
+  } else if (k.includes('slam')) {
+    const tx = k.includes('jump') ? p.x : e.x, tz = k.includes('jump') ? p.z : e.z;
+    sim.spawnZone({ kind: 'hazard', x: tx, z: tz, r: sk.radius ?? 5, delay: telegraph, damage: sk.damage ?? 20, life: telegraph + 0.05, moveBoss: k.includes('jump') ? e : null });
+  } else if (k.includes('rain')) {
+    for (let i = 0; i < (sk.count || 6); i++) sim.spawnZone({ kind: 'hazard', x: p.x + sim.rng.range(-7, 7), z: p.z + sim.rng.range(-7, 7), r: sk.radius ?? 2.5, delay: telegraph + i * 0.08, damage: sk.damage ?? 10, life: telegraph + i * 0.08 + 0.05 });
+  } else if (k.includes('line') || k.includes('wave') && sk.speed == null) {
+    const L = sk.length ?? 20;
+    for (let i = 1; i <= 6; i++) sim.spawnZone({ kind: 'hazard', x: e.x + nx * L * i / 6, z: e.z + nz * L * i / 6, r: (sk.width ?? 2) * 0.8, delay: telegraph, damage: sk.damage ?? 20, life: telegraph + 0.05, group: e.id + key });
+  } else if (k.includes('ring') || k.includes('orbs')) {
+    const n = sk.count || 12, sp = sk.speed ?? 8, off = sim.rng.next();
+    for (let i = 0; i < n; i++) { const a = (i + off) / n * Math.PI * 2; sim.spawnProjectile({ owner: 'enemy', x: e.x, z: e.z, y: 1.5, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, damage: sk.damage ?? 10, size: 0.6, life: 6, skill: 'boss_shot' }); }
+  } else if (k.includes('wave')) {
+    const sp = sk.speed ?? 12;
+    for (const a of [-0.25, 0, 0.25]) { const c = Math.cos(a), s = Math.sin(a); sim.spawnProjectile({ owner: 'enemy', x: e.x, z: e.z, y: 1.2, vx: (nx * c - nz * s) * sp, vz: (nx * s + nz * c) * sp, damage: sk.damage ?? 15, size: 0.9, life: 4, skill: 'boss_shot' }); }
+  } else if (k.includes('charge') || k.includes('dive')) {
+    e.state = 'windup'; e.timer = sk.windup ?? 1; e.dirX = nx; e.dirZ = nz; e.dashSpeed = sk.dash_speed ?? 16;
+    sim.bus.emit('enemy:windup', { id: e.id, x: e.x, z: e.z, kind: 'dash' });
+  } else return;   // 尚未實作的特殊技能（vine_wall、sandstorm、beam…）先略過
+  sim.bus.emit('boss:attack', { id: e.id, kind: key, telegraph });
+}

@@ -7,6 +7,7 @@ export class SpatialGrid {
     this.next = new Int32Array(capacity);
     this.items = new Array(capacity);
     this.count = 0;
+    this.head.fill(-1);   // 第一次 rebuild 前查詢也安全（審查發現開局第 0 步施法會讀到空格子）
   }
   key(x, z) {
     const cx = Math.max(0, Math.min(this.n - 1, Math.floor((x + this.half) / this.cell)));

@@ -11,11 +11,23 @@ export function metaMods(save, data, classId) {
   for (const uid of Object.values(save.equipped || {})) {
     if (!uid) continue;
     const inv = save.inventory.find((i) => i.uid === uid);
-    const item = inv && data.equipment.items.get(inv.id);
+    const item = itemOf(inv, data);
     if (!item || (item.class && item.class !== classId)) continue;
     mods.push(...(item.mods || []));
   }
   return mods;
+}
+
+// 背包物品：v1.1 起存「掉落當下的實際數值」；舊存檔只有 id，就回頭查底材
+export function itemOf(inv, data) {
+  if (!inv) return null;
+  const base = data.equipment.items.get(inv.id);
+  if (inv.mods) return { ...base, ...inv };
+  return base ? { ...base, ...inv, rarity: inv.rarity ?? base.rarity ?? 'common' } : null;
+}
+export function slotFits(slotId, item, data) {
+  const sl = (data.equipment.slotList || []).find((x) => x.id === slotId);
+  return !!item && (sl ? sl.base === item.slot : slotId === item.slot);
 }
 
 let uidN = 0;
@@ -30,13 +42,23 @@ export function applyRunResult(save, result, data) {
     save.accountXp -= xpForLevel(curve, save.accountLevel);
     save.accountLevel++; save.talentPoints += data.progression.talent_points_per_level ?? 1; out.levelsGained++;
   }
-  for (const id of result.loot || []) save.inventory.push({ uid: newUid(), id });
+  for (const it of result.loot || []) save.inventory.push(typeof it === 'string' ? { uid: newUid(), id: it } : { uid: newUid(), ...it });
+  out.firstClear = false;
   save.stats.runs++; save.stats.kills += result.kills; save.stats.playSeconds += Math.round(result.time);
   if (result.victory) {
     save.stats.wins++;
-    if (!save.clearedStages.includes(result.stage)) save.clearedStages.push(result.stage);
     const st = data.stages.get(result.stage);
-    for (const u of st?.unlocks || []) {
+    if (!save.clearedStages.includes(result.stage)) {
+      save.clearedStages.push(result.stage);
+      out.firstClear = true;
+      out.firstClearGold = result.firstClearGold || 0;
+      save.gold += out.firstClearGold;
+    }
+    // 解鎖：下一關（stage.next）＋ unlock 條件等於這關的職業
+    const unlocks = [...(st?.unlocks || [])];
+    if (st?.next) unlocks.push(st.next);
+    for (const c of data.classes.values()) if (c.unlock === result.stage) unlocks.push(c.id);
+    for (const u of unlocks) {
       if (data.classes.has(u) && !save.unlockedClasses.includes(u)) { save.unlockedClasses.push(u); out.newUnlocks.push(u); }
       else if (data.stages.has(u) && !save.unlockedStages.includes(u)) { save.unlockedStages.push(u); out.newUnlocks.push(u); }
     }
@@ -51,7 +73,14 @@ export function talentCanBuy(save, data, id) {
   const lv = save.talents[id] || 0;
   if (lv >= (t.maxLevel ?? 10) || save.talentPoints < (t.cost ?? 1)) return false;
   for (const [rid, rlv] of Object.entries(t.requires || {})) if ((save.talents[rid] || 0) < rlv) return false;
+  if (t.capstone) return branchPoints(save, data, t.branch) >= (data.talentRules?.capstone_requires_points_in_branch ?? 15);
   return true;
+}
+// 某分支已投入的點數（頂點天賦本身不算）
+export function branchPoints(save, data, branch) {
+  let n = 0;
+  for (const [id, lv] of Object.entries(save.talents || {})) { const t = data.talents.get(id); if (t && t.branch === branch && !t.capstone) n += lv * (t.cost ?? 1); }
+  return n;
 }
 export function talentBuy(save, data, id) {
   if (!talentCanBuy(save, data, id)) return false;
@@ -65,10 +94,11 @@ export function talentRespec(save, data) {
   save.talents = {}; save.talentPoints += refund; return refund;
 }
 export function equip(save, data, uid) {
-  const inv = save.inventory.find((i) => i.uid === uid); const item = inv && data.equipment.items.get(inv.id);
+  const inv = save.inventory.find((i) => i.uid === uid); const item = itemOf(inv, data);
   if (!item) return false;
-  let slot = item.slot;
-  if (slot === 'trinket') slot = !save.equipped.trinket1 || save.equipped.trinket1 === uid ? 'trinket1' : (!save.equipped.trinket2 ? 'trinket2' : 'trinket1');
+  const fits = (data.equipment.slots || []).filter((sl) => slotFits(sl, item, data));
+  if (!fits.length) return false;
+  const slot = fits.find((sl) => save.equipped[sl] === uid) || fits.find((sl) => !save.equipped[sl]) || fits[0];
   for (const k of Object.keys(save.equipped)) if (save.equipped[k] === uid) save.equipped[k] = null;
   save.equipped[slot] = uid; return slot;
 }
