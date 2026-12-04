@@ -1,0 +1,57 @@
+// 自動遊玩機器人：測試部用來「不用真人」跑完整局。輸出跟鍵盤／手勢同形狀的指令。
+// 策略：遠離最近的怪群、靠近寶石、對最近的怪出招、選卡選第 1 張（或偏好清單）。
+export function createBot(sim, { prefer = [] } = {}) {
+  let t = 0, castIdx = 0;
+  return {
+    // 回傳這一步的 move 與要施放的 cast（交給 sim 或 commandBus）
+    think(dt) {
+      t += dt;
+      const p = sim.player;
+      const cmds = [];
+      if (sim.state === 'levelup' && sim.choice) {
+        const opts = sim.choice.options;
+        let idx = opts.findIndex((o) => prefer.includes(o.id));
+        cmds.push({ type: 'choose', index: idx >= 0 ? idx + 1 : 1, source: 'bot' });
+        return { move: { forward: 0, strafe: 0, turn: 0 }, cmds };
+      }
+      // 威脅向量
+      let ax = 0, az = 0;
+      for (const e of sim.enemies.active) {
+        const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz);
+        if (d < 9) { const w = (9 - d) / 9 * (e.boss ? 3 : 1); ax += dx / (d || 1) * w; az += dz / (d || 1) * w; }
+      }
+      // 寶石吸引
+      let g = null, gd = 22;
+      for (const o of sim.gems.active) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < gd) { gd = d; g = o; } }
+      if (g) { const w = len0(ax, az) < 1.2 ? 1.6 : 0.7; ax += (g.x - p.x) / gd * w; az += (g.z - p.z) / gd * w; }
+      // 留在場地中央附近
+      const r = Math.hypot(p.x, p.z); if (r > sim.arena * 0.6) { ax -= p.x / r * 1.2; az -= p.z / r * 1.2; }
+      // 祭壇
+      for (const z of sim.zones.active) if (z.kind === 'altar' && p.hp < p.maxHp * 0.7) { const d = Math.hypot(z.x - p.x, z.z - p.z) || 1; ax += (z.x - p.x) / d * 2; az += (z.z - p.z) / d * 2; }
+      // 面向最近的怪（轉向），移動用世界向量換算成 forward/strafe
+      const tgt = sim.nearestEnemy(p.x, p.z, 40);
+      let turn = 0;
+      if (tgt) {
+        const want = Math.atan2(-(tgt.x - p.x), -(tgt.z - p.z));
+        let da = want - p.yaw; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
+        turn = Math.max(-1, Math.min(1, -da * 2));
+      }
+      const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
+      const len = Math.hypot(ax, az);
+      const move = len > 0.05 ? { forward: (ax * fx + az * fz) / len, strafe: (ax * rx + az * rz) / len, turn } : { forward: 0, strafe: 0, turn };
+      // 出招：輪流用所有可用招式
+      const ids = [...sim.skills.keys()];
+      for (let k = 0; k < ids.length; k++) {
+        const id = ids[(castIdx + k) % ids.length], s = sim.skills.get(id);
+        if (s.cd > 0) continue;
+        if (s.stats.energy && p.energy < s.stats.energy) continue;
+        if (!tgt) break;
+        cmds.push({ type: 'cast', skill: id, target: { x: tgt.x, z: tgt.z }, enemyId: tgt.id, power: 1, source: 'bot' });
+        castIdx = (castIdx + k + 1) % ids.length;
+        break;
+      }
+      return { move: { ...move, source: 'bot' }, cmds };
+    },
+  };
+}
+const len0 = (x, z) => Math.hypot(x, z);

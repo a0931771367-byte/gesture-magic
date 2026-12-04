@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "_note": "程式架構部的暫定樣板，設計部交付 game-data/data/ 後以設計部版本為準",
+  "run_duration": 240,
+  "max_enemies": 150,
+  "arena_radius": 46,
+  "spawn_distance": [20, 30],
+  "spawn_front_ratio": 0.7,
+  "pickup_radius": 3.5,
+  "gem_magnet_speed": 16,
+  "meteor_energy": 10,
+  "player": { "max_hp": 100, "move_speed": 6.2, "turn_speed": 2.4, "invuln": 0.45, "regen": 0, "crit_chance": 0.05, "crit_damage": 1.5, "armor": 0 },
+  "slots": { "skill_mod": 6, "auto": 6, "stat": 6 },
+  "cards_per_choice": 3,
+  "chest_gold": [15, 30]
+}

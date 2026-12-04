@@ -1,0 +1,143 @@
+// HUD：血量、經驗、計時、技能欄冷卻、能量、魔王血條、受擊方向、背後來襲箭頭、雷達、傷害數字。
+// DOM 只在數值改變時更新；箭頭／雷達／傷害數字畫在一張 2D 疊加畫布。UI／UX 部之後可以整個換掉，只要吃同樣的 snapshot。
+const $ = (s, r = document) => r.querySelector(s);
+const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+
+export class Hud {
+  constructor(root) {
+    this.root = root;
+    root.innerHTML = `
+      <div class="xpbar"><i></i><span class="lv">Lv 1</span></div>
+      <div class="topline"><span class="timer">0:00</span><span class="kills">💀 0</span></div>
+      <div class="hp"><div class="bar"><i></i></div><span class="txt"></span></div>
+      <div class="boss hidden"><div class="name"></div><div class="bar"><i></i></div></div>
+      <div class="skills"></div>
+      <div class="energy hidden"><div class="bar"><i></i></div><span>☄️ 隕石 <b></b></span></div>
+      <div class="splash"></div>
+      <div class="toast"></div>
+      <div class="hurt"></div>
+      <canvas class="overlay"></canvas>
+      <div class="crosshair"></div>`;
+    this.el = {
+      xp: $('.xpbar i', root), lv: $('.xpbar .lv', root), timer: $('.timer', root), kills: $('.kills', root),
+      hp: $('.hp .bar i', root), hpTxt: $('.hp .txt', root), boss: $('.boss', root), bossName: $('.boss .name', root), bossBar: $('.boss .bar i', root),
+      skills: $('.skills', root), energy: $('.energy', root), energyBar: $('.energy .bar i', root), energyTxt: $('.energy b', root),
+      splash: $('.splash', root), toast: $('.toast', root), hurt: $('.hurt', root), overlay: $('.overlay', root), cross: $('.crosshair', root),
+    };
+    this.ctx = this.el.overlay.getContext('2d');
+    this.last = {}; this.hurtA = 0; this.hurtFrom = null; this.toastT = 0;
+    addEventListener('resize', () => this.resize()); this.resize();
+  }
+  resize() { this.el.overlay.width = innerWidth; this.el.overlay.height = innerHeight; }
+  setup(sim, settings = {}) {
+    this.sim = sim; this.settings = settings;
+    const skills = sim.classDef.skills;
+    this.el.skills.innerHTML = skills.map((s, i) => `<div class="sk" data-id="${s.id}"><div class="ic">${s.icon || '✦'}</div><div class="key">${s.key === 'space' ? '␣' : s.key && s.key.length === 1 ? s.key : ['click', 'hold', 'drag'].includes(s.key) ? '🖱' : ''}</div><div class="cd"></div><div class="nm">${s.name}</div></div>`).join('');
+    this.el.energy.classList.toggle('hidden', !skills.some((s) => s.ultimate));
+    this.skillEls = new Map([...this.el.skills.children].map((e) => [e.dataset.id, { root: e, cd: e.querySelector('.cd') }]));
+    this.last = {};
+    const b = sim.bus;
+    b.on('player:hurt', (e) => { this.hurtA = 0.8; this.hurtFrom = e.fromX != null ? { x: e.fromX, z: e.fromZ } : null; });
+    b.on('boss:spawn', (e) => this.splash(`${e.name} 出現了！`, '#ff6a6a'));
+    b.on('elite:spawn', (e) => this.toast(`⚠️ 精英：${e.name}`));
+    b.on('chest:open', (e) => this.toast(e.evolution ? `${e.evolution.icon} 進化！${e.evolution.name}` : e.item ? `🎁 獲得裝備：${e.item.name}（+${e.gold} 金幣）` : `💰 +${e.gold} 金幣`, 3));
+    b.on('event:spawn', (e) => e.kind === 'altar' && this.toast('✨ 前方出現回復祭壇'));
+    b.on('event:altar', (e) => this.toast(`💚 祭壇回復 ${e.heal} 生命`));
+    b.on('skill:notready', (e) => { const s = this.skillEls.get(e.skill); if (s) { s.root.classList.remove('deny'); void s.root.offsetWidth; s.root.classList.add('deny'); } });
+    b.on('skill:cast', (e) => { const s = this.skillEls.get(e.skill); if (s) { s.root.classList.remove('fire'); void s.root.offsetWidth; s.root.classList.add('fire'); } });
+    b.on('player:revive', () => this.splash('不死鳥！復活', '#ffb84a'));
+  }
+  setSelected(id) { for (const [k, v] of this.skillEls || []) v.root.classList.toggle('sel', k === id); }
+  splash(text, color = '#fff') { const s = this.el.splash; s.textContent = text; s.style.color = color; s.classList.remove('go'); void s.offsetWidth; s.classList.add('go'); }
+  toast(text, sec = 2.2) { this.el.toast.textContent = text; this.el.toast.classList.add('show'); this.toastT = sec; }
+
+  update(dt, view, aim) {
+    const s = this.sim.snapshot(), L = this.last, el = this.el;
+    const set = (k, v, fn) => { if (L[k] !== v) { L[k] = v; fn(v); } };
+    set('xp', Math.round(s.xp / s.xpNext * 200), (v) => (el.xp.style.width = `${v / 2}%`));
+    set('lv', s.level, (v) => (el.lv.textContent = `Lv ${v}`));
+    set('time', Math.floor(s.time), () => (el.timer.textContent = fmt(s.time)));
+    set('kills', s.kills, (v) => (el.kills.textContent = `💀 ${v}`));
+    set('hp', Math.ceil(s.hp), (v) => { el.hp.style.width = `${Math.max(0, v / s.maxHp * 100)}%`; el.hpTxt.textContent = `${Math.max(0, v)} / ${s.maxHp}`; el.hp.parentElement.classList.toggle('low', v < s.maxHp * 0.3); });
+    set('energy', s.energy, (v) => { el.energyBar.style.width = `${v / s.energyMax * 100}%`; el.energyTxt.textContent = v >= s.energyMax ? '空白鍵施放！' : `${v}/${s.energyMax}`; el.energy.classList.toggle('full', v >= s.energyMax); });
+    for (const [id, c] of Object.entries(s.cooldowns)) {
+      const e = this.skillEls.get(id); if (!e) continue;
+      const k = c.max ? Math.min(1, c.cd / c.max) : 0;
+      const q = Math.round(k * 20);
+      if (e.q !== q) { e.q = q; e.cd.style.height = `${k * 100}%`; e.root.classList.toggle('ready', q === 0); }
+    }
+    el.boss.classList.toggle('hidden', !s.boss);
+    if (s.boss) { el.bossName.textContent = s.boss.def.name; el.bossBar.style.width = `${Math.max(0, s.boss.hp / s.boss.maxHp * 100)}%`; }
+    this.hurtA = Math.max(0, this.hurtA - dt * 1.6); el.hurt.style.opacity = this.hurtA.toFixed(2);
+    if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) el.toast.classList.remove('show'); }
+    if (aim) { el.cross.style.left = `${aim.x * 100}%`; el.cross.style.top = `${aim.y * 100}%`; }
+    this.drawOverlay(view);
+  }
+
+  drawOverlay(view) {
+    const g = this.ctx, W = innerWidth, H = innerHeight, sim = this.sim, p = sim.player;
+    g.clearRect(0, 0, W, H);
+    // 傷害數字
+    g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.7)';
+    for (const d of view.damageTexts) {
+      const s = view.worldToScreen(d.x, d.y, d.z); if (!s.front) continue;
+      const a = 1 - d.t / 0.7; g.globalAlpha = a;
+      g.font = `800 ${d.crit ? 30 : 20}px system-ui, sans-serif`; g.fillStyle = d.crit ? '#ffe066' : '#fff';
+      g.strokeText(d.v, s.x, s.y); g.fillText(d.v, s.x, s.y);
+    }
+    g.globalAlpha = 1;
+    // 背後／側面來襲箭頭（12 公尺內、不在視野內的怪）
+    const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
+    const arrows = [];
+    for (const e of sim.enemies.active) {
+      const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz);
+      if (d > 12) continue;
+      const dot = (dx * fx + dz * fz) / d;
+      if (dot > 0.55) continue;
+      const rel = Math.atan2(dx * -fz + dz * fx, dx * fx + dz * fz);    // 0 = 正前方，正值＝右邊
+      arrows.push({ rel, k: 1 - d / 12, boss: e.boss || e.elite });
+    }
+    arrows.sort((a, b) => b.k - a.k);
+    for (const a of arrows.slice(0, 10)) {
+      const cx = W / 2 + Math.sin(a.rel) * (W / 2 - 50), cy = H / 2 - Math.cos(a.rel) * (H / 2 - 50);
+      g.save(); g.translate(cx, cy); g.rotate(a.rel);
+      g.globalAlpha = 0.35 + a.k * 0.65; g.fillStyle = a.boss ? '#ff3aa0' : '#ff4a4a';
+      const s = 14 + a.k * 14; g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.7, s * 0.5); g.lineTo(-s * 0.7, s * 0.5); g.closePath(); g.fill();
+      g.restore();
+    }
+    g.globalAlpha = 1;
+    // 受擊方向紅光
+    if (this.hurtA > 0 && this.hurtFrom) {
+      const dx = this.hurtFrom.x - p.x, dz = this.hurtFrom.z - p.z, rel = Math.atan2(dx * -fz + dz * fx, dx * fx + dz * fz);
+      const cx = W / 2 + Math.sin(rel) * W * 0.45, cy = H / 2 - Math.cos(rel) * H * 0.45;
+      const gr = g.createRadialGradient(cx, cy, 0, cx, cy, Math.min(W, H) * 0.4);
+      gr.addColorStop(0, `rgba(255,30,30,${this.hurtA * 0.8})`); gr.addColorStop(1, 'rgba(255,30,30,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    }
+    // 雷達（右上）
+    if (this.settings.showRadar !== false) {
+      const R = 70, cx = W - R - 16, cy = 16 + R + 40, range = 30;
+      g.fillStyle = 'rgba(10,12,30,.55)'; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R, -Math.PI / 2 - 0.6, -Math.PI / 2 + 0.6); g.fill();
+      for (const e of sim.enemies.active) {
+        const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz); if (d > range) continue;
+        const rx = dx * -fz + dz * fx, ry = dx * fx + dz * fz;   // 右、前
+        g.fillStyle = e.boss ? '#ff3aa0' : e.elite ? '#ffb84a' : '#ff5a5a';
+        g.fillRect(cx + rx / range * R - 2, cy - ry / range * R - 2, e.boss || e.elite ? 6 : 3, e.boss || e.elite ? 6 : 3);
+      }
+      for (const z of sim.zones.active) if (z.kind === 'altar') { const dx = z.x - p.x, dz = z.z - p.z; g.fillStyle = '#9fffb0'; g.fillRect(cx + (dx * -fz + dz * fx) / range * R - 3, cy - (dx * fx + dz * fz) / range * R - 3, 6, 6); }
+      for (const gm of sim.gems.active) if (gm.kind === 'chest') { const dx = gm.x - p.x, dz = gm.z - p.z; g.fillStyle = '#ffd36b'; g.fillRect(cx + (dx * -fz + dz * fx) / range * R - 3, cy - (dx * fx + dz * fz) / range * R - 3, 6, 6); }
+      g.fillStyle = '#7fe3ff'; g.beginPath(); g.moveTo(cx, cy - 6); g.lineTo(cx + 4, cy + 4); g.lineTo(cx - 4, cy + 4); g.fill();
+    }
+    // 魔劍士畫線預覽 / 弓箭蓄力
+    if (this.riftPreview?.length > 1) {
+      g.strokeStyle = 'rgba(216,180,255,.9)'; g.lineWidth = 6; g.shadowColor = '#d8b4ff'; g.shadowBlur = 16; g.beginPath();
+      this.riftPreview.forEach((q, i) => (i ? g.lineTo(q.x * W, q.y * H) : g.moveTo(q.x * W, q.y * H))); g.stroke(); g.shadowBlur = 0;
+    }
+    if (this.chargePower > 0 && this.aim) {
+      const r = 40 - this.chargePower * 24; g.strokeStyle = this.chargePower >= 1 ? '#ffd75a' : 'rgba(255,255,255,.8)'; g.lineWidth = 3;
+      g.beginPath(); g.arc(this.aim.x * W, this.aim.y * H, r, 0, Math.PI * 2 * this.chargePower); g.stroke();
+    }
+  }
+}

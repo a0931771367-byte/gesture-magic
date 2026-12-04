@@ -1,0 +1,86 @@
+/* 大字、高對比：離螢幕 1.5 公尺也讀得到。UI／UX 部可以整份改寫。 */
+:root { --gold: #ffd36b; --bg: rgba(14, 14, 32, .92); --line: rgba(255, 255, 255, .18); font-size: 17px; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #fff; font-family: -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; user-select: none; }
+#three { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: auto; }
+#hud, #ui { position: fixed; inset: 0; pointer-events: none; }
+#hud[hidden] { display: none; }
+.ui-block, .ui-block * { pointer-events: auto; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; border-radius: 10px; padding: 10px 16px; background: #3a3a58; }
+button:disabled { opacity: .4; cursor: not-allowed; }
+button.primary { background: var(--gold); color: #221; font-weight: 700; font-size: 1.1rem; }
+button.primary.alt { background: #7fe3ff; }
+button.mini { padding: 3px 10px; font-size: .85rem; }
+.dim { opacity: .6; } .hidden { display: none !important; }
+
+/* HUD */
+#hud .xpbar { position: absolute; left: 0; right: 0; top: 0; height: 14px; background: rgba(0,0,0,.5); }
+#hud .xpbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #3ac8ff, #9ff0ff); transition: width .15s; }
+#hud .xpbar .lv { position: absolute; left: 12px; top: 16px; font-weight: 800; font-size: 1.5rem; text-shadow: 0 2px 6px #000; }
+#hud .topline { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); display: flex; gap: 22px; font-size: 1.7rem; font-weight: 800; text-shadow: 0 2px 8px #000; }
+#hud .hp { position: absolute; left: 16px; bottom: 18px; width: 300px; }
+#hud .bar { height: 20px; border-radius: 10px; background: rgba(0,0,0,.5); border: 2px solid rgba(255,255,255,.6); overflow: hidden; }
+#hud .hp .bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff4a4a, #ffa04a); transition: width .12s; }
+#hud .hp .bar.low { animation: lowhp .6s infinite alternate; }
+@keyframes lowhp { to { border-color: #ff3a3a; box-shadow: 0 0 18px #ff3a3a; } }
+#hud .hp .txt { font-size: 1rem; font-weight: 700; text-shadow: 0 1px 4px #000; }
+#hud .boss { position: absolute; left: 50%; top: 62px; width: min(640px, 70vw); transform: translateX(-50%); text-align: center; font-weight: 800; font-size: 1.3rem; text-shadow: 0 2px 6px #000; }
+#hud .boss .bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff3aa0, #ff8a5a); transition: width .1s; }
+#hud .skills { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 10px; }
+#hud .sk { position: relative; width: 74px; height: 74px; border-radius: 14px; background: rgba(14,14,32,.75); border: 3px solid rgba(255,255,255,.25); display: grid; place-items: center; overflow: hidden; }
+#hud .sk .ic { font-size: 2.1rem; }
+#hud .sk .key { position: absolute; left: 6px; top: 2px; font-size: .9rem; font-weight: 800; opacity: .85; }
+#hud .sk .nm { position: absolute; bottom: 1px; font-size: .7rem; opacity: .85; }
+#hud .sk .cd { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(0,0,0,.6); }
+#hud .sk.ready { border-color: rgba(255,255,255,.55); }
+#hud .sk.sel { border-color: var(--gold); box-shadow: 0 0 16px var(--gold); }
+#hud .sk.fire { animation: skfire .3s; } @keyframes skfire { 50% { transform: scale(1.15); } }
+#hud .sk.deny { animation: skdeny .3s; } @keyframes skdeny { 25% { transform: translateX(-5px); border-color: #f55; } 75% { transform: translateX(5px); } }
+#hud .energy { position: absolute; right: 16px; bottom: 18px; width: 240px; text-align: right; font-weight: 700; text-shadow: 0 1px 4px #000; }
+#hud .energy .bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffcf6b, #fff3b0); transition: width .2s; }
+#hud .energy.full .bar { box-shadow: 0 0 18px var(--gold); border-color: var(--gold); animation: lowhp .5s infinite alternate; }
+#hud .splash { position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%); font-size: 3.6rem; font-weight: 900; letter-spacing: 6px; opacity: 0; white-space: nowrap; text-shadow: 0 0 24px currentColor, 0 4px 12px #000; }
+#hud .splash.go { animation: splash 1.6s ease-out; }
+@keyframes splash { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); } 75% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; } }
+#hud .toast { position: absolute; left: 50%; top: 110px; transform: translateX(-50%) translateY(-10px); background: var(--bg); border: 2px solid var(--gold); padding: 10px 20px; border-radius: 14px; font-size: 1.2rem; font-weight: 700; opacity: 0; transition: all .25s; max-width: 80vw; text-align: center; }
+#hud .toast.show { opacity: 1; transform: translateX(-50%); }
+#hud .hurt { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(255,0,0,0) 50%, rgba(255,0,0,.6) 100%); opacity: 0; }
+#hud .overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
+#hud .crosshair { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 2px solid rgba(255,255,255,.9); border-radius: 50%; box-shadow: 0 0 6px #000; left: 50%; top: 50%; }
+#hud .crosshair::after { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; background: #fff; border-radius: 50%; }
+
+/* 畫面 */
+.screen { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.55); }
+.card { background: var(--bg); border: 1px solid var(--line); border-radius: 18px; padding: 22px 28px; max-width: 92vw; max-height: 92vh; overflow: auto; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+.card.wide { width: min(1100px, 94vw); }
+.card h1 { margin: 0; font-size: 2.6rem; } .card h2 { margin: 0 0 10px; font-size: 2rem; } .card h3 { margin: 16px 0 8px; color: var(--gold); }
+.card .sub { opacity: .75; } .card .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.town .cols { display: grid; grid-template-columns: 1.2fr 1fr; gap: 28px; }
+.town .pick.on { outline: 3px solid var(--gold); background: #4a4466; }
+.town .desc { margin-top: 8px; opacity: .85; min-height: 1.4em; }
+.town .go { margin-top: 18px; } .town .help { margin-top: 10px; font-size: .85rem; opacity: .7; } .town a { color: #7fe3ff; }
+.town .talents { display: grid; gap: 6px; } .town .tal { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: rgba(255,255,255,.05); padding: 6px 10px; border-radius: 8px; }
+.town .equip { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .town .slot { background: rgba(255,255,255,.05); padding: 6px 10px; border-radius: 8px; }
+.town .inv { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .town .item { border: 2px solid; background: rgba(0,0,0,.3); padding: 4px 10px; font-size: .85rem; }
+.levelup { background: rgba(0,0,10,.62); }
+.levelup .title { position: absolute; top: 12%; width: 100%; text-align: center; font-size: 2.6rem; font-weight: 900; text-shadow: 0 0 20px #3ac8ff; }
+.levelup .title small { display: block; font-size: 1rem; font-weight: 500; opacity: .8; }
+.levelup .cards { display: flex; gap: 22px; }
+.cardpick { position: relative; width: 250px; min-height: 320px; padding: 22px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; background: linear-gradient(180deg, #2a2a50, #16162c); border: 3px solid rgba(255,255,255,.3); border-radius: 18px; animation: cardin .35s backwards; transition: transform .12s, border-color .12s; }
+.cardpick:nth-child(2) { animation-delay: .06s; } .cardpick:nth-child(3) { animation-delay: .12s; } .cardpick:nth-child(4) { animation-delay: .18s; }
+@keyframes cardin { from { opacity: 0; transform: translateY(40px) scale(.9); } }
+.cardpick:hover, .cardpick.hover { transform: translateY(-8px) scale(1.04); border-color: var(--gold); box-shadow: 0 0 30px rgba(255,211,107,.5); }
+.cardpick .num { position: absolute; left: 12px; top: 8px; font-size: 1.6rem; font-weight: 900; color: var(--gold); }
+.cardpick .ic { font-size: 4rem; } .cardpick .nm { font-size: 1.5rem; font-weight: 800; } .cardpick .ty { font-size: .9rem; opacity: .75; }
+.cardpick .ds { font-size: 1.05rem; text-align: center; line-height: 1.5; }
+.cardpick .new { color: #7dff8a; }
+.cardpick .hold { position: absolute; left: 16px; right: 16px; bottom: 12px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; } .cardpick .hold i { display: block; height: 100%; width: 0; background: var(--gold); }
+.cardpick.t-auto { border-color: rgba(127,227,255,.5); } .cardpick.t-stat { border-color: rgba(160,255,160,.4); } .cardpick.t-skill_mod { border-color: rgba(255,170,90,.5); }
+.levelup .owned { position: absolute; bottom: 8%; display: flex; gap: 8px; font-size: 1.6rem; } .levelup .owned sub { font-size: .8rem; }
+.result h2.win { color: var(--gold); } .result h2.lose { color: #ff8080; }
+.result .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin: 16px 0; text-align: center; }
+.result .grid b { display: block; font-size: 1.8rem; } .result .grid small { opacity: .7; }
+.result .gain { margin: 6px 0; font-size: 1.15rem; color: #9fffb0; }
+#pip { position: fixed; left: 16px; bottom: 70px; width: 240px; height: 180px; border-radius: 12px; overflow: hidden; border: 2px solid rgba(255,255,255,.6); background: #111; }
+#pip video, #pip canvas { position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); object-fit: cover; }
+#debug { position: fixed; left: 10px; top: 60px; margin: 0; padding: 8px 10px; background: rgba(0,0,0,.65); color: #9f9; font: 12px/1.5 ui-monospace, monospace; pointer-events: none; white-space: pre; }

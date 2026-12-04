@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "xp_curve": { "base": 5, "add": 3, "growth": 1.12 },
+  "run_rewards": { "gold_per_kill": 0.25, "gold_victory": 120, "gold_per_minute": 15, "account_xp_per_kill": 0.5, "account_xp_victory": 120 },
+  "account_xp_curve": { "base": 100, "add": 40, "growth": 1.08 },
+  "talent_points_per_level": 1
+}

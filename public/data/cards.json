@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "cards": [
+    { "id": "fire_split", "type": "skill_mod", "class": "mage", "target": "fire", "name": "分裂火球", "icon": "🔥", "desc": "火球分裂成更多顆", "maxLevel": 5,
+      "levels": [
+        [ { "stat": "split_count", "op": "add", "value": 1, "target": "fire" } ],
+        [ { "stat": "split_count", "op": "add", "value": 1, "target": "fire" }, { "stat": "damage", "op": "mul", "value": 0.15, "target": "fire" } ],
+        [ { "stat": "split_count", "op": "add", "value": 2, "target": "fire" }, { "stat": "damage", "op": "mul", "value": 0.15, "target": "fire" } ],
+        [ { "stat": "split_count", "op": "add", "value": 2, "target": "fire" }, { "stat": "damage", "op": "mul", "value": 0.3, "target": "fire" } ],
+        [ { "stat": "split_count", "op": "add", "value": 3, "target": "fire" }, { "stat": "damage", "op": "mul", "value": 0.3, "target": "fire" }, { "stat": "radius", "op": "mul", "value": 0.2, "target": "fire" } ]
+      ] },
+    { "id": "lightning_chain", "type": "skill_mod", "class": "mage", "target": "lightning", "name": "連鎖落雷", "icon": "⚡", "desc": "落雷會彈跳到附近的怪", "maxLevel": 5,
+      "levels": [
+        [ { "stat": "chain", "op": "add", "value": 2, "target": "lightning" } ],
+        [ { "stat": "chain", "op": "add", "value": 3, "target": "lightning" } ],
+        [ { "stat": "chain", "op": "add", "value": 4, "target": "lightning" }, { "stat": "damage", "op": "mul", "value": 0.2, "target": "lightning" } ],
+        [ { "stat": "chain", "op": "add", "value": 5, "target": "lightning" }, { "stat": "damage", "op": "mul", "value": 0.3, "target": "lightning" } ],
+        [ { "stat": "chain", "op": "add", "value": 7, "target": "lightning" }, { "stat": "damage", "op": "mul", "value": 0.4, "target": "lightning" }, { "stat": "cooldown", "op": "mul", "value": -0.2, "target": "lightning" } ]
+      ] },
+    { "id": "wind_wide", "type": "skill_mod", "class": "mage", "target": "wind", "name": "暴風刃", "icon": "🌪️", "desc": "風刃更寬、更痛", "maxLevel": 5,
+      "levels": [
+        [ { "stat": "width", "op": "mul", "value": 0.4, "target": "wind" } ],
+        [ { "stat": "width", "op": "mul", "value": 0.6, "target": "wind" }, { "stat": "damage", "op": "mul", "value": 0.2, "target": "wind" } ],
+        [ { "stat": "width", "op": "mul", "value": 0.8, "target": "wind" }, { "stat": "damage", "op": "mul", "value": 0.35, "target": "wind" } ],
+        [ { "stat": "width", "op": "mul", "value": 1.0, "target": "wind" }, { "stat": "damage", "op": "mul", "value": 0.5, "target": "wind" } ],
+        [ { "stat": "width", "op": "mul", "value": 1.2, "target": "wind" }, { "stat": "damage", "op": "mul", "value": 0.7, "target": "wind" }, { "stat": "count", "op": "set", "value": 2, "target": "wind" } ]
+      ] },
+    { "id": "ice_frost", "type": "skill_mod", "class": "mage", "target": "ice", "name": "永凍冰牆", "icon": "🧊", "desc": "冰牆更長，凍得更久", "maxLevel": 5,
+      "levels": [
+        [ { "stat": "freeze", "op": "add", "value": 1, "target": "ice" } ],
+        [ { "stat": "freeze", "op": "add", "value": 1.5, "target": "ice" }, { "stat": "width", "op": "mul", "value": 0.3, "target": "ice" } ],
+        [ { "stat": "freeze", "op": "add", "value": 2, "target": "ice" }, { "stat": "width", "op": "mul", "value": 0.5, "target": "ice" } ],
+        [ { "stat": "freeze", "op": "add", "value": 2.5, "target": "ice" }, { "stat": "width", "op": "mul", "value": 0.7, "target": "ice" }, { "stat": "cooldown", "op": "mul", "value": -0.2, "target": "ice" } ],
+        [ { "stat": "freeze", "op": "add", "value": 3, "target": "ice" }, { "stat": "width", "op": "mul", "value": 1.0, "target": "ice" }, { "stat": "cooldown", "op": "mul", "value": -0.35, "target": "ice" } ]
+      ] },
+    { "id": "orbit_orbs", "type": "auto", "name": "環繞光球", "icon": "🔮", "desc": "光球繞著你轉，碰到就傷害", "maxLevel": 5,
+      "weapon": { "behavior": "orbit", "stats": { "damage": 9, "count": 2, "radius": 3.0, "speed": 2.6, "hit_interval": 0.5, "size": 0.7 } },
+      "levels": [ [], [ { "stat": "count", "op": "add", "value": 1, "target": "orbit_orbs" } ], [ { "stat": "count", "op": "add", "value": 1, "target": "orbit_orbs" }, { "stat": "damage", "op": "mul", "value": 0.3, "target": "orbit_orbs" } ], [ { "stat": "count", "op": "add", "value": 2, "target": "orbit_orbs" }, { "stat": "damage", "op": "mul", "value": 0.3, "target": "orbit_orbs" } ], [ { "stat": "count", "op": "add", "value": 3, "target": "orbit_orbs" }, { "stat": "damage", "op": "mul", "value": 0.6, "target": "orbit_orbs" }, { "stat": "radius", "op": "mul", "value": 0.25, "target": "orbit_orbs" } ] ] },
+    { "id": "holy_aura", "type": "auto", "name": "落地光環", "icon": "✨", "desc": "腳下光環持續灼燒靠近的怪", "maxLevel": 5,
+      "weapon": { "behavior": "aura", "stats": { "damage": 4, "radius": 3.2, "hit_interval": 0.6, "slow": 0.2 } },
+      "levels": [ [], [ { "stat": "radius", "op": "mul", "value": 0.2, "target": "holy_aura" } ], [ { "stat": "radius", "op": "mul", "value": 0.35, "target": "holy_aura" }, { "stat": "damage", "op": "mul", "value": 0.4, "target": "holy_aura" } ], [ { "stat": "radius", "op": "mul", "value": 0.5, "target": "holy_aura" }, { "stat": "damage", "op": "mul", "value": 0.8, "target": "holy_aura" } ], [ { "stat": "radius", "op": "mul", "value": 0.7, "target": "holy_aura" }, { "stat": "damage", "op": "mul", "value": 1.2, "target": "holy_aura" }, { "stat": "slow", "op": "add", "value": 0.2, "target": "holy_aura" } ] ] },
+    { "id": "wisp", "type": "auto", "name": "小精靈", "icon": "🧚", "desc": "小精靈定時射出追蹤光彈", "maxLevel": 5,
+      "weapon": { "behavior": "homing", "stats": { "damage": 11, "cooldown": 1.3, "count": 1, "speed": 16 } },
+      "levels": [ [], [ { "stat": "count", "op": "add", "value": 1, "target": "wisp" } ], [ { "stat": "count", "op": "add", "value": 1, "target": "wisp" }, { "stat": "cooldown", "op": "mul", "value": -0.2, "target": "wisp" } ], [ { "stat": "count", "op": "add", "value": 2, "target": "wisp" }, { "stat": "cooldown", "op": "mul", "value": -0.2, "target": "wisp" } ], [ { "stat": "count", "op": "add", "value": 3, "target": "wisp" }, { "stat": "cooldown", "op": "mul", "value": -0.3, "target": "wisp" }, { "stat": "damage", "op": "mul", "value": 0.5, "target": "wisp" } ] ] },
+    { "id": "thundercloud", "type": "auto", "name": "雷雲", "icon": "🌩️", "desc": "頭上雷雲隨機劈附近的怪", "maxLevel": 5,
+      "weapon": { "behavior": "storm", "stats": { "damage": 22, "cooldown": 1.6, "count": 1, "radius": 1.8, "range": 14 } },
+      "levels": [ [], [ { "stat": "count", "op": "add", "value": 1, "target": "thundercloud" } ], [ { "stat": "count", "op": "add", "value": 1, "target": "thundercloud" }, { "stat": "damage", "op": "mul", "value": 0.3, "target": "thundercloud" } ], [ { "stat": "count", "op": "add", "value": 2, "target": "thundercloud" }, { "stat": "damage", "op": "mul", "value": 0.3, "target": "thundercloud" } ], [ { "stat": "count", "op": "add", "value": 3, "target": "thundercloud" }, { "stat": "damage", "op": "mul", "value": 0.6, "target": "thundercloud" }, { "stat": "cooldown", "op": "mul", "value": -0.25, "target": "thundercloud" } ] ] },
+    { "id": "stat_speed", "type": "stat", "name": "疾風之靴", "icon": "👟", "desc": "移動速度 +8%", "maxLevel": 5, "levels": [ [ { "stat": "move_speed", "op": "mul", "value": 0.08 } ], [ { "stat": "move_speed", "op": "mul", "value": 0.16 } ], [ { "stat": "move_speed", "op": "mul", "value": 0.24 } ], [ { "stat": "move_speed", "op": "mul", "value": 0.32 } ], [ { "stat": "move_speed", "op": "mul", "value": 0.4 } ] ] },
+    { "id": "stat_cooldown", "type": "stat", "name": "時之沙", "icon": "⏳", "desc": "所有冷卻 −6%", "maxLevel": 5, "levels": [ [ { "stat": "cooldown", "op": "mul", "value": -0.06 } ], [ { "stat": "cooldown", "op": "mul", "value": -0.12 } ], [ { "stat": "cooldown", "op": "mul", "value": -0.18 } ], [ { "stat": "cooldown", "op": "mul", "value": -0.24 } ], [ { "stat": "cooldown", "op": "mul", "value": -0.3 } ] ] },
+    { "id": "stat_magnet", "type": "stat", "name": "磁石", "icon": "🧲", "desc": "拾取範圍 +30%", "maxLevel": 5, "levels": [ [ { "stat": "pickup_radius", "op": "mul", "value": 0.3 } ], [ { "stat": "pickup_radius", "op": "mul", "value": 0.6 } ], [ { "stat": "pickup_radius", "op": "mul", "value": 0.9 } ], [ { "stat": "pickup_radius", "op": "mul", "value": 1.2 } ], [ { "stat": "pickup_radius", "op": "mul", "value": 1.6 } ] ] },
+    { "id": "stat_hp", "type": "stat", "name": "鋼鐵之心", "icon": "❤️", "desc": "最大生命 +15%", "maxLevel": 5, "levels": [ [ { "stat": "max_hp", "op": "mul", "value": 0.15 } ], [ { "stat": "max_hp", "op": "mul", "value": 0.3 } ], [ { "stat": "max_hp", "op": "mul", "value": 0.45 } ], [ { "stat": "max_hp", "op": "mul", "value": 0.6 } ], [ { "stat": "max_hp", "op": "mul", "value": 0.8 }, { "stat": "regen", "op": "add", "value": 1 } ] ] },
+    { "id": "stat_damage", "type": "stat", "name": "魔力增幅", "icon": "💥", "desc": "所有傷害 +10%", "maxLevel": 5, "levels": [ [ { "stat": "damage", "op": "mul", "value": 0.1 } ], [ { "stat": "damage", "op": "mul", "value": 0.2 } ], [ { "stat": "damage", "op": "mul", "value": 0.3 } ], [ { "stat": "damage", "op": "mul", "value": 0.4 } ], [ { "stat": "damage", "op": "mul", "value": 0.5 } ] ] },
+    { "id": "stat_area", "type": "stat", "name": "擴散法典", "icon": "📖", "desc": "所有範圍 +10%", "maxLevel": 5, "levels": [ [ { "stat": "radius", "op": "mul", "value": 0.1 } ], [ { "stat": "radius", "op": "mul", "value": 0.2 } ], [ { "stat": "radius", "op": "mul", "value": 0.3 } ], [ { "stat": "radius", "op": "mul", "value": 0.4 } ], [ { "stat": "radius", "op": "mul", "value": 0.5 } ] ] }
+  ],
+  "evolutions": [
+    { "id": "sun_burst", "name": "太陽爆發", "icon": "☀️", "desc": "火球進化：落地化成巨大太陽爆炸", "requires": ["fire_split", "stat_area"], "replaces": "fire_split", "target": "fire",
+      "levels": [ [ { "stat": "radius", "op": "mul", "value": 1.0, "target": "fire" }, { "stat": "damage", "op": "mul", "value": 1.2, "target": "fire" }, { "stat": "burn", "op": "set", "value": 1, "target": "fire" } ] ] }
+  ]
+}

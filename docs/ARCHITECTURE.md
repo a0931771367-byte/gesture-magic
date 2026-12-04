@@ -1,0 +1,148 @@
+# 《👌👌👌》程式架構說明（程式架構部）
+
+給所有部門看的接口文件。原則：**各部門只透過「指令事件」「遊戲事件」「資料表 JSON」交接**，不直接改別人的模組。
+
+## 1. 四層架構
+
+```
+ ┌────────────── 輸入層 ──────────────┐
+ │ 鍵盤滑鼠 src/input/keyboard.js        │
+ │ 手勢     src/gesture/（手勢互動部）    │──► 指令匯流排 src/input/commandBus.js
+ │ 機器人   src/sim/bot.js（測試用）       │        │  {type:'move'|'cast'|'choose'|…}
+ └────────────────────────────────────┘        ▼
+                                   src/main.js（唯一把指令交給遊戲層的地方）
+                                               │
+ ┌─────────── 遊戲層 ───────────┐               ▼
+ │ 邏輯 src/sim/   （純 JS，不碰 Three.js/DOM，node 可整局模擬） │──► 遊戲事件 sim.bus（enemy:die、skill:cast…）
+ │ 畫面 src/render/（Three.js，只讀 sim、訂閱事件演出）          │        │
+ └──────────────────────────────┘               ▼
+ ┌──── UI 層 src/ui/（HUD、城鎮、選卡、結算）＋ 局外 src/meta/（存檔、天賦、裝備） ────┐
+ └──────────────────────────────────────────────────────────────┘
+ 資料層 public/data/*.json（設計部、關卡部、劇情部改這裡就生效）→ src/data/loader.js
+```
+
+| 資料夾 | 負責部門 | 說明 |
+|---|---|---|
+| `src/core/` | 程式架構部 | 事件匯流排、物件池、可重現亂數、修正器計算 |
+| `src/input/` | 程式架構部 | 指令匯流排、鍵盤滑鼠 |
+| `src/gesture/` | 手勢互動部 | MediaPipe、結印、彈指、拉弓、裂縫判定；輸出指令 |
+| `src/sim/` | 程式架構部（數值由設計部） | 戰鬥、怪物 AI、技能、波次導演、技能卡、升級、寶箱 |
+| `src/render/` | 程式架構部（素材由美術部） | 場景、看板怪物、特效 |
+| `src/ui/` | UI／UX 部（目前為程式部暫定版） | HUD、城鎮、選卡、暫停、結算 |
+| `src/meta/` | 程式架構部 | localStorage 存檔、局外成長 |
+| `public/data/` | 設計部、關卡部、劇情部 | 所有數值與內容 |
+| `public/assets/` | 美術部、音效部 | 圖片、音效 |
+| `public/legacy/` | — | 舊版原型（手勢魔法 v9），線上網址 `/legacy/` 可玩 |
+| `tests/` | 測試部 | `tests/unit`（vitest）、`tests/e2e`（Playwright） |
+
+## 2. 指令事件（輸入層 → 遊戲層）
+
+鍵盤、手勢、機器人都輸出同一種形狀，`commandBus.emit(cmd)`。遊戲層不知道指令從哪來，所以 WASD 走位加右手結印可以混用。
+
+| type | 欄位 | 說明 |
+|---|---|---|
+| `move` | `forward`, `strafe`, `turn`（-1..1）, `source` | 持續狀態，每 frame 送一次；多個來源相加。300ms 沒更新視為放開。`turn` 正值＝向右轉，乘上設定的轉向速度 |
+| `aim` | `x`, `y`（畫面正規化 0..1） | 準心位置 |
+| `cast` | `skill`, `aim?:{x,y}`, `power?:0..1`, `path?:[{x,y}]`, `t` | 施放主動招。`aim` 省略＝自動瞄準（前方扇形最近的怪）。`path` 是魔劍士裂縫的畫面座標折線。也可直接給世界座標 `target:{x,z}`（機器人用） |
+| `charge` | `skill`, `power?`, `path?`, `index?` | 蓄力／結印／畫線進度，只給 HUD 顯示。`skill:'choose'` + `index` + `power` ＝手勢選卡停留進度 |
+| `choose` | `index`（1..n） | 升級選卡 |
+| `pause` / `resume` | `reason?` | 暫停（手勢部：雙手離開畫面 2 秒送 `pause`） |
+| `dodge` | — | 閃避衝刺（鍵盤 Shift、左手 👍） |
+| `interact` | — | 互動（保留，左手 👎） |
+| `select` | `skill` | 鍵盤專用：1–4 切換法師目前的招式（只影響 HUD 與左鍵施放哪招） |
+
+招式 id：`fire` `lightning` `wind` `ice` `meteor`（法師）、`rift`（魔劍士）、`booger`（流氓）、`arrow`（弓箭手）。職業 id：`mage` `sword` `rogue` `archer`。
+
+### 手勢模組介面（手勢互動部實作 `src/gesture/index.js`）
+
+```js
+const g = createGestureInput({ onCommand, screen })   // onCommand = cmd => commandBus.emit(cmd)
+await g.start(videoEl)   // 失敗 throw → main.js 自動退回鍵盤
+g.update(nowMs)          // 每畫面 frame 一次；辨識自己節流 30Hz
+g.setClass(id); g.setMoveMode('proto' | 'joystick'); g.stop(); g.state
+```
+`main.js` 用 `import.meta.glob('./gesture/index.js')` 載入：檔案還不存在時城鎮的「攝影機手勢」按鈕會停用，不會建置失敗。
+
+## 3. 遊戲事件（sim.bus，遊戲層 → 畫面／UI／音效）
+
+音效部只要訂閱這些事件就能掛音效，不用改戰鬥程式。
+
+| 事件 | 內容 |
+|---|---|
+| `skill:cast` / `skill:notready` / `skill:invalid` | 施放成功 / 冷卻或能量不足 / 沒有這招 |
+| `enemy:spawn` / `enemy:hit` / `enemy:die` | `{id,type,x,y,z,amount,crit,skill,elite,boss}` |
+| `enemy:shoot` / `enemy:windup` | 遠程怪射擊、衝撞怪蓄力（背後來襲音效提示用） |
+| `elite:spawn` / `boss:spawn` / `boss:attack` | 精英、魔王出現與招式 |
+| `player:hurt` / `player:levelup` / `player:revive` / `player:dodge` / `player:stats` | `hurt` 帶 `fromX/fromZ` 給受擊方向 |
+| `gem:pickup` / `chest:open` | `chest:open` 帶 `evolution` 或 `item` 與 `gold` |
+| `choice:open` / `choice:made` | 升級選卡開／關 |
+| `event:spawn` / `event:altar` | 地圖事件（祭壇） |
+| `fx:explode` / `fx:lightning` / `fx:ice` / `fx:rift` / `fx:meteor_warn` | 特效演出用 |
+| `game:pause` / `game:resume` / `run:end` | `run:end` 帶完整結算 |
+
+## 4. 資料表（public/data/*.json）
+
+每檔頂層 `{"schemaVersion":1, ...}`。單位：距離公尺、時間秒、傷害整數 HP、百分比用小數。id 英文 snake_case，顯示文字放 `name`/`desc`。
+設計部的完整欄位說明在 `game-data/SCHEMA.md`（設計部交付後放進 `docs/`）。
+
+| 檔案 | 內容 | 程式讀取處 |
+|---|---|---|
+| `config.json` | `run_duration` `max_enemies` `arena_radius` `spawn_distance` `spawn_front_ratio` `pickup_radius` `gem_magnet_speed` `meteor_energy` `player{}` `slots{}` `cards_per_choice` `chest_gold` | `sim.js` |
+| `classes.json` | 職業 `base` 屬性、`skills[]{id,name,icon,key,stats{}}` | `sim.js`、`skills/active.js` |
+| `cards.json` | `cards[]`（`skill_mod`/`auto`/`stat`）、`evolutions[]` | `sim/cards.js` |
+| `enemies.json` | `hp speed damage size radius xp behavior(chase|ranged|charger|boss) fly elite boss sprite` | `sim.js`、`enemyAI.js`、`render/atlas.js` |
+| `waves.json` | `stages{ id: {name,duration,theme,unlocks?,events[]} }` | `sim/director.js` |
+| `progression.json` | `xp_curve`、`run_rewards`、`account_xp_curve` | `sim/cards.js`、`meta/meta.js` |
+| `talents.json` / `equipment.json` | 天賦樹、裝備 | `meta/meta.js` |
+| `story.json` | 關前對白等 | `main.js`（開場提示） |
+
+### 修正器（卡片、天賦、裝備詞綴共用）
+
+```json
+{ "stat": "damage", "op": "add" | "mul" | "set", "value": 0.1, "target": "fire" }
+```
+- 計算：`(base + Σadd) × (1 + Σmul)`，有 `set` 則最後覆蓋。`target` 省略＝全域（查任何招式的同名數值都會套）。
+- 卡片 `levels[n-1]` 是**該等級的完整修正器組**（取代前一級，不累加）。
+- 會改變行為的旗標也用修正器：`{"stat":"split_count","op":"set","value":3,"target":"fire"}`，招式程式讀最終數值。
+- 招式目前會讀的數值：fire `damage cooldown radius speed split_count burn`、lightning `damage cooldown radius chain`、wind `damage cooldown width speed pierce count`、ice `damage cooldown width freeze duration`、meteor `damage radius energy`、rift `damage cooldown width max_length`、booger `damage cooldown radius speed`、arrow `damage cooldown speed charge_time pierce_full radius`。
+- 玩家數值：`max_hp move_speed turn_speed pickup_radius crit_chance crit_damage regen armor xp_gain revive extra_choices`。
+- 自動技能 `weapon.behavior`：`orbit`（`damage count radius speed hit_interval size`）、`aura`（`damage radius hit_interval slow`）、`homing`（`damage cooldown count speed`）、`storm`（`damage cooldown count radius range`）。
+
+### 波次事件
+
+```json
+{ "t": [20, 90], "enemy": "slime", "rate": 2.6, "hpMul": 1.0, "pattern": "front_arc" | "ring" | "burst" }
+{ "t": 88,  "type": "elite", "enemy": "elite_golem", "hpMul": 1.4 }
+{ "t": 210, "type": "boss",  "enemy": "slime_king" }
+{ "t": 168, "type": "event", "kind": "altar" }
+```
+`front_arc`：`spawn_front_ratio`（預設 7 成）從前方 ±60° 生成，其餘四周。同時在場上限 `max_enemies`（精英、魔王不受限）。有 boss 的關卡打倒魔王才通關；沒有 boss 的關卡撐到 `duration` 即勝利。怪物血量另外隨時間 `×(1 + 秒數/600)`。
+
+### 美術替換（美術部）
+
+`enemies.json` 加 `"sprite": { "src": "assets/enemies/slime.png", "frames": 4 }`：橫向 4 格正方形去背 PNG（走路A、走路B、受傷、死亡），放 `public/assets/enemies/`。沒有 `sprite` 就用程式畫的暫定圖。圖集格子 128px，載入時自動縮放。
+
+## 5. 效能預算與做法
+
+- 怪物：一個 `InstancedMesh` 看板畫完全部怪（1 draw call），腳下假陰影也是 1 個；寶石、投射物光點各 1 個。
+- 物件池：怪物、投射物、寶石、區域、粒子（上限 500）、一次性特效網格全部預先配置。
+- 空間格子 `sim/spatial.js`：碰撞與範圍傷害只查附近格子。
+- 內部解析度上限 1280×720、像素比 1、霧 22–62 公尺、不開即時陰影、場景約 1.5 萬三角形。
+- 實測：150 隻怪＋四種自動技能滿級，遊戲邏輯平均每步 0.2ms（node）；瀏覽器 draw call 約 26、不隨怪物數量增加。
+
+## 6. 開發與測試
+
+```bash
+npm install
+npm run dev          # http://localhost:5173
+npm test             # 單元測試＋整局模擬（node，1 秒內跑完 3 局）
+npm run build && npm run test:e2e   # 瀏覽器整局（鍵盤操作、6 倍速自動玩到結算、150 隻怪）
+npm run sim -- mage prologue 1      # 無畫面跑一局，印出升級時間點、最長空檔（設計部調數值用）
+```
+
+網址參數：`?autostart=1` `?class=mage` `?stage=prologue` `?seed=123` `?speed=4` `?autoplay=1` `?stress=150` `?debug=1` `?unlockall=1`。
+除錯：`window.__game`（sim、view、perf）、`window.__lastResult`（上一局結算＋效能）。
+
+## 7. 部署
+
+`.github/workflows/deploy.yml`：push 到 `main` 自動跑測試、建置、發佈到 GitHub Pages（需在 repo Settings → Pages → Source 選 **GitHub Actions**，只要設定一次）。舊版原型在 `/legacy/`。

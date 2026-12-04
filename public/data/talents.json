@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "branches": [ { "id": "power", "name": "力量" }, { "id": "survival", "name": "生存" }, { "id": "control", "name": "掌控" } ],
+  "talents": [
+    { "id": "pow_damage", "branch": "power", "name": "魔力強化", "desc": "傷害 +3%／級", "maxLevel": 10, "cost": 1, "perLevel": [ { "stat": "damage", "op": "mul", "value": 0.03 } ] },
+    { "id": "pow_crit", "branch": "power", "name": "致命一擊", "desc": "暴擊率 +2%／級", "maxLevel": 10, "cost": 1, "perLevel": [ { "stat": "crit_chance", "op": "add", "value": 0.02 } ] },
+    { "id": "sur_hp", "branch": "survival", "name": "強健體魄", "desc": "生命 +5%／級", "maxLevel": 10, "cost": 1, "perLevel": [ { "stat": "max_hp", "op": "mul", "value": 0.05 } ] },
+    { "id": "sur_revive", "branch": "survival", "name": "不死鳥", "desc": "死亡時復活一次", "maxLevel": 1, "cost": 5, "requires": { "sur_hp": 10 }, "perLevel": [ { "stat": "revive", "op": "add", "value": 1 } ] },
+    { "id": "ctl_cooldown", "branch": "control", "name": "詠唱加速", "desc": "冷卻 −3%／級", "maxLevel": 10, "cost": 1, "perLevel": [ { "stat": "cooldown", "op": "mul", "value": -0.03 } ] },
+    { "id": "ctl_magnet", "branch": "control", "name": "引力", "desc": "拾取範圍 +10%／級", "maxLevel": 10, "cost": 1, "perLevel": [ { "stat": "pickup_radius", "op": "mul", "value": 0.1 } ] },
+    { "id": "ctl_reroll", "branch": "control", "name": "博學", "desc": "升級時多 1 張卡可選", "maxLevel": 1, "cost": 5, "requires": { "ctl_cooldown": 10 }, "perLevel": [ { "stat": "extra_choices", "op": "add", "value": 1 } ] }
+  ]
+}

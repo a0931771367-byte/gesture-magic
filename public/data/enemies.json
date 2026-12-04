@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "enemies": [
+    { "id": "slime", "name": "史萊姆", "hp": 14, "speed": 2.6, "damage": 7, "size": 1.3, "radius": 0.55, "xp": 1, "behavior": "chase", "color": "#6fd36b", "shape": "blob" },
+    { "id": "bat", "name": "蝙蝠", "hp": 8, "speed": 4.6, "damage": 5, "size": 1.0, "radius": 0.45, "xp": 1, "behavior": "chase", "fly": 1.8, "color": "#8a6cc8", "shape": "bat" },
+    { "id": "goblin_archer", "name": "哥布林射手", "hp": 20, "speed": 2.4, "damage": 8, "size": 1.6, "radius": 0.6, "xp": 2, "behavior": "ranged", "range": 13, "shot_cooldown": 2.6, "shot_speed": 11, "color": "#c8a050", "shape": "goblin" },
+    { "id": "boar", "name": "衝撞野豬", "hp": 32, "speed": 2.2, "damage": 14, "size": 1.7, "radius": 0.8, "xp": 3, "behavior": "charger", "charge_speed": 13, "charge_range": 11, "color": "#b0684a", "shape": "boar" },
+    { "id": "elite_golem", "name": "岩石巨像（精英）", "hp": 420, "speed": 2.0, "damage": 20, "size": 3.2, "radius": 1.4, "xp": 15, "behavior": "chase", "elite": true, "knockback_resist": 0.85, "color": "#9a9a92", "shape": "golem" },
+    { "id": "slime_king", "name": "史萊姆王", "hp": 2600, "speed": 1.9, "damage": 26, "size": 5.2, "radius": 2.3, "xp": 40, "behavior": "boss", "boss": true, "knockback_resist": 0.97, "shot_cooldown": 3.2, "shot_speed": 10, "summon": "slime", "color": "#4fc0ff", "shape": "king" }
+  ]
+}

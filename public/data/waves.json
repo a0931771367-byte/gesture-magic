@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "stages": {
+    "prologue": {
+      "name": "序章・燃燒的村莊", "duration": 240, "theme": "village",
+      "events": [
+        { "t": [0, 20],    "enemy": "slime", "rate": 1.2, "pattern": "front_arc" },
+        { "t": [20, 90],   "enemy": "slime", "rate": 2.6, "hpMul": 1.0, "pattern": "front_arc" },
+        { "t": [40, 90],   "enemy": "bat",   "rate": 0.8, "pattern": "ring" },
+        { "t": [60, 61],   "enemy": "slime", "rate": 14, "pattern": "burst" },
+        { "t": 88,  "type": "elite", "enemy": "elite_golem" },
+        { "t": [90, 165],  "enemy": "slime", "rate": 2.4, "hpMul": 1.6, "pattern": "front_arc" },
+        { "t": [95, 165],  "enemy": "goblin_archer", "rate": 0.6, "pattern": "front_arc" },
+        { "t": [110, 165], "enemy": "boar", "rate": 0.45, "pattern": "ring" },
+        { "t": [130, 131], "enemy": "bat", "rate": 18, "pattern": "burst" },
+        { "t": 165, "type": "elite", "enemy": "elite_golem", "hpMul": 1.4 },
+        { "t": 168, "type": "event", "kind": "altar" },
+        { "t": [165, 210], "enemy": "slime", "rate": 4.4, "hpMul": 2.2, "pattern": "ring" },
+        { "t": [165, 210], "enemy": "bat", "rate": 1.6, "hpMul": 2.0, "pattern": "front_arc" },
+        { "t": [175, 210], "enemy": "boar", "rate": 0.8, "hpMul": 1.6, "pattern": "ring" },
+        { "t": [180, 210], "enemy": "goblin_archer", "rate": 0.8, "hpMul": 1.8, "pattern": "front_arc" },
+        { "t": 210, "type": "boss", "enemy": "slime_king" },
+        { "t": [215, 300], "enemy": "slime", "rate": 1.0, "hpMul": 2.4, "pattern": "ring" }
+      ]
+    },
+    "sandbox": {
+      "name": "空白關卡（測試）", "duration": 240, "theme": "village",
+      "events": [
+        { "t": [0, 240], "enemy": "slime", "rate": 2.0, "pattern": "front_arc" },
+        { "t": [60, 240], "enemy": "bat", "rate": 1.0, "pattern": "ring" }
+      ]
+    }
+  }
+}
