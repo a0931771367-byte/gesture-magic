@@ -92,7 +92,8 @@ button.mini { padding: 3px 10px; font-size: .85rem; }
 .talents .branch { margin-bottom: 8px; } .talents .bname { font-weight: 700; margin: 4px 0; }
 .tal.cap { border-left: 3px solid var(--gold); padding-left: 6px; }
 .item.wrong { opacity: .45; }
-#hud .story { position: absolute; top: 15%; width: 100%; text-align: center; font-size: 1.15rem; font-weight: 600; line-height: 1.9; opacity: .82; text-shadow: 0 2px 8px #000; pointer-events: none; }
+#hud .story { position: absolute; top: 44%; width: 100%; display: flex; justify-content: center; text-align: center; font-size: 1.45rem; font-weight: 700; line-height: 1.6; color: #fff3d6; text-shadow: 0 2px 6px #000; pointer-events: none; }
+#hud .story div { padding: 10px 28px; border-radius: 14px; background: linear-gradient(90deg, rgba(10,6,20,0), rgba(10,6,20,.72) 15%, rgba(10,6,20,.72) 85%, rgba(10,6,20,0)); }
 #hud .story div { animation: storyin .6s ease-out; }
 @keyframes storyin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 #hud.choosing .boss, #hud.choosing .toast, #hud.choosing .story, #hud.choosing .splash, #hud.choosing .crosshair, #hud.choosing .overlay { visibility: hidden; }
@@ -126,3 +127,61 @@ button.mini { padding: 3px 10px; font-size: .85rem; }
 #pip video { visibility: hidden; } #pip canvas { transform: none; }
 #gesture-hint { position: fixed; left: 50%; bottom: 112px; transform: translateX(-50%); pointer-events: none; z-index: 5; }
 #gesture-hint[hidden] { display: none; }
+/* ---- 第四輪：選卡稀有度、重抽、目前構築移出技能列 ---- */
+.levelup { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.levelup .lvfoot { position: static; margin-top: 3vh; display: flex; align-items: center; gap: 18px; max-width: 86vw; }
+.levelup .lvfoot .owned { position: static; transform: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 12px; font-size: 1.3rem; background: rgba(0,0,0,.45); border-radius: 12px; }
+.levelup .lvfoot .owned small { font-size: .8rem; opacity: .7; margin-right: 4px; }
+.levelup .reroll { padding: 8px 16px; font-size: 1rem; border-radius: 12px; background: #3a2f5a; border: 2px solid #a58bff; color: #fff; }
+.levelup .reroll b { margin-left: 6px; color: var(--gold); } .levelup .reroll:disabled { opacity: .4; }
+.cardpick .rar { position: absolute; top: -14px; padding: 2px 12px; border-radius: 999px; font-size: .85rem; font-weight: 800; }
+.cardpick.r-rare { border-color: #4fb4ff !important; box-shadow: 0 0 24px rgba(79,180,255,.55); background: linear-gradient(180deg, #23406a, #16162c); }
+.cardpick.r-rare .rar { background: #4fb4ff; color: #062038; }
+.cardpick.r-epic { border-color: #c77dff !important; box-shadow: 0 0 34px rgba(199,125,255,.7); background: linear-gradient(180deg, #4a2468, #16162c); animation: cardin .35s backwards, epicglow 1.2s ease-in-out infinite alternate; }
+.cardpick.r-epic .rar { background: #c77dff; color: #24062f; }
+@keyframes epicglow { to { box-shadow: 0 0 50px rgba(199,125,255,.95); } }
+#hud.choosing .skills, #hud.choosing .hotbar, #hud.choosing .ult { visibility: hidden; }
+/* ---- 第四輪：危險圈警示、轉身黑幕、閃避暗角 ---- */
+#hud .danger { position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 0 10px rgba(255,120,30,.9), inset 0 0 90px 30px rgba(255,60,20,.55); }
+#hud .danger span { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); font-size: 1.6rem; font-weight: 900; color: #ffcf6b; text-shadow: 0 0 10px #000, 0 2px 0 #000; }
+#hud.in-danger .danger { animation: dangerflash .32s ease-in-out infinite alternate; }
+@keyframes dangerflash { from { opacity: .45; } to { opacity: 1; } }
+#hud .blink { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+#hud .blink.go { animation: blinkgo .2s ease-out; }
+@keyframes blinkgo { 0% { opacity: 1; } 100% { opacity: 0; } }
+#hud .dodgev { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(180,230,255,0) 45%, rgba(150,210,255,.55) 100%); }
+#hud .dodgev.go { animation: dodgego .25s ease-out; }
+@keyframes dodgego { 0% { opacity: 1; } 100% { opacity: 0; } }
+#hud.choosing .danger { visibility: hidden; }
+#hud .splash.boss.go { animation: splashboss 3.2s ease-out; font-size: 4.4rem; }
+@keyframes splashboss { 0% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); } 10% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
+#hud.boss-intro::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 40%, rgba(40,0,0,.65) 100%); animation: bossvig 2.6s ease-out forwards; }
+@keyframes bossvig { 0% { opacity: 0; } 15% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+#hud .chestbanner { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); padding: 16px 40px; text-align: center; border-radius: 18px; background: radial-gradient(ellipse at center, rgba(80,50,0,.9), rgba(30,15,0,.85)); border: 3px solid #ffd36b; box-shadow: 0 0 60px rgba(255,211,107,.8); opacity: 0; pointer-events: none; }
+#hud .chestbanner .h { font-size: 2.4rem; font-weight: 900; color: #ffd36b; } #hud .chestbanner .b { font-size: 1.05rem; margin-top: 6px; max-width: 60vw; }
+#hud .chestbanner.go { animation: chestgo 3.6s ease-out forwards; }
+@keyframes chestgo { 0% { opacity: 0; transform: translateX(-50%) scale(.5); } 10% { opacity: 1; transform: translateX(-50%) scale(1.1); } 18% { transform: translateX(-50%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
+#hud .defend { position: absolute; left: 50%; top: 13%; transform: translateX(-50%); padding: 6px 18px 10px; border-radius: 12px; background: rgba(40,30,0,.75); border: 2px solid #ffd36b; font-weight: 700; overflow: hidden; }
+#hud .defend span { color: #ff9a6a; } #hud .defend i { position: absolute; left: 0; bottom: 0; height: 4px; background: #ffd36b; }
+/* ---- 第四輪：城鎮＝營地場景＋右側面板＋艾德對話框 ---- */
+.screen.town { display: block; background: linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 45%, rgba(0,0,0,.35) 100%); }
+.town .townpanel { position: absolute; top: 2vh; right: 2vw; bottom: 2vh; width: min(560px, 46vw); display: flex; flex-direction: column; background: rgba(14,12,26,.88); border: 1px solid rgba(255,211,107,.25); border-radius: 18px; backdrop-filter: blur(4px); box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+.town .tp-head { padding: 14px 20px 6px; } .town .tp-head h1 { font-size: 1.9rem; margin: 0; } .town .tp-head .sub { font-size: .9rem; opacity: .85; }
+.town .tabs { display: flex; gap: 6px; padding: 6px 16px 0; border-bottom: 1px solid rgba(255,255,255,.12); }
+.town .tab { padding: 8px 14px; border-radius: 10px 10px 0 0; background: transparent; border: none; color: #ccc; font-size: 1rem; position: relative; }
+.town .tab.on { background: rgba(255,211,107,.15); color: #ffd36b; font-weight: 800; }
+.town .tab .dot { position: absolute; top: 2px; right: 0; min-width: 16px; padding: 0 4px; border-radius: 8px; background: #ff5a5a; color: #fff; font-size: .7rem; }
+.town .tp-body { flex: 1; overflow-y: auto; padding: 10px 20px 20px; }
+.town .pane.hide { display: none; }
+.town .profile { margin-top: 6px; font-size: .85rem; color: #9fe6ff; }
+.town .edbox { position: absolute; left: 3vw; bottom: 5vh; max-width: min(520px, 42vw); padding: 14px 20px 16px; border-radius: 16px; background: rgba(20,14,30,.85); border: 2px solid rgba(255,211,107,.55); box-shadow: 0 6px 30px rgba(0,0,0,.5); animation: edin .6s ease-out; }
+.town .edbox::before { content: ''; position: absolute; left: 60px; top: -14px; border: 14px solid transparent; border-top: none; border-bottom-color: rgba(255,211,107,.55); }
+.town .edname { color: #ffd36b; font-weight: 800; font-size: 1rem; margin-bottom: 4px; }
+.town .edline { font-size: 1.15rem; line-height: 1.7; }
+.town .campnew { margin-top: 8px; font-size: .9rem; color: #b8ffb0; }
+@keyframes edin { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.town .card.wide { display: none; }
+#hud .danger span { top: auto; bottom: 150px; }
+#hud .defend { top: 19%; }
+#hud.choosing .defend, #hud.choosing .chestbanner { visibility: hidden; }
+#hud .chestbanner { top: 60%; }

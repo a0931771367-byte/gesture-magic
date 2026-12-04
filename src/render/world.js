@@ -9,7 +9,10 @@ export const THEMES = {
     hemi: [0xffb08a, 0x2a1a18, 0.85], sun: [0xff8a40, 1.5, [-40, 18, -30]], houses: 14, fires: true, embers: 0xff8a3a, pillar: 0x6a5a5a, mtn: [0x3a1e2a, 0x2a1020] },
   hamlet: { sky: [0x4a7ad0, 0xf0c890, 0xffe0b0], fog: 0xe0c8a8, fogNear: 20, fogFar: 70, ground: [0.24, 0.42, 0.42], tree: [0x3a7a4a, 0x4a8a50, 0x5a9a48], rock: 0x9a9088, tuft: 0x6aa040,
     hemi: [0xfff0d8, 0x5a6a3a, 1.05], sun: [0xffd8a0, 1.4, [-40, 30, -20]], houses: 10, trees: 90, embers: 0xffe8a0, pillar: 0x9a8a7a },
-  forest: { sky: [0x2a4a40, 0x7a9a8a, 0xb8d0c0], fog: 0x8aa89a, fogNear: 6, fogFar: 40, ground: [0.3, 0.32, 0.18], tree: [0x1f5a34, 0x2a6a3a, 0x3a7a3a], rock: 0x7a8a7a, tuft: 0x4a8a3a,
+  // 城鎮營地：村莊廢墟旁的黃昏，廢屋只剩焦黑屋殼和餘煙
+  camp: { sky: [0x2a3a6a, 0xd08a6a, 0xffc890], fog: 0x9a7a70, fogNear: 18, fogFar: 64, ground: [0.12, 0.3, 0.3], tree: [0x2f5a3a, 0x3a6a40, 0x4a7a40], rock: 0x7a7068, tuft: 0x5a7a3a,
+    hemi: [0xffd0b0, 0x2a2a3a, 0.75], sun: [0xff9a5a, 1.0, [-40, 14, -30]], houses: 8, fires: true, smolder: true, trees: 70, pillar: 0x6a5a5a, mtn: [0x3a2a3a, 0x2a1a2a] },
+  forest: { sky: [0x2a4a40, 0x7a9a8a, 0xb8d0c0], fog: 0x8aa89a, fogNear: 4, fogFar: 30, ground: [0.3, 0.32, 0.18], tree: [0x1f5a34, 0x2a6a3a, 0x3a7a3a], rock: 0x7a8a7a, tuft: 0x4a8a3a,
     hemi: [0xcfffe0, 0x2a4a2a, 1.0], sun: [0xe8ffd8, 1.1, [20, 60, 30]], trees: 260, embers: 0xc8ffb0, mtn: [0x2a3a34, 0x1a2a24] },
   desert: { sky: [0x3a8ad0, 0xf0d0a0, 0xffe8c0], fog: 0xe8c898, fogNear: 24, fogFar: 66, ground: [0.1, 0.5, 0.62], tree: [0x6a8a3a, 0x7a9a40, 0x5a7a30], rock: 0xc09a6a, tuft: 0xb09a50,
     hemi: [0xfff0d0, 0x8a6a3a, 1.1], sun: [0xfff0c0, 1.7, [30, 70, 10]], trees: 30 },
@@ -102,6 +105,9 @@ export function buildWorld(scene, { arena = 46, theme = 'village', seed = 7, var
     const roof = new THREE.ConeGeometry(0.85, 0.8, 4); roof.rotateY(Math.PI / 4); roof.translate(0, 1.4, 0);
     const n = T.houses * 2;   // 一圈房子圍住廣場
     const walls = new THREE.InstancedMesh(body, flat(0xb08a60, { emissive: 0x3a2010, emissiveIntensity: 0.4 }), n), roofs = new THREE.InstancedMesh(roof, flat(0x8a3a2a), n), burnt = new THREE.InstancedMesh(body, flat(0x3a2418, { emissive: 0x6a1a00, emissiveIntensity: 0.6 }), n);
+    // 焦黑屋殼的倒塌屋樑（每棟燒毀的房子 3 根斜插的黑梁）
+    const beamGeo = new THREE.BoxGeometry(0.22, 1, 0.22); beamGeo.translate(0, 0.5, 0);
+    const beams = new THREE.InstancedMesh(beamGeo, flat(0x1a1210), n * 3); let bmi = 0;
     let wi = 0, bi = 0;
     for (let i = 0; i < n; i++) {
       const inside = false;   // 模擬層沒有建築碰撞，房子只放在場地外圍
@@ -112,13 +118,27 @@ export function buildWorld(scene, { arena = 46, theme = 'village', seed = 7, var
       (burning ? burnt : walls).setMatrixAt(burning ? bi++ : wi++, o.matrix);
       if (!burning) roofs.setMatrixAt(wi - 1, o.matrix);
       if (inside) obstacles.push({ x, z, r: Math.max(w, d) * 0.5 });
-      if (burning) { flames.push({ x, z, y: h, s: Math.max(w, d) * 0.45, ph: rng.range(0, 6) }); emberSpots.push({ x, y: h, z }); }
+      if (burning) {
+        flames.push({ x, z, y: h, s: Math.max(w, d) * 0.45, ph: rng.range(0, 6) }); emberSpots.push({ x, y: h, z });
+        for (let k = 0; k < 3; k++) {
+          const bo = new THREE.Object3D(); bo.position.set(x + rng.range(-w, w) * 0.4, h * rng.range(0.6, 1), z + rng.range(-d, d) * 0.4);
+          bo.rotation.set(rng.range(-0.9, 0.9), rng.range(0, 3), rng.range(0.6, 1.3)); bo.scale.set(1, rng.range(2.5, 4.5), 1); bo.updateMatrix(); beams.setMatrixAt(bmi++, bo.matrix);
+        }
+      }
     }
-    walls.count = wi; roofs.count = wi; burnt.count = bi;
-    scene.add(walls, roofs, burnt);
+    walls.count = wi; roofs.count = wi; burnt.count = bi; beams.count = bmi;
+    scene.add(walls, roofs, burnt, beams);
+  }
+  // 煙柱：燒毀房子上方往上飄的灰黑煙（每棟 4 團，持續上升、變大、變淡後回到底部）
+  let smoke = null; const smokes = [];
+  if (T.fires && flames.length) {
+    const sg = new THREE.IcosahedronGeometry(1, 0);
+    smoke = new THREE.InstancedMesh(sg, new THREE.MeshLambertMaterial({ color: 0x2a2626, transparent: true, opacity: 0.38, depthWrite: false, flatShading: true }), flames.length * 4);
+    smoke.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(smoke);
+    flames.forEach((f) => { for (let k = 0; k < 4; k++) smokes.push({ x: f.x, z: f.z, y0: f.y, ph: k / 4 + rng.range(0, 0.2), s: f.s }); });
   }
   let flameMesh = null;
-  if (T.fires && flames.length) {
+  if (T.fires && !T.smolder && flames.length) {
     const fg = new THREE.ConeGeometry(1, 2.4, 6); fg.translate(0, 1.2, 0);
     flameMesh = new THREE.InstancedMesh(fg, new THREE.MeshBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), flames.length * 2);
     flameMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -126,6 +146,14 @@ export function buildWorld(scene, { arena = 46, theme = 'village', seed = 7, var
     // 火光：兩盞橘色點光源跟著最近的火（只用 2 盞，維持效能）
   }
   const update = (t) => {
+    if (smoke) {
+      smokes.forEach((m, i) => {
+        const k = (t * 0.09 + m.ph) % 1, sc = m.s * (0.7 + k * 2.2);
+        o.position.set(m.x + Math.sin(t * 0.3 + i) * k * 3 + k * 4, m.y0 + 1 + k * 22, m.z + k * 2); o.rotation.set(t * 0.1 + i, i, 0); o.scale.set(sc, sc * 0.8, sc); o.updateMatrix();
+        smoke.setMatrixAt(i, o.matrix);
+      });
+      smoke.instanceMatrix.needsUpdate = true;
+    }
     if (!flameMesh) return;
     flames.forEach((f, i) => {
       for (let j = 0; j < 2; j++) {

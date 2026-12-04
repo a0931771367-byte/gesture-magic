@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "run_duration": 240,
  "boss_time": 210,
- "soft_time_limit": 330,
+ "soft_time_limit": 300,
  "max_enemies": 150,
  "pickup_radius": 2.5,
  "spawn_front_ratio": 0.7,
@@ -27,6 +27,65 @@
   "1": 0.3,
   "3": 0.55,
   "5": 0.15
+ },
+ "chest_qualities": {
+  "bronze": {
+   "name": "銅寶箱",
+   "upgrades": 1
+  },
+  "silver": {
+   "name": "銀寶箱",
+   "upgrades": 2
+  },
+  "gold": {
+   "name": "金寶箱",
+   "upgrades": 3
+  },
+  "boss": {
+   "name": "魔王大寶箱",
+   "upgrades": 3,
+   "evolution_guaranteed": true,
+   "gold": [
+    30,
+    50
+   ],
+   "equipment_chance": 1.0
+  }
+ },
+ "boss_chest": "boss",
+ "early_game": {
+  "pickup_radius_mul": [
+   [
+    0,
+    2.0
+   ],
+   [
+    60,
+    2.0
+   ],
+   [
+    75,
+    1.0
+   ]
+  ],
+  "enemy_damage_mul": [
+   [
+    0,
+    0.5
+   ],
+   [
+    30,
+    0.5
+   ],
+   [
+    45,
+    0.8
+   ],
+   [
+    60,
+    1.0
+   ]
+  ]
  },
  "max_active_slots": 6,
  "max_passive_slots": 6,
@@ -53,27 +112,28 @@
  ],
  "no_downtime_rules": {
   "max_seconds_without_reward": 30,
+  "max_seconds_without_levelup": 25,
   "min_enemies_on_field": 25,
   "min_enemies_curve": [
    [
     0,
-    12
+    15
+   ],
+   [
+    15,
+    30
    ],
    [
     30,
-    25
+    38
    ],
    [
     60,
-    40
+    45
    ],
    [
     120,
-    60
-   ],
-   [
-    150,
-    70
+    65
    ],
    [
     180,
@@ -81,11 +141,11 @@
    ],
    [
     210,
-    30
+    60
    ],
    [
     330,
-    40
+    70
    ]
   ],
   "topup_per_second": 8,

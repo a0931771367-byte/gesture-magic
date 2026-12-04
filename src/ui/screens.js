@@ -1,7 +1,7 @@
 // 畫面：標題／城鎮（職業、副本、天賦、裝備）、升級選卡、暫停、結算。
 // 全部是 .ui-block（滑鼠點擊不會被當成施法）。UI／UX 部要改版時，保持 show*/hide* 這組函式介面即可。
 import { talentCanBuy, talentBuy, talentRespec, equip, unequip, itemOf, branchPoints } from '../meta/meta.js';
-import { describeMods } from '../data/loader.js';
+import { describeMods, describeLevelChange } from '../data/loader.js';
 import { xpForLevel } from '../sim/cards.js';
 
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -38,13 +38,21 @@ export class Screens {
     const capNeed = D.talentRules?.capstone_requires_points_in_branch ?? 15;
     const rarity = (id) => (D.equipment.rarities || []).find((x) => x.id === id);
     const equippedUids = new Set(Object.values(s.equipped).filter(Boolean));
+    const tab = this.townTab || 'go';
+    const stageInfo = D.stages.get(this.stage);
+    const campNew = opts.campItems?.length > 1 ? opts.campItems[opts.campItems.length - 1] : null;
     const el = this.mount(h(`<div class="screen town ui-block">
-      <div class="card wide">
-        <h1>《👌👌👌》</h1>
-        <div class="sub">冒險者等級 ${s.accountLevel}（${s.accountXp}/${next}）　·　💰 ${s.gold} <small class="dim">（村裡的商人還在路上）</small></div>
-        ${narr ? `<div class="narr"><b>${esc(D.story?.narrator || '旁白')}</b>「${esc(narr)}」</div>` : ''}
-        <div class="cols">
-          <section>
+      <div class="edbox">
+        <div class="edname">🧙 ${esc(D.story?.narrator || '老巫師・艾德')}</div>
+        <div class="edline">「${esc(narr || '孩子，先暖暖身子吧。')}」</div>
+        ${campNew ? `<div class="campnew">🏕️ 營地多了：${esc(campNew)}</div>` : ''}
+      </div>
+      <div class="townpanel">
+        <div class="tp-head"><h1>《👌👌👌》</h1>
+          <div class="sub">冒險者等級 ${s.accountLevel}（${s.accountXp}/${next}）　💰 ${s.gold} <small class="dim">（村裡的商人還在路上）</small></div></div>
+        <div class="tabs">${[['go', '⚔️ 出發'], ['talent', `✨ 天賦${s.talentPoints ? `<b class="dot">${s.talentPoints}</b>` : ''}`], ['equip', `🎒 裝備${s.inventory.some((i) => i.new) ? '<b class="dot">!</b>' : ''}`], ['set', '⚙️ 設定']].map(([k, n]) => `<button class="tab ${tab === k ? 'on' : ''}" data-tab="${k}">${n}</button>`).join('')}</div>
+        <div class="tp-body">
+          <section class="pane ${tab === 'go' ? '' : 'hide'}" data-pane="go">
             <h3>職業</h3>
             <div class="row classes">${classes.map((c) => {
               const ok = devUnlock || s.unlockedClasses.includes(c.id);
@@ -55,13 +63,15 @@ export class Screens {
             <div class="desc">${esc(sel?.desc)}</div>
             <h3>副本</h3>
             <div class="row stages">${stages.map((st) => `<button class="pick ${this.stage === st.id ? 'on' : ''}" data-stage="${st.id}">${esc(st.name)}${s.clearedStages.includes(st.id) ? ' ✓' : ''}</button>`).join('')}${lockedNext ? `<button class="pick" disabled>🔒 ${esc(lockedNext.name)}</button>` : ''}</div>
+            ${stageInfo?.profile ? `<div class="profile">🌊 本關節奏：${esc(stageInfo.profile)}</div>` : ''}
             <div class="row go">
               <button class="primary" data-go="keyboard">⌨️ 開始（鍵盤滑鼠）</button>
               <button class="primary alt" data-go="gesture" ${gestureAvailable ? '' : 'disabled title="手勢模組整合中"'}>📷 開始（攝影機手勢）</button>
             </div>
             <div class="help">WASD 移動　右鍵拖曳轉向（Q/E 也可）　按住左鍵往準心連續施法　1–4 切換並施放招式　空白鍵大招　Shift 閃避　Esc 暫停　升級時按 1／2／3 選卡</div>
-            <details class="setbox"><summary>⚙️ 舒適度設定</summary>${this.settingsHtml()}</details>
             ${dev ? '<div class="help"><a href="./legacy/" target="_blank">開啟舊版原型（手勢魔法 v9）</a></div>' : ''}
+          </section>
+          <section class="pane ${tab === 'equip' ? '' : 'hide'}" data-pane="equip">
             <h3>裝備</h3>
             <div class="equip">${(D.equipment.slotList || []).map((slot) => {
               const it = itemOf(s.inventory.find((i) => i.uid === s.equipped[slot.id]), D);
@@ -74,7 +84,7 @@ export class Screens {
               return `<button class="item ${wrong ? 'wrong' : ''}" style="border-color:${r?.color || '#888'};color:${r?.color || '#ddd'}" data-equip="${i.uid}" data-new="${i.new ? 1 : ''}" title="${esc(`${r?.name || ''}　${describeMods(it.mods || [])}${wrong ? `　（${D.classes.get(it.class)?.name || it.class}專用）` : ''}`)}">${i.new ? '<b class="newtag">NEW</b> ' : ''}${esc(it.name)}</button>`;
             }).join('') || '<span class="dim">打倒精英怪、開寶箱就有機會拿到裝備</span>'}</div>
           </section>
-          <section>
+          <section class="pane ${tab === 'talent' ? '' : 'hide'}" data-pane="talent">
             <h3>天賦 <small>剩餘 ${s.talentPoints} 點</small> <button class="mini" data-respec>免費洗點</button></h3>
             <div class="talents">${branches.map((br) => {
               const pts = branchPoints(s, D, br.id);
@@ -85,6 +95,7 @@ export class Screens {
               }).join('')}</div>`;
             }).join('') || '<div class="dim">（尚無天賦）</div>'}</div>
           </section>
+          <section class="pane ${tab === 'set' ? '' : 'hide'}" data-pane="set"><h3>舒適度設定</h3>${this.settingsHtml()}</section>
         </div>
       </div></div>`));
     this.bindSettings(el);
@@ -92,8 +103,9 @@ export class Screens {
     if (s.inventory.some((i) => i.new)) this.store.update((sv) => sv.inventory.forEach((i) => { i.new = false; }));   // NEW 只標一次
     el.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b || b.disabled) return;
+      if (b.dataset.tab) { this.townTab = b.dataset.tab; again(); return; }
       if (b.dataset.class) { this.store.update((sv) => (sv.selectedClass = b.dataset.class)); again(); }
-      else if (b.dataset.stage) { this.stage = b.dataset.stage; el.querySelectorAll('[data-stage]').forEach((x) => x.classList.toggle('on', x === b)); }
+      else if (b.dataset.stage) { this.stage = b.dataset.stage; again(); }
       else if (b.dataset.go) this.onStart({ classId: this.store.get().selectedClass, stageId: this.stage, input: b.dataset.go });
       else if (b.dataset.talent) { this.store.update((sv) => talentBuy(sv, D, b.dataset.talent)); again(); }
       else if (b.hasAttribute('data-respec')) { this.store.update((sv) => talentRespec(sv, D)); again(); }
@@ -104,15 +116,17 @@ export class Screens {
 
   // ---------- 升級選卡 ----------
   // pending：這次升級後還有幾次升級排隊（一次撿到大經驗球會連升）
-  showLevelUp(choice, onPick, owned, pending = 0, { lockMs = 600, input = 'keyboard', data = this.data } = {}) {
+  showLevelUp(choice, onPick, owned, pending = 0, { lockMs = 600, input = 'keyboard', data = this.data, rerolls = 0, onReroll } = {}) {
     const ownedLv = new Map((owned || []).map((c) => [c.id, c.level]));
     const evos = [...data.cards.values()].filter((c) => c.type === 'evolution');
+    const from = (o) => o.from ?? o.level - (o.steps || 1);
     const levelDesc = (o) => {
-      const raw = o.card.levelsRaw?.[o.level - 1];
-      if (o.level > 1 && raw?.length) return `下一級：${describeMods(raw)}`;
-      return o.card.desc || (raw ? describeMods(raw) : '');
+      if (o.card.type === 'fallback' || o.card.type === 'evolution') return o.card.desc || '';
+      if (from(o) > 0) return describeLevelChange(o.card, from(o), o.level) || o.card.desc || '';
+      return o.card.desc || describeLevelChange(o.card, 0, o.level);
     };
-    const numbers = (o) => (o.level === 1 && o.card.desc && o.card.levelsRaw?.[0]?.length ? describeMods(o.card.levelsRaw[0]) : '');
+    const numbers = (o) => (from(o) === 0 && o.card.desc && o.card.levels?.length ? describeLevelChange(o.card, 0, o.level) : '');
+    const RAR = { rare: '稀有・直升 2 級', epic: '史詩・直升 3 級' };
     // 進化路線提示：這張卡是哪個進化的素材、還差什麼
     const evoHint = (o) => {
       const ev = evos.find((e) => (e.requires || []).some((r) => r.id === o.card.id));
@@ -124,21 +138,28 @@ export class Screens {
     const el = this.mount(h(`<div class="screen levelup ui-block">
       <div class="title">升級！選一張卡${pending > 0 ? `<span class="pending">還有 ${pending} 次升級</span>` : ''} <small>${how}</small></div>
       <div class="cards">${choice.options.map((o, i) => `
-        <button class="cardpick t-${o.card.type} locked" data-i="${i + 1}">
+        <button class="cardpick t-${o.card.type} r-${o.rarity || 'common'} locked" data-i="${i + 1}">
+          ${RAR[o.rarity] ? `<div class="rar">${RAR[o.rarity]}</div>` : ''}
           <div class="num">${i + 1}</div><div class="ic">${o.card.icon || '✦'}</div>
           <div class="nm">${esc(o.card.name)}</div>
-          <div class="ty">${TYPE_LABEL[o.card.type] || ''}${o.card.maxLevel > 1 ? `　Lv ${o.level}/${o.card.maxLevel}` : ''}${o.level === 1 && o.card.type !== 'fallback' ? '　<b class="new">NEW</b>' : ''}</div>
+          <div class="ty">${TYPE_LABEL[o.card.type] || ''}${o.card.maxLevel > 1 ? `　Lv ${from(o) > 0 ? `${from(o)} → ` : ''}${o.level}/${o.card.maxLevel}` : ''}${from(o) === 0 && o.card.type !== 'fallback' ? '　<b class="new">NEW</b>' : ''}</div>
           <div class="ds">${esc(levelDesc(o))}</div>
           ${numbers(o) ? `<div class="nums">${esc(numbers(o))}</div>` : ''}
           ${evoHint(o)}
           <div class="hold"><i style="animation-duration:${lockMs}ms"></i></div>
         </button>`).join('')}</div>
-      <div class="owned">${(owned || []).map((c) => `<span title="${esc(c.card?.name)} Lv ${c.level}">${c.card?.icon || '✦'}<sub>${c.level}</sub></span>`).join('')}</div>
+      <div class="lvfoot">
+        <div class="owned"><small>目前構築</small>${(owned || []).map((c) => `<span title="${esc(c.card?.name)} Lv ${c.level}">${c.card?.icon || '✦'}<sub>${c.level}</sub></span>`).join('') || '<small class="dim">（還沒有）</small>'}</div>
+        ${onReroll ? `<button class="reroll" data-reroll ${rerolls > 0 ? '' : 'disabled'}>🎲 重抽（R）<b>${rerolls}</b></button>` : ''}
+      </div>
     </div>`));
     // 防誤觸：出現後 lockMs 內不接受選擇；卡片底部的條跑滿才能選（看得到鎖定期）
     const t0 = performance.now();
     setTimeout(() => el.querySelectorAll('.cardpick').forEach((b) => b.classList.remove('locked')), lockMs);
-    el.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b && performance.now() - t0 > lockMs) onPick(Number(b.dataset.i)); });
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('[data-reroll]')) { if (performance.now() - t0 > lockMs) onReroll?.(); return; }
+      const b = e.target.closest('[data-i]'); if (b && performance.now() - t0 > lockMs) onPick(Number(b.dataset.i));
+    });
     return el;
   }
   // 手勢「停 1 秒」的進度條（手勢部呼叫 / 由 charge 指令驅動）
@@ -150,13 +171,15 @@ export class Screens {
     const rng = (k, label, min, max, step, fmt = (v) => v) => `<label class="set"><span>${label}</span><input type="range" data-set="${k}" min="${min}" max="${max}" step="${step}" value="${st[k]}"><b>${fmt(st[k])}</b></label>`;
     const chk = (k, label) => `<label class="set"><span>${label}</span><input type="checkbox" data-set="${k}" ${st[k] !== false ? 'checked' : ''}></label>`;
     return `<div class="settings">${chk('viewBob', '走路晃動')}${chk('screenShake', '畫面震動')}${chk('showRadar', '小地圖')}
-      ${rng('turnSpeed', 'Q/E 轉向速度', 0.5, 2, 0.1, (v) => `×${v}`)}${rng('mouseSensitivity', '右鍵拖曳靈敏度', 0.5, 2.5, 0.1, (v) => `×${v}`)}${rng('fov', '視野（FOV）', 60, 90, 1, (v) => `${v}°`)}</div>`;
+      ${rng('turnSpeed', 'Q/E 轉向速度', 0.5, 2, 0.1, (v) => `×${v}`)}${rng('mouseSensitivity', '右鍵拖曳靈敏度', 0.5, 2.5, 0.1, (v) => `×${v}`)}${rng('fov', '視野（FOV）', 60, 90, 1, (v) => `${v}°`)}
+      ${rng('fxIntensity', '特效與閃光強度', 0.3, 1, 0.1, (v) => `${Math.round(v * 100)}%`)}${rng('hurtVignette', '受傷紅色暈影', 0, 1, 0.1, (v) => `${Math.round(v * 100)}%`)}
+      <label class="set"><span>快速轉身（X）</span><select data-set="turnMode">${[['smooth', '平滑轉 0.25 秒'], ['fade', '淡出淡入（最不暈）'], ['instant', '瞬間']].map(([v, n]) => `<option value="${v}" ${st.turnMode === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>`;
   }
   bindSettings(el) {
     el.querySelectorAll('[data-set]').forEach((inp) => inp.addEventListener('input', () => {
-      const k = inp.dataset.set, v = inp.type === 'checkbox' ? inp.checked : Number(inp.value);
+      const k = inp.dataset.set, v = inp.type === 'checkbox' ? inp.checked : inp.tagName === 'SELECT' ? inp.value : Number(inp.value);
       this.store.update((sv) => { sv.settings[k] = v; });
-      const b = inp.parentElement.querySelector('b'); if (b) b.textContent = k === 'fov' ? `${v}°` : `×${v}`;
+      const b = inp.parentElement.querySelector('b'); if (b) b.textContent = k === 'fov' ? `${v}°` : ['fxIntensity', 'hurtVignette'].includes(k) ? `${Math.round(v * 100)}%` : `×${v}`;
     }));
   }
   showPause({ input = 'keyboard' } = {}, onResume, onQuit) {

@@ -116,6 +116,9 @@ export function normalize(raw) {
     if (e.behavior === 'suicide') Object.assign(e, { fuse: a.fuse ?? 0.7, blast_damage: a.damage ?? 15, blast_radius: a.radius ?? 2.5 });
     if (typeof e.sprite === 'string') e.sprite = { src: `assets/${e.sprite}`, frames: 4 };
     const arch = e.archetype || (e.elite ? (e.behavior === 'charger' ? 'charger' : 'tank') : null);
+    // 魔王／守關者的暫定外觀依名稱區分（美術部正式圖之前，至少名字和樣子對得上）
+    const BOSS_LOOK = [[/treant|樹人|古樹/, 'treant', '#6a8a3a'], [/bat|蝙/, 'bat', '#8a5ad0'], [/野豬|boar/, 'boar', '#a0603a'], [/石像|golem/, 'golem', '#b0a080'], [/騎士|knight/, 'golem', '#9ab8d8'], [/巨漢|brute/, 'golem', '#6a3a9a'], [/void|虛無/, 'imp', '#7a3ab0'], [/slime|史萊姆/, 'king', '#4fc0ff']];
+    if (!e.shape && (e.boss || e.guardian)) { const key = `${e.id} ${e.name || ''}`; const m = BOSS_LOOK.find(([re]) => re.test(key)); if (m) { e.shape = m[1]; e.color = e.color || m[2]; } e.crown = true; }
     e.shape = e.shape || (e.boss ? 'king' : ARCH_SHAPE[arch] || 'blob');
     if (!e.color) { const pal = THEME_COLORS[e.theme] || THEME_COLORS.village; e.color = e.boss ? '#4fc0ff' : pal[Math.max(0, ARCH_ORDER.indexOf(arch))] || pal[0]; }
     e.name = e.name?.replace(/（精英）$/, '');
@@ -179,16 +182,22 @@ function iconFor(c) {
 
 // 修正器 → 中文短描述（卡片每級說明、天賦說明用）
 export const STAT_NAME = { damage: '傷害', cooldown: '冷卻', radius: '範圍', move_speed: '移動速度', pickup_radius: '拾取範圍', crit_chance: '暴擊率', crit_damage: '暴擊傷害', max_hp: '最大生命', xp_gain: '經驗獲得', gold_gain: '金幣獲得', regen: '每秒回復', armor: '護甲', count: '數量', speed: '速度', width: '寬度', length: '長度', chain: '連鎖次數', split_count: '分裂數', split_damage: '分裂傷害', freeze: '凍結秒數', duration: '持續時間', pierce: '貫穿', revive: '復活次數', extra_choices: '選卡數', meteor_count: '隕石數', slow: '減速', burn_dps: '燃燒每秒傷害', burn_time: '燃燒秒數', range: '射程', hit_interval: '攻擊間隔', energy: '所需能量', free_cast_chance: '免冷卻機率', low_hp_damage: '低血量傷害', heal_on_kill: '擊殺回血', seal_hold_time: '結印時間', always_crit: '必定暴擊', chain_falloff: '連鎖不衰減', auto_cast_interval: '自動施放間隔', frozen_damage_taken: '凍結時受傷' };
-const PCT = new Set(['crit_chance', 'free_cast_chance', 'split_damage', 'slow', 'low_hp_damage', 'frozen_damage_taken']);
+
+Object.assign(STAT_NAME, { projectiles: '彈數', shatter_damage: '碎冰傷害', energy_cost: '大招能量', linger_time: '殘留秒數', linger_dps: '殘留每秒傷害', linger_slow: '殘留減速', max_length: '最大長度', echo_count: '回音次數', echo_damage: '回音傷害', wave_damage: '劍氣傷害', wave_count: '劍氣數', lifesteal_per_hit: '每擊吸血', parry_window: '格擋時間', counter_damage: '反擊傷害', mine_time: '地雷秒數', mine_max: '地雷上限', poison_dps: '毒每秒傷害', poison_stacks: '毒層數', poison_spread: '毒擴散', bounce: '彈跳次數', big_every: '每幾發強化', big_mult: '強化倍率', charge_time: '蓄力時間', full_charge_hold: '滿蓄保持', scatter_count: '散射數', scatter_damage: '散射傷害', scatter_on_partial: '未滿蓄也散射', crit: '暴擊率', full_charge_crit: '滿蓄必暴', mark_amp: '標記增傷', mark_spread: '標記擴散', rain_dps: '箭雨每秒傷害', rain_radius: '箭雨範圍', rain_time: '箭雨秒數', orbit_radius: '環繞半徑', strikes: '落雷次數', burst_damage: '爆發傷害', charges: '充能次數', pull: '吸引力', collapse_damage: '坍縮傷害', overheal_to_damage: '溢補轉傷害', always_mine: '必定留雷', mine_chain: '地雷連爆', poison_pool: '毒池', pool_radius: '毒池範圍', pool_time: '毒池秒數', scatter_recursive: '散射再散射', all_full_charge: '永遠滿蓄', fan_deg: '扇形角度', revives: '復活次數', choices_per_level: '選卡數', reroll: '重抽次數', wind_reflect_ice: '風刃反彈冰', fire_trail: '火焰足跡', mirror_slash: '鏡像斬擊', homing: '追蹤', return: '回旋', gem_burst: '寶石爆發', cheat_death: '免死一次' });
+const FLAG = new Set(['always_crit', 'chain_falloff', 'scatter_on_partial', 'full_charge_crit', 'always_mine', 'mine_chain', 'poison_pool', 'scatter_recursive', 'all_full_charge', 'wind_reflect_ice', 'fire_trail', 'mirror_slash', 'homing', 'return', 'gem_burst', 'cheat_death', 'overheal_to_damage', 'mark_spread', 'poison_spread']);
+const PCT = new Set(['crit', 'linger_slow', 'echo_damage', 'scatter_damage', 'mark_amp', 'lifesteal_per_hit', 'crit_chance', 'free_cast_chance', 'split_damage', 'slow', 'low_hp_damage', 'frozen_damage_taken']);
 export function describeMods(mods, suffix = '') {
   return mods.map((m) => {
-    const n = STAT_NAME[STAT_ALIAS[m.stat] || m.stat] || m.stat;
     const s = STAT_ALIAS[m.stat] || m.stat;
+    const n = STAT_NAME[s] || STAT_NAME[m.stat];
+    if (!n) return null; // 沒有中文名稱就不顯示，絕不露出內部欄位
+    if (FLAG.has(s) && (m.value === true || m.op === 'set')) return n;
     if (m.op === 'mul') return `${n} ${m.value >= 0 ? '+' : '−'}${Math.round(Math.abs(m.value) * 100)}%${suffix}`;
     if (m.op === 'add') return `${n} ${m.value >= 0 ? '+' : '−'}${PCT.has(s) ? Math.round(Math.abs(m.value) * 100) + '%' : +Math.abs(m.value).toFixed(2)}${suffix}`;
-    if (['always_crit', 'chain_falloff'].includes(s)) return n;
+    if (FLAG.has(s) || typeof m.value === 'boolean') return n;
+    if (typeof m.value !== 'number') return n;
     return `${n} ${PCT.has(s) ? Math.round(m.value * 100) + '%' : m.value}`;
-  }).join('，');
+  }).filter(Boolean).join('，');
 }
 
 export async function loadData(baseUrl = './data/', fetchJson) {
@@ -204,4 +213,35 @@ export async function loadData(baseUrl = './data/', fetchJson) {
   const data = normalize(raw);
   for (const w of data.warnings) console.warn('[data]', w);
   return data;
+}
+
+// 卡片升級說明：把累積修正器彙總，寫成「分裂數 3 → 5」「傷害 +30% → +60%」這種看得出玩法變化的句子
+function aggregate(mods) {
+  const m = new Map();
+  for (const x of mods || []) {
+    const s = STAT_ALIAS[x.stat] || x.stat, k = `${s}|${x.op || 'set'}`;
+    const prev = m.get(k);
+    if (x.op === 'add' || x.op === 'mul') m.set(k, { s, op: x.op, v: (prev?.v || 0) + Number(x.value || 0) });
+    else m.set(k, { s, op: 'set', v: x.value });
+  }
+  return m;
+}
+function fmtVal(s, op, v) {
+  if (typeof v === 'boolean') return v ? '有' : '無';
+  if (op === 'mul') return `${v >= 0 ? '+' : '−'}${Math.round(Math.abs(v) * 100)}%`;
+  if (PCT.has(s)) return `${Math.round(v * 100)}%`;
+  return op === 'add' ? `${v >= 0 ? '+' : '−'}${+Math.abs(v).toFixed(2)}` : `${+Number(v).toFixed(2)}`;
+}
+export function describeLevelChange(card, from, to) {
+  const a = aggregate(from > 0 ? card.levels?.[from - 1] : []), b = aggregate(card.levels?.[to - 1]);
+  const out = [];
+  for (const [k, nb] of b) {
+    const n = STAT_NAME[nb.s]; if (!n) continue;
+    const na = a.get(k);
+    if (FLAG.has(nb.s) || typeof nb.v === 'boolean') { if (!na) out.push(`✦ 解鎖：${n}`); continue; }
+    if (na && na.v === nb.v) continue;
+    // 加法型的整數數值（分裂數、連鎖次數…）用「基礎值 → 新值」比較有感；沒有基礎值就寫增量
+    out.push(na ? `${n} ${fmtVal(nb.s, nb.op, na.v)} → ${fmtVal(nb.s, nb.op, nb.v)}` : `${n} ${fmtVal(nb.s, nb.op, nb.v)}`);
+  }
+  return out.join('，');
 }

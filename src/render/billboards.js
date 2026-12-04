@@ -18,24 +18,35 @@ void main(){
   vFlash = aFlash; vAlpha = aAlpha; vDepth = -mv.z; vTint = aTint;
 }`;
 const FRAG = /* glsl */`
-uniform sampler2D uMap; uniform vec3 uFogColor; uniform float uFogNear; uniform float uFogFar;
+uniform sampler2D uMap; uniform vec2 uTexel; uniform vec3 uFogColor; uniform float uFogNear; uniform float uFogFar;
 varying vec2 vUv; varying float vFlash; varying float vAlpha; varying float vDepth; varying vec3 vTint;
 void main(){
   vec4 t = texture2D(uMap, vUv);
   if (t.a < 0.4) discard;
-  // 透明度用網點遮罩（不需排序）：死亡淡出＋貼近鏡頭時變透明，近身的怪不會把整個畫面擋住
-  float a = vAlpha * clamp((vDepth - 1.0) / 2.6, 0.18, 1.0);
-  float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  if (a < 0.999 && a < ign) discard;
   vec3 col = t.rgb * vTint;
   col = mix(col, vec3(1.0), vFlash);
   float fog = smoothstep(uFogNear, uFogFar, vDepth);
+#ifdef SMOOTH
+  // 貼近鏡頭的怪（另一批、由遠到近排序）：平滑半透明，只留一圈較明顯的輪廓，不會整片擋住視線也不會閃爍
+  float edge = 0.0;
+  edge += step(texture2D(uMap, vUv + vec2(uTexel.x * 2.0, 0.0)).a, 0.4);
+  edge += step(texture2D(uMap, vUv - vec2(uTexel.x * 2.0, 0.0)).a, 0.4);
+  edge += step(texture2D(uMap, vUv + vec2(0.0, uTexel.y * 2.0)).a, 0.4);
+  edge += step(texture2D(uMap, vUv - vec2(0.0, uTexel.y * 2.0)).a, 0.4);
+  float a = vAlpha * mix(1.0, 3.5, clamp(edge, 0.0, 1.0));
+  gl_FragColor = vec4(mix(col, uFogColor, fog), clamp(a, 0.0, 0.9));
+#else
+  // 死亡淡出用網點遮罩（不需排序）
+  float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  if (vAlpha < 0.999 && vAlpha < ign) discard;
   gl_FragColor = vec4(mix(col, uFogColor, fog), 1.0);
+#endif
   #include <colorspace_fragment>
 }`;
 
 export class BillboardBatch {
-  constructor(scene, atlas, capacity, fog) {
+  constructor(scene, atlas, capacity, fog, { smooth = false } = {}) {
+    this.smooth = smooth;
     this.capacity = capacity;
     const geo = new THREE.PlaneGeometry(1, 1); geo.translate(0, 0.5, 0);
     this.aFrame = new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1);
@@ -45,13 +56,14 @@ export class BillboardBatch {
     for (const a of [this.aFrame, this.aFlash, this.aAlpha, this.aTint]) a.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aFrame', this.aFrame); geo.setAttribute('aFlash', this.aFlash); geo.setAttribute('aAlpha', this.aAlpha); geo.setAttribute('aTint', this.aTint);
     this.mat = new THREE.ShaderMaterial({
-      vertexShader: VERT, fragmentShader: FRAG, transparent: false,
-      uniforms: { uMap: { value: atlas.texture }, uGrid: { value: new THREE.Vector2(atlas.cols, atlas.rows) }, uFogColor: { value: fog.color }, uFogNear: { value: fog.near }, uFogFar: { value: fog.far } },
+      vertexShader: VERT, fragmentShader: FRAG, transparent: smooth, depthWrite: !smooth, defines: smooth ? { SMOOTH: 1 } : {},
+      uniforms: { uTexel: { value: new THREE.Vector2(1 / (atlas.texture.image?.width || 1024), 1 / (atlas.texture.image?.height || 1024)) }, uMap: { value: atlas.texture }, uGrid: { value: new THREE.Vector2(atlas.cols, atlas.rows) }, uFogColor: { value: fog.color }, uFogNear: { value: fog.near }, uFogFar: { value: fog.far } },
     });
     this.mesh = new THREE.InstancedMesh(geo, this.mat, capacity);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false;
     this.mesh.count = 0;
+    if (smooth) this.mesh.renderOrder = 4;
     scene.add(this.mesh);
     this.m = new THREE.Matrix4();
     this.n = 0;
@@ -86,11 +98,12 @@ void main(){
   vColor = aColor; vUv = uv;
 }`;
 const GLOW_FRAG = /* glsl */`
+uniform float uGain;
 varying vec3 vColor; varying vec2 vUv; varying float vNear;
 void main(){
   float d = length(vUv - 0.5) * 2.0;
   float a = smoothstep(1.0, 0.0, d); float core = smoothstep(0.35, 0.0, d);
-  gl_FragColor = vec4((vColor * a + mix(vColor, vec3(1.0), 0.6) * core * 0.8) * vNear, a);
+  gl_FragColor = vec4((vColor * a + mix(vColor, vec3(1.0), 0.6) * core * 0.8) * vNear * uGain, a);
 }`;
 export class GlowBatch {
   constructor(scene, capacity) {
@@ -98,7 +111,8 @@ export class GlowBatch {
     const geo = new THREE.PlaneGeometry(1, 1);
     this.aColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3); this.aColor.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aColor', this.aColor);
-    const mat = new THREE.ShaderMaterial({ vertexShader: GLOW_VERT, fragmentShader: GLOW_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    this.uGain = { value: 1 };
+    const mat = new THREE.ShaderMaterial({ uniforms: { uGain: this.uGain }, vertexShader: GLOW_VERT, fragmentShader: GLOW_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
     this.mesh = new THREE.InstancedMesh(geo, mat, capacity);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.frustumCulled = false; this.mesh.count = 0; this.mesh.renderOrder = 5;
     scene.add(this.mesh);

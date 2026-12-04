@@ -76,7 +76,7 @@ export class InstancedFX {
     this.mesh.setColorAt(0, new THREE.Color()); this.mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false; this.mesh.renderOrder = renderOrder; this.mesh.count = 0;
     scene.add(this.mesh);
-    this.cap = cap; this.items = []; this.next = 0;
+    this.cap = cap; this.items = []; this.next = 0; this.gain = 1;
     this.m4 = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.sv = new THREE.Vector3(); this.c = new THREE.Color();
   }
   // upd(it, k) 每幀改 it.s（縮放）、it.a（透明度）、it.y …
@@ -96,7 +96,7 @@ export class InstancedFX {
       this.q.setFromAxisAngle(this.v.set(0, 1, 0), it.rot);
       this.m4.compose(this.v.set(it.x, it.y, it.z), this.q, this.sv.set(it.s, it.sy ?? it.s, it.s));
       this.mesh.setMatrixAt(n, this.m4);
-      this.mesh.setColorAt(n, this.c.copy(it.color).multiplyScalar(Math.max(0, it.a)));
+      this.mesh.setColorAt(n, this.c.copy(it.color).multiplyScalar(Math.max(0, it.a) * this.gain));
       n++;
     }
     this.mesh.count = n;
@@ -129,7 +129,7 @@ class LightningBatch {
     for (let i = this.bolts.length - 1; i >= 0; i--) {
       const B = this.bolts[i]; B.t += dt;
       if (B.t >= B.life) { this.bolts.splice(i, 1); continue; }
-      const f = (1 - B.t / B.life) * (B.small ? 0.7 : 1);
+      const f = (1 - B.t / B.life) * (B.small ? 0.7 : 1) * (this.gain ?? 1);
       for (let j = 0; j + 1 < B.pts.length; j++) {
         const a = B.pts[j], b = B.pts[j + 1];
         for (const [w, r, g, bl] of [[(B.small ? 0.08 : 0.16) * 3.5, 0.15 * f, 0.25 * f, 0.5 * f], [B.small ? 0.08 : 0.16, 0.9 * f, 0.95 * f, f]]) {
@@ -166,6 +166,8 @@ export class Effects {
     this.meteorRock = new MeshPool(scene, 2, () => new THREE.Mesh(new THREE.DodecahedronGeometry(3, 0), new THREE.MeshLambertMaterial({ color: 0x3a2a22, emissive: 0xff4a10, emissiveIntensity: 0.8, flatShading: true })));
     this.tmp = new THREE.Object3D();
   }
+  // 特效強度（舒適度設定＋魔王倒下時壓低，讓死亡演出看得到）；預警圈（rings/discs）不受影響
+  setIntensity(v) { this.balls.gain = v; this.bolts.gain = v; }
   update(dt, camPos) {
     this.particles.update(dt);
     for (const p of [this.rings, this.discs, this.balls, this.bolts, this.walls, this.rifts, this.meteorRock]) p.update(dt);
@@ -199,12 +201,20 @@ export class Effects {
   // 魔王技能預警：紅色外圈＋由內往外填滿的圓（填滿那一刻落下）
   hazard(x, z, r, delay) {
     this.rings.take(delay, x, 0.09, z, 0xff3030, (it, k) => { it.s = r; it.a = 0.55 + 0.35 * Math.abs(Math.sin(k * 10)); });
-    this.discs.take(delay, x, 0.07, z, 0xff2020, (it, k) => { it.s = r * k; it.a = 0.18 + 0.2 * k; });
+    this.discs.take(delay, x, 0.065, z, 0xff3a20, (it) => { it.s = r; it.a = 0.16; });             // 整個圈內先填色：站在裡面低頭就看得到
+    this.discs.take(delay, x, 0.07, z, 0xff2020, (it, k) => { it.s = r * k; it.a = 0.18 + 0.2 * k; }); // 由內往外長＝倒數
   }
   // 起火區：橘紅地面圈＋持續往上冒的火星
   fireZone(x, z, r, life) {
     this.discs.take(life, x, 0.06, z, 0xff5a1a, (it, k) => { it.s = r; it.a = (0.35 + 0.1 * Math.sin(it.t * 9)) * Math.min(1, (1 - k) * 8); if (Math.random() < 0.5) this.particles.burst(x + (Math.random() - 0.5) * r * 1.6, 0.3, z + (Math.random() - 0.5) * r * 1.6, 0xff7a2a, 1, 1.2, 1.0, 0.8, -2); });
     this.rings.take(life, x, 0.08, z, 0xff3a10, (it, k) => { it.s = r; it.a = 0.7 * Math.min(1, (1 - k) * 8); });
+  }
+  // 守護據點：金色圈＋往上冒的金光（跟著 zone 的存活，完成後淡出）
+  defendZone(zone) {
+    const { x, z, r, id } = zone;
+    const on = () => zone.alive && zone.id === id && !zone.done;   // zone 物件會被物件池重複使用：用 id 確認還是同一個
+    this.rings.take(zone.life, x, 0.1, z, 0xffd36b, (it) => { it.s = r; it.a = on() ? (zone.inside ? 0.95 : 0.5 + 0.4 * Math.abs(Math.sin(it.t * 4))) : 0; if (on() && Math.random() < 0.5) this.particles.burst(x + (Math.random() - 0.5) * 1.2, 0.5, z + (Math.random() - 0.5) * 1.2, 0xffe08a, 1, 1.5, 1.6, 0.6, -4); });
+    this.discs.take(zone.life, x, 0.06, z, 0xffd36b, (it) => { it.s = r * Math.min(1, (zone.prog || 0) / (zone.need || 1)); it.a = on() ? 0.22 : 0; });
   }
   nova(x, z, r, color = 0xbfe8ff) { this.ring(x, z, r, color, 0.45); this.discs.take(0.3, x, 0.06, z, color, (it, k) => { it.s = r * (0.4 + 0.6 * k); it.a = 0.35 * (1 - k); }); }
   iceWall(x, z, w, angle, life) {

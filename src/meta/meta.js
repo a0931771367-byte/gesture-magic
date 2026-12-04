@@ -61,6 +61,7 @@ export function applyRunResult(save, result, data) {
   if (result.victory) {
     save.stats.wins++;
     const st = data.stages.get(result.stage);
+    if (!save.unlockedStages.includes(result.stage) && data.stages.has(result.stage)) save.unlockedStages.push(result.stage);   // 從網址直接開的關卡：通關後也算解鎖，不會出現「已通關卻上鎖」
     if (!save.clearedStages.includes(result.stage)) {
       save.clearedStages.push(result.stage);
       out.firstClear = true;

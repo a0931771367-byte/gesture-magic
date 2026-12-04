@@ -661,7 +661,8 @@
     "gold": [
      8,
      15
-    ]
+    ],
+    "quality": "silver"
    },
    "sprite": "enemies/beast.png",
    "scale": 1.8
@@ -684,7 +685,8 @@
     "gold": [
      8,
      15
-    ]
+    ],
+    "quality": "silver"
    },
    "sprite": "enemies/boar.png",
    "scale": 1.8,
@@ -715,7 +717,8 @@
     "gold": [
      8,
      15
-    ]
+    ],
+    "quality": "silver"
    },
    "sprite": "enemies/treant_sapling.png",
    "scale": 1.8
@@ -738,7 +741,8 @@
     "gold": [
      8,
      15
-    ]
+    ],
+    "quality": "silver"
    },
    "sprite": "enemies/fog_wolf.png",
    "scale": 1.8,
@@ -769,7 +773,8 @@
     "gold": [
      8,
      15
-    ]
+    ],
+    "quality": "silver"
    },
    "sprite": "enemies/stone_golem.png",
    "scale": 1.8
@@ -792,7 +797,8 @@
     "gold": [
      8,
      15
-    ]
+    ],
+    "quality": "silver"
    },
    "sprite": "enemies/dune_lizard.png",
    "scale": 1.8,
@@ -823,7 +829,8 @@
     "gold": [
      8,
      15
-    ]
+    ],
+    "quality": "silver"
    },
    "sprite": "enemies/frost_knight.png",
    "scale": 1.8
@@ -846,7 +853,8 @@
     "gold": [
      8,
      15
-    ]
+    ],
+    "quality": "silver"
    },
    "sprite": "enemies/frost_hound.png",
    "scale": 1.8,
@@ -877,7 +885,8 @@
     "gold": [
      8,
      15
-    ]
+    ],
+    "quality": "silver"
    },
    "sprite": "enemies/void_brute.png",
    "scale": 1.8
@@ -900,7 +909,8 @@
     "gold": [
      8,
      15
-    ]
+    ],
+    "quality": "silver"
    },
    "sprite": "enemies/void_hound.png",
    "scale": 1.8,
@@ -935,6 +945,17 @@
      "reward": "level_orb"
     }
    ],
+   "phase_overrides": [
+    {
+     "min_enemies": 60,
+     "summon": {
+      "enemy": "slime",
+      "count": 8,
+      "interval": 8
+     }
+    }
+   ],
+   "enrage_after": 90,
    "skills": {
     "ground_slam": {
      "damage": 18,
@@ -953,7 +974,8 @@
     "gold": [
      25,
      40
-    ]
+    ],
+    "quality": "boss"
    },
    "sprite": "enemies/beast.png",
    "scale": 2.4
@@ -980,6 +1002,17 @@
      "reward": "level_orb"
     }
    ],
+   "phase_overrides": [
+    {
+     "min_enemies": 60,
+     "summon": {
+      "enemy": "mushroom",
+      "count": 8,
+      "interval": 8
+     }
+    }
+   ],
+   "enrage_after": 90,
    "skills": {
     "ground_slam": {
      "damage": 18,
@@ -998,7 +1031,8 @@
     "gold": [
      25,
      40
-    ]
+    ],
+    "quality": "boss"
    },
    "sprite": "enemies/treant_sapling.png",
    "scale": 2.4
@@ -1025,6 +1059,17 @@
      "reward": "level_orb"
     }
    ],
+   "phase_overrides": [
+    {
+     "min_enemies": 60,
+     "summon": {
+      "enemy": "sand_crab",
+      "count": 8,
+      "interval": 8
+     }
+    }
+   ],
+   "enrage_after": 90,
    "skills": {
     "ground_slam": {
      "damage": 18,
@@ -1043,7 +1088,8 @@
     "gold": [
      25,
      40
-    ]
+    ],
+    "quality": "boss"
    },
    "sprite": "enemies/stone_golem.png",
    "scale": 2.4
@@ -1070,6 +1116,17 @@
      "reward": "level_orb"
     }
    ],
+   "phase_overrides": [
+    {
+     "min_enemies": 60,
+     "summon": {
+      "enemy": "ice_soldier",
+      "count": 8,
+      "interval": 8
+     }
+    }
+   ],
+   "enrage_after": 90,
    "skills": {
     "ground_slam": {
      "damage": 18,
@@ -1088,7 +1145,8 @@
     "gold": [
      25,
      40
-    ]
+    ],
+    "quality": "boss"
    },
    "sprite": "enemies/frost_knight.png",
    "scale": 2.4
@@ -1115,6 +1173,17 @@
      "reward": "level_orb"
     }
    ],
+   "phase_overrides": [
+    {
+     "min_enemies": 60,
+     "summon": {
+      "enemy": "void_spawn",
+      "count": 8,
+      "interval": 8
+     }
+    }
+   ],
+   "enrage_after": 90,
    "skills": {
     "ground_slam": {
      "damage": 18,
@@ -1133,7 +1202,8 @@
     "gold": [
      25,
      40
-    ]
+    ],
+    "quality": "boss"
    },
    "sprite": "enemies/void_brute.png",
    "scale": 2.4
@@ -1185,11 +1255,31 @@
    },
    "drops": {
     "chest": 1,
+    "quality": "boss",
     "gold": [
      40,
      60
     ]
    },
+   "phase_overrides": [
+    {
+     "min_enemies": 60,
+     "summon": {
+      "enemy": "slime",
+      "count": 8,
+      "interval": 8
+     }
+    },
+    {
+     "min_enemies": 70,
+     "summon": {
+      "enemy": "bat",
+      "count": 11,
+      "interval": 7
+     }
+    }
+   ],
+   "enrage_after": 90,
    "phase_rewards": [
     {
      "at_hp": 0.66,
@@ -1255,8 +1345,28 @@
     "gold": [
      60,
      90
-    ]
+    ],
+    "quality": "boss"
    },
+   "phase_overrides": [
+    {
+     "min_enemies": 60,
+     "summon": {
+      "enemy": "mushroom",
+      "count": 8,
+      "interval": 8
+     }
+    },
+    {
+     "min_enemies": 70,
+     "summon": {
+      "enemy": "fog_wisp",
+      "count": 11,
+      "interval": 7
+     }
+    }
+   ],
+   "enrage_after": 90,
    "phase_rewards": [
     {
      "at_hp": 0.66,
@@ -1326,8 +1436,28 @@
     "gold": [
      80,
      120
-    ]
+    ],
+    "quality": "boss"
    },
+   "phase_overrides": [
+    {
+     "min_enemies": 60,
+     "summon": {
+      "enemy": "sand_crab",
+      "count": 8,
+      "interval": 8
+     }
+    },
+    {
+     "min_enemies": 70,
+     "summon": {
+      "enemy": "sand_bat",
+      "count": 11,
+      "interval": 7
+     }
+    }
+   ],
+   "enrage_after": 90,
    "phase_rewards": [
     {
      "at_hp": 0.66,
@@ -1397,8 +1527,28 @@
     "gold": [
      100,
      150
-    ]
+    ],
+    "quality": "boss"
    },
+   "phase_overrides": [
+    {
+     "min_enemies": 60,
+     "summon": {
+      "enemy": "ice_soldier",
+      "count": 8,
+      "interval": 8
+     }
+    },
+    {
+     "min_enemies": 70,
+     "summon": {
+      "enemy": "frost_crow",
+      "count": 11,
+      "interval": 7
+     }
+    }
+   ],
+   "enrage_after": 90,
    "phase_rewards": [
     {
      "at_hp": 0.66,
@@ -1488,8 +1638,36 @@
     "gold": [
      200,
      300
-    ]
+    ],
+    "quality": "boss"
    },
+   "phase_overrides": [
+    {
+     "min_enemies": 60,
+     "summon": {
+      "enemy": "void_spawn",
+      "count": 8,
+      "interval": 8
+     }
+    },
+    {
+     "min_enemies": 70,
+     "summon": {
+      "enemy": "void_eye",
+      "count": 11,
+      "interval": 7
+     }
+    },
+    {
+     "min_enemies": 80,
+     "summon": {
+      "enemy": "void_spawn",
+      "count": 14,
+      "interval": 6
+     }
+    }
+   ],
+   "enrage_after": 90,
    "phase_rewards": [
     {
      "at_hp": 0.66,
@@ -1523,7 +1701,8 @@
     "gold": [
      15,
      25
-    ]
+    ],
+    "quality": "bronze"
    },
    "sprite": "enemies/treasure_imp.png",
    "scale": 1.2,
@@ -1547,7 +1726,8 @@
     "gold": [
      8,
      12
-    ]
+    ],
+    "quality": "bronze"
    },
    "sprite": "enemies/treasure_imp.png",
    "scale": 1.2,

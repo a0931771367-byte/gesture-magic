@@ -10,6 +10,7 @@ export class CardSystem {
     this.extraChoices = extraChoices;
     this.offers = 0;
     this.rules = data.cardRules || {};
+    this.recent = new Map();        // id -> 最近出現次數（沒被選就降低權重，避免同一張卡一直出現）
   }
   slotsUsed(group) { let n = 0; for (const id of this.owned.keys()) if (GROUP(this.data.cards.get(id)?.type) === group) n++; return n; }
   slotLimit(group) { return this.data.config.slots?.[group] ?? 6; }
@@ -33,6 +34,7 @@ export class CardSystem {
     if (this.owned.has(c.id)) w *= this.rules.owned_weight_mult ?? 2;
     const late = this.rules.new_auto_weight_mult_after_level;
     if (late && c.type === 'auto' && !this.owned.has(c.id) && level >= late.level) w *= late.mult;
+    w *= (this.rules.recent_weight_mult ?? 0.45) ** (this.recent.get(c.id) || 0);
     return w;
   }
   pickWeighted(pool, level) {
@@ -75,15 +77,29 @@ export class CardSystem {
     // 保底卡不要永遠在第 1 格
     for (let i = picks.length - 1; i > 0; i--) { const j = Math.floor(this.rng.next() * (i + 1)); [picks[i], picks[j]] = [picks[j], picks[i]]; }
     this.offers++;
-    const opts = picks.map((c) => ({ id: c.id, card: c, level: (this.owned.get(c.id) || 0) + 1 }));
+    // 最近出現但沒被選的卡：權重遞減；每次抽卡全體衰減一次
+    for (const [id, k] of this.recent) { const v = k * 0.5; if (v < 0.2) this.recent.delete(id); else this.recent.set(id, v); }
+    for (const c of picks) this.recent.set(c.id, (this.recent.get(c.id) || 0) + 1);
+    // 稀有度：稀有＝直升 2 級、史詩＝直升 3 級（不超過上限；第一次升級不給，避免教學期混亂）
+    const R = this.rules.rarity || { rare: 0.14, epic: 0.03 };
+    const opts = picks.map((c) => {
+      const cur = this.owned.get(c.id) || 0, room = c.maxLevel - cur;
+      let steps = 1, rarity = 'common';
+      if (this.offers > 1 && room >= 2 && c.type !== 'fallback') {
+        const r = this.rng.next();
+        if (r < R.epic && room >= 3) { steps = 3; rarity = 'epic'; } else if (r < R.epic + R.rare) { steps = 2; rarity = 'rare'; }
+      }
+      return { id: c.id, card: c, level: cur + steps, from: cur, steps, rarity };
+    });
     if (!opts.length) for (const f of this.data.config.full_build_fallback || [{ id: '_heal', name: '回復藥水', desc: '回復 30 生命', effect: { heal: 30 } }, { id: '_gold', name: '金幣袋', desc: '金幣 +25', effect: { gold: 25 } }])
       opts.push({ id: f.id, card: { ...f, type: 'fallback', icon: f.effect?.heal ? '🍗' : '💰' }, level: 1 });
     return opts;
   }
-  add(id) {
+  add(id, steps = 1) {
     const c = this.data.cards.get(id);
     if (!c) return false;
-    this.owned.set(id, Math.min(c.maxLevel, (this.owned.get(id) || 0) + 1));
+    this.recent.delete(id);
+    this.owned.set(id, Math.min(c.maxLevel, (this.owned.get(id) || 0) + steps));
     return true;
   }
   availableEvolution() {

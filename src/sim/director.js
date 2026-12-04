@@ -14,7 +14,7 @@ export class Director {
     // 事件時間 ±15 秒隨機抖動（每局不一樣，玩家背不出時間表）；魔王、魔王前寶箱、清場不抖
     const J = sim.cfg.event_jitter ?? 15;
     for (const e of this.singles) {
-      if (e.type === 'boss' || e.type === 'clear_field' || e.reason === 'pre_boss' || e.t < 20) continue;
+      if (e.type === 'boss' || e.type === 'clear_field' || e.reason === 'pre_boss' || e.t <= 35) continue;   // 開場 35 秒內的（第一個寶箱）不抖，保證準時
       e.t = Math.max(15, e.t + sim.rng.range(-J, J));
     }
     const bossT = this.singles.find((e) => e.type === 'boss')?.t ?? Infinity;
@@ -27,12 +27,16 @@ export class Director {
   alive(type) { let n = 0; for (const e of this.sim.enemies.active) if (e.type === type) n++; return n; }
   hp(ev) { return (ev.hpMul ?? 1) * this.stageHp; }
   // 場上最少怪數：min_enemies_curve [[秒, 數量], …] 線性內插；沒有曲線就用固定值
+  //   副本自己的 min_enemies_curve 優先（設計部 v2.0 每章波形）；魔王戰再取魔王當前階段的 phase_overrides.min_enemies
   minEnemies(t) {
-    const c = this.rules.min_enemies_curve;
-    if (!c?.length) return t >= this.bossTime ? this.rules.boss_min_enemies : this.rules.min_enemies_on_field;
-    if (t <= c[0][0]) return c[0][1];
-    for (let i = 1; i < c.length; i++) if (t <= c[i][0]) { const [a, va] = c[i - 1], [b, vb] = c[i]; return Math.round(va + (vb - va) * (t - a) / (b - a)); }
-    return c[c.length - 1][1];
+    const c = this.stage.min_enemies_curve || this.rules.min_enemies_curve;
+    let v;
+    if (!c?.length) v = t >= this.bossTime ? this.rules.boss_min_enemies : this.rules.min_enemies_on_field;
+    else if (t <= c[0][0]) v = c[0][1];
+    else { v = c[c.length - 1][1]; for (let i = 1; i < c.length; i++) if (t <= c[i][0]) { const [a, va] = c[i - 1], [b, vb] = c[i]; v = Math.round(va + (vb - va) * (t - a) / (b - a || 1)); break; } }
+    const boss = this.sim.enemies.active.find((e) => e.boss);
+    const bm = boss?.def.phase_overrides?.[boss.phase]?.min_enemies;
+    return bm ? Math.max(v || 0, bm) : v;
   }
   update(dt, t) {
     const sim = this.sim;
@@ -69,20 +73,31 @@ export class Director {
     const min = this.minEnemies(t);
     // 保底補怪有速度上限（config.no_downtime_rules.topup_per_second，預設每秒 8 隻）：
     // 否則強力流派秒清整片時，保底會每幀瞬間補滿 → 無限刷經驗（v1.3 實測有局刷到 1.7 萬殺、82 級）
-    this.topupAcc = Math.min((this.topupAcc || 0) + dt * (this.rules.topup_per_second ?? 8), 10);
-    if (min && lastActive && sim.enemies.count < min) {
-      while (sim.enemies.count < min && this.topupAcc >= 1) { this.topupAcc -= 1; if (!sim.spawnEnemy(lastActive.enemy, { hpMul: this.hp(lastActive), xpMul: lastActive.xpMul ?? 1, pattern: 'front_arc' })) break; }
+    const bossOn = sim.enemies.active.some((e) => e.boss);
+    this.topupAcc = Math.min((this.topupAcc || 0) + dt * (this.rules.topup_per_second ?? 8) * (bossOn ? 3 : 1), bossOn ? 16 : 10);   // 魔王戰補得快一點：魔王戰要是全場最滿的時候
+    if (lastActive) this.lastTopup = lastActive;
+    const src = lastActive || this.lastTopup;   // 串流剛好空檔（例如魔王戰）也照樣補，用最近一段的怪
+    if (min && src && sim.enemies.count < min) {
+      while (sim.enemies.count < min && this.topupAcc >= 1) { this.topupAcc -= 1; if (!sim.spawnEnemy(src.enemy, { hpMul: this.hp(src), xpMul: src.xpMul ?? 1, pattern: 'front_arc' })) break; }
     }
 
     for (const e of this.singles) {
       if (e.done || t < e.t) continue;
       e.done = true;
       if (e.type === 'elite' || e.type === 'boss') {
-        const m = sim.spawnEnemy(e.enemy, { hpMul: this.hp(e), force: true, angle: sim.player.yaw + sim.rng.range(-0.25, 0.25), dist: e.type === 'boss' ? 17 : sim.data.enemies.get(e.enemy)?.behavior === 'wander' ? 12 : 20 });
+        let dist = e.type === 'boss' ? 15 : sim.data.enemies.get(e.enemy)?.behavior === 'wander' ? 12 : 20, angle = sim.player.yaw + sim.rng.range(-0.25, 0.25);
+        if (e.type === 'boss') {
+          // 魔王一定出現在玩家視野正前方 9～15m；前方是場地邊界就縮短距離，再不行才改到場地中央方向
+          const p = sim.player, inside = (d) => Math.hypot(p.x - Math.sin(angle) * d, p.z - Math.cos(angle) * d) < sim.arena - 3;
+          while (dist > 9 && !inside(dist)) dist -= 1;
+          if (!inside(dist)) { angle = Math.atan2(p.x, p.z); dist = 12; }
+          sim.introHold = sim.time + 2.2;   // 登場 2.2 秒內不跳升級選卡、不出其他提示
+        }
+        const m = sim.spawnEnemy(e.enemy, { hpMul: this.hp(e), force: true, angle, dist });
         if (m) { m.drops = e.drops || m.def.drops; sim.bus.emit(e.type === 'boss' ? 'boss:spawn' : 'elite:spawn', { id: m.id, enemy: e.enemy, name: m.def.name, x: m.x, z: m.z }); }
         if (e.type === 'boss' && sim.cfg.pre_boss_heal) { const p = sim.player; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * sim.cfg.pre_boss_heal); }
       } else if (e.type === 'event') sim.spawnEvent(e.kind, e);
-      else if (e.type === 'chest') { const p = sim.player; sim.dropGem(p.x - Math.sin(p.yaw) * 5, p.z - Math.cos(p.yaw) * 5, 0, 'chest', { source: e.reason || 'event' }); sim.bus.emit('event:chest', { reason: e.reason }); }
+      else if (e.type === 'chest') { const p = sim.player; sim.dropGem(p.x - Math.sin(p.yaw) * 5, p.z - Math.cos(p.yaw) * 5, 0, 'chest', { source: e.reason || 'event', quality: e.quality || null }); sim.bus.emit('event:chest', { reason: e.reason, quality: e.quality }); }
       else if (e.type === 'clear_field') sim.clearField(e.keep ?? 20);
     }
   }

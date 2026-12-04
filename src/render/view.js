@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { buildWorld } from './world.js';
 import { buildEnemyAtlas } from './atlas.js';
 import { BillboardBatch, GlowBatch } from './billboards.js';
+import { buildCamp } from './camp.js';
 import { Effects } from './fx.js';
 
 const SKILL_COLOR = { fire: 0xff8a3a, lightning: 0xcfe3ff, wind: 0x9fffd0, ice: 0x9fe6ff, meteor: 0xff7a20, rift: 0xd8b4ff, booger: 0x9be15d, arrow: 0xffe27a, orbit_orbs: 0xc89bff, wisp: 0x9fffe8, holy_aura: 0xfff0a0, thundercloud: 0xcfe3ff, enemy_shot: 0xff4a6a, boss_shot: 0xff3aa0 };
@@ -34,13 +35,14 @@ export class GameView {
 
   async attach(sim, data) {
     this.detach();
-    this.ready = false; this.sim = sim; this.data = data; this.townWorld = null;
+    this.ready = false; this.sim = sim; this.data = data; this.townWorld = null; this.camp = null;
     const scene = this.scene;
     scene.clear();
     this.world = buildWorld(scene, { arena: sim.arena, theme: sim.stage.theme, seed: hashStr(sim.stageId || 'x'), variant: sim.stage.id });
     this.atlas = this.atlas || await buildEnemyAtlas(data.enemies);
     if (this.sim !== sim) return;   // 等圖集時已換局
     this.enemyBatch = new BillboardBatch(scene, this.atlas, sim.maxEnemies + 120, scene.fog);
+    this.nearBatch = new BillboardBatch(scene, this.atlas, 96, scene.fog, { smooth: true });   // 貼近鏡頭的怪：平滑淡化
     // 腳下圓形假陰影
     const shGeo = new THREE.CircleGeometry(1, 12); shGeo.rotateX(-Math.PI / 2);
     this.shadows = new THREE.InstancedMesh(shGeo, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }), sim.maxEnemies + 120);
@@ -67,7 +69,9 @@ export class GameView {
       b.on('fx:rift', (e) => { this.fx.rift(e.points); if (e.hits) this.addShake(0.12); }),
       b.on('fx:meteor_warn', (e) => this.fx.meteorWarn(e.x, e.z, e.r, e.delay)),
       b.on('fx:nova', (e) => this.fx.nova(e.x, e.z, e.r)),
-      b.on('zone:spawn', (z) => { if (z.kind === 'hazard') this.fx.hazard(z.x, z.z, z.r, Math.max(0.2, z.delay || 0.8)); else if (z.kind === 'fire') this.fx.fireZone(z.x, z.z, z.r, z.life); }),
+      b.on('zone:spawn', (z) => { if (z.kind === 'hazard') this.fx.hazard(z.x, z.z, z.r, Math.max(0.2, z.delay || 0.8)); else if (z.kind === 'fire') this.fx.fireZone(z.x, z.z, z.r, z.life); else if (z.kind === 'defend') this.fx.defendZone(z); }),
+      b.on('player:dodge', (e) => { if (e.fromX == null) return; for (let i = 0; i <= 6; i++) { const k = i / 6; this.fx.particles.burst(e.fromX + (e.x - e.fromX) * k, 1.0, e.fromZ + (e.z - e.fromZ) * k, 0xbfe8ff, 2, 1.2, 0.5, 0.35, 0); } }),
+      b.on('enemy:windup', (e) => { if (e.kind === 'fuse') { const en = sim.enemies.active.find((x) => x.id === e.id); if (en) this.fx.hazard(e.x, e.z, en.def.blast_radius ?? 2.5, Math.max(0.3, en.timer || 0.75)); } }),
       b.on('zone:end', (z) => { if (z.kind === 'hazard' && z.r > 3) this.addShake(0.15); }),
       b.on('boss:defeated', (e) => { this.addShake(0.9); this.fx.particles.burst(e.x, 2, e.z, 0xffd36b, 80, 12, 1.4, 1.2); this.fx.nova(e.x, e.z, 14, 0xffd36b); }),
       b.on('enemy:hit', (e) => {
@@ -77,7 +81,7 @@ export class GameView {
       b.on('enemy:die', (e) => {
         const def = data.enemies.get(e.type);
         this.fx.particles.burst(e.x, (e.y || 0) + 0.6, e.z, def?.color || '#ffffff', e.elite || e.boss ? 30 : 8, 5, 0.6, 0.7);
-        if (this.corpses.length < 80) this.corpses.push({ ...e, def, t: 0 });
+        if (this.corpses.length < 80 || e.boss) this.corpses.push({ ...e, def, t: 0 });
         if (e.boss) this.addShake(0.8);
       }),
       b.on('player:hurt', (e) => { this.addShake(0.25); }),
@@ -90,24 +94,30 @@ export class GameView {
   detach() { (this.offs || []).forEach((f) => f()); this.offs = []; }
   addShake(v) { this.shake = Math.max(this.shake, v); }
   // 城鎮背景：白天的小村莊（序章之前的家），鏡頭緩慢環繞
-  showTownScene() {
+  // 城鎮：村莊廢墟旁的營地（營火、看得見的艾德、每通關一關多一樣東西）
+  showTownScene(progress = 0) {
     this.scene.clear();
-    this.townWorld = buildWorld(this.scene, { arena: 10, theme: 'hamlet', seed: 11 });
+    this.townWorld = buildWorld(this.scene, { arena: 12, theme: 'camp', seed: 11 });
+    this.camp = buildCamp(this.scene, progress);
     this.townT = 0;
+    return this.camp;
   }
   renderIdle(dt) {
     if (!this.townWorld) return;
     this.townT += dt;
-    const a = this.townT * 0.05, cam = this.camera;
-    cam.position.set(Math.cos(a) * 16, 4.5, Math.sin(a) * 16);
-    cam.lookAt(0, 2.5, 0);
+    // 鏡頭：坐在營火對面看著艾德，輕輕左右擺動（畫面左半是營地，右半給 UI 面板）
+    const a = Math.sin(this.townT * 0.12) * 0.12, cam = this.camera;
+    cam.position.set(2.6 + Math.sin(a) * 9, 2.6, 8.2 + Math.cos(a) * 0.6);
+    cam.lookAt(-0.6, 1.3, 0.4);
+    if (cam.fov !== 60) { cam.fov = 60; cam.updateProjectionMatrix(); }
     this.townWorld.sky.position.copy(cam.position);
     this.townWorld.update?.(this.townT);
+    this.camp?.update(this.townT, dt);
     this.renderer.render(this.scene, cam);
   }
   // 回城：把戰場整個清掉，城鎮畫面後面不會殘留怪物與特效
   clearScene() {
-    this.detach(); this.sim = null; this.townWorld = null;
+    this.detach(); this.sim = null; this.townWorld = null; this.camp = null;
     this.scene.clear(); this.scene.fog = null; this.scene.background = new THREE.Color(0x0d0f22);
     this.corpses.length = 0; this.damageTexts.length = 0; this.shake = 0;
     this.renderer.render(this.scene, this.camera);
@@ -153,6 +163,9 @@ export class GameView {
     cam.rotation.set(-0.06 + ny * sh * 0.04, p.yaw + nx * sh * 0.04, 0, 'YXZ');
     this.world.sky.position.copy(cam.position);
     this.world.update?.(sim.time);
+    // 特效強度：舒適度設定 ×（魔王倒下後到結算前壓到 35%，讓死亡演出不被技能特效蓋住）
+    const fxk = (settings.fxIntensity ?? 1) * (sim.victoryAt ? 0.35 : 1);
+    this.fx.setIntensity(fxk); if (this.glow) this.glow.uGain.value = fxk;
     // 環境粒子：起火房子冒出的火星、空中飄的餘燼
     if (this.world.emberColor != null) {
       this.emberT = (this.emberT || 0) + dt;
@@ -165,8 +178,9 @@ export class GameView {
     }
 
     // 怪物看板 + 陰影
-    const eb = this.enemyBatch, m4 = new THREE.Matrix4(), t = sim.time;
+    const eb = this.enemyBatch, m4 = new THREE.Matrix4(), t = sim.time, cp = this.camera.position;
     eb.begin(); let si = 0;
+    const near = [];
     for (const e of sim.enemies.active) {
       const def = e.def, base = this.atlas.index.get(e.type) ?? 0, size = def.size || 1.2;
       const walk = (Math.floor(e.anim * (3 + e.speed)) % 2), frame = base + (e.flash > 0 ? 2 : walk);
@@ -175,17 +189,36 @@ export class GameView {
       const warn = e.state === 'windup' || e.state === 'aim' || e.state === 'fuse';
       const windup = warn ? 1 + Math.sin(t * (e.state === 'fuse' ? 60 : 40)) * 0.08 : 1;
       const tint = e.frozen > 0 ? [0.6, 0.85, 1.3] : warn ? (Math.sin(t * 24) > 0 ? [1.7, 0.6, 0.5] : [1.2, 0.8, 0.7]) : null;
-      eb.push(e.x, (e.y || 0) + bounce, e.z, size * windup, size * (e.state === 'dash' ? 0.9 : 1), frame, e.flash > 0 ? (e.boss ? 0.3 : 0.6) : 0, 1, tint);
+      // 離鏡頭的「表面距離」：大隻的魔王／精英身體大，提早開始淡化；2～3m 內淡到約 10%，只剩輪廓
+      const dc = Math.hypot(e.x - cp.x, e.z - cp.z), ds = dc - (e.r || 0.6) * 0.8;
+      const fade = Math.min(1, Math.max(e.boss || e.elite ? 0.08 : 0.14, (ds - 0.4) / (e.boss || e.elite ? 3.2 : 2.2)));
+      const args = [e.x, (e.y || 0) + bounce, e.z, size * windup, size * (e.state === 'dash' ? 0.9 : 1), frame, e.flash > 0 ? (e.boss ? 0.3 : 0.6) : 0, fade, tint];
+      if (fade < 0.98) near.push({ dc, args }); else eb.push(...args);
       m4.makeScale(size * 0.45, 1, size * 0.45); m4.setPosition(e.x, 0.04, e.z); this.shadows.setMatrixAt(si++, m4);
     }
     for (let i = this.corpses.length - 1; i >= 0; i--) {
       const c = this.corpses[i]; c.t += dt;
-      const life = c.boss ? 1.2 : 0.35, k = c.t / life;
+      const life = c.boss ? 2.4 : 0.35, k = c.t / life;
       if (k >= 1) { this.corpses.splice(i, 1); continue; }
+      if (c.boss) {
+        // 魔王倒下：先白閃抖動 0.5 秒，再慢慢攤平／倒下、往下沉，最後淡出
+        const S = c.def?.size || 4, q = Math.max(0, (k - 0.2) / 0.8), shake = k < 0.2 ? Math.sin(c.t * 70) * 0.25 : 0;
+        const flash = k < 0.2 ? 0.35 + 0.15 * Math.sin(c.t * 40) : Math.max(0, 0.3 - q);
+        if (k < 0.2 && Math.random() < 0.5) this.fx.particles.burst(c.x + (Math.random() - 0.5) * S, 0.5 + Math.random() * S * 0.6, c.z + (Math.random() - 0.5) * S, 0xffe08a, 3, 3, 0.7, 0.5, 0.5);
+        // 離鏡頭近也照樣淡化（跟活著時一樣），整隻倒下的過程看得到、不會一片白蓋住畫面
+        const dc = Math.hypot(c.x - cp.x, c.z - cp.z), fade = Math.min(1, Math.max(0.25, (dc - S * 0.4) / 4));
+        const end = k > 0.82 ? 1 - (k - 0.82) / 0.18 : 1;
+        const args = [c.x + shake, -q * 0.4, c.z, S * (1 + q * 0.9), S * Math.max(0.1, 1 - q * 1.05), (this.atlas.index.get(c.type) ?? 0) + 3, flash, fade * end, [1 - q * 0.4, 1 - q * 0.45, 1 - q * 0.4]];
+        near.push({ dc, args });
+        continue;
+      }
       const size = (c.def?.size || 1.2) * (1 - k * 0.6);
       eb.push(c.x, (c.y || 0) * (1 - k), c.z, size * (1 + k * 0.4), size, (this.atlas.index.get(c.type) ?? 0) + 3, 1 - k, 1);
     }
     eb.end();
+    const nb = this.nearBatch; nb.begin();
+    near.sort((a, b) => b.dc - a.dc); for (const n of near) nb.push(...n.args);
+    nb.end();
     this.shadows.count = si; this.shadows.instanceMatrix.needsUpdate = true;
 
     // 投射物、環繞光球、追蹤彈：加亮光點
@@ -213,7 +246,7 @@ export class GameView {
     gm.count = gi; gm.instanceMatrix.needsUpdate = true; if (gm.instanceColor) gm.instanceColor.needsUpdate = true;
     const chest = this.chests[0];
     this.chestMesh.visible = !!chest;
-    if (chest) { this.chestMesh.position.set(chest.x, 0.5 + Math.sin(t * 3) * 0.1, chest.z); this.chestMesh.rotation.y = t; g.push(chest.x, 1, chest.z, 4, 0xffd36b); }
+    if (chest) { this.chestMesh.material.color.set({ bronze: 0xb87333, silver: 0xd8e0ec, gold: 0xffc83a, boss: 0xff6ad5 }[chest.quality] || 0xd8a040); this.chestMesh.position.set(chest.x, 0.5 + Math.sin(t * 3) * 0.1, chest.z); this.chestMesh.rotation.y = t; g.push(chest.x, 1, chest.z, 4, 0xffd36b); }
     g.end();
 
     // 光環與祭壇

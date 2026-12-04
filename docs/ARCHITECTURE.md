@@ -165,3 +165,25 @@ npm run sim -- mage prologue 1      # 無畫面跑一局，印出升級時間點
 ## 7. 部署
 
 `.github/workflows/deploy.yml`：push 到 `main` 自動跑測試、建置、發佈到 GitHub Pages（需在 repo Settings → Pages → Source 選 **GitHub Actions**，只要設定一次）。舊版原型在 `/legacy/`。
+
+## 第四輪新增（v2.0 資料、審查第三輪修正）
+
+**指令（commandBus）**
+- `{ type: 'reroll' }`：選卡畫面重抽（每局 1 次＋天賦／裝備的 `reroll`）。鍵盤是選卡時按 R。手勢部若要支援，在選卡選單送這個指令即可，一樣受 600ms 防誤觸保護。
+- `{ type: 'look', dyaw, fade: true }`：瞬間轉向並讓畫面黑幕眨一下（舒適度「淡出淡入轉身」）。
+
+**設定（save.settings）**：`turnMode`（smooth／fade／instant）、`fxIntensity`（0.3–1，特效與閃光）、`hurtVignette`（0–1，受傷紅暈）。視窗失焦（blur）與分頁隱藏都會自動暫停。
+
+**設計部 v2.0 欄位（程式端已支援）**
+- `waves.stages[id].min_enemies_curve`（優先於 config）、`profile`（城鎮「本關節奏」顯示）。
+- 事件 `signature:true`；`bell_tower`（守護據點）與 `void_eclipse`（怪物／經驗加倍）已實作，其他 kind 走 fallback。`fallback.drops_last`：該批怪的最後一隻掉寶箱。
+- 寶箱品質 `drops.quality`／chest 事件 `quality`，升級次數看 `config.chest_qualities`；`boss` 品質＝魔王倒下當下自動開（保證進化＋3 次升級＋金幣＋裝備）。
+- 魔王 `phase_overrides[]`（`min_enemies`、`summon{enemy,count,interval}`）、`enrage_after`（從登場起算，HUD 最後 60 秒倒數）。
+- `config.early_game.pickup_radius_mul`／`enemy_damage_mul`（[[秒, 倍率]] 線性內插）、`no_downtime_rules.max_seconds_without_levelup`（超過就讓下一隻擊殺掉升級球，升級球會自己飛向玩家）。
+- 卡片稀有度：`cards.rules.rarity = { rare, epic }`（預設 0.14／0.03；稀有直升 2 級、史詩直升 3 級），`recent_weight_mult`（最近出現沒選的卡降權重，預設 0.45）。
+
+**呈現規則（第四輪）**
+- 魔王／精英／半徑 ≥1.2m 的怪不會和鏡頭重疊（身體邊緣離玩家至少 0.6m）；跳砸落點離玩家至少「魔王半徑＋1.5m」。
+- 貼近鏡頭的怪改走另一批平滑半透明繪製（由遠到近排序，留輪廓），不再用網點。
+- 玩家站在還沒爆的預警圈（魔王招式、事件落點、自爆怪引信）內：畫面邊框閃爍＋指向最短逃出方向的箭頭。
+- 魔王登場 2.2 秒內不跳選卡、不出其他提示；魔王倒下時正在選卡會直接收掉。

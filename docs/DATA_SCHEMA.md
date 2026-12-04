@@ -39,13 +39,15 @@
 | `gesture_damage_bonus` | 用手勢施放主動招時傷害 +25% |
 | `keyboard_cast_lock` | 鍵盤滑鼠施放法師招式的最短間隔 0.6 秒（手勢結印約 0.9 秒，避免鍵盤遠強於手勢） |
 | `global_cast_lock` | 兩次主動招最短間隔 |
+| `chest_qualities` / `boss_chest` | 寶箱品質與升級次數；魔王死亡掉 boss 品質大寶箱（保證進化＋金幣＋裝備） |
+| `early_game` | 新手保護：`pickup_radius_mul`、`enemy_damage_mul`，[[秒, 倍率]] 線性內插 |
 | `pre_boss_heal` | 魔王出場時回復最大生命的比例 |
 | `gem_merge_over` / `gem_magnet_level_up` | 寶石合併門檻；升級時吸回全場寶石 |
 | `heal_drop_*` / `gold_drop_chance` | 擊殺掉雞腿、金幣 |
 | `chest_choices` | 寶箱一次給 1/3/5 個升級的機率 |
 | `max_active_slots` / `max_passive_slots` / `card_max_level` / `choices_per_level` / `reroll_per_run` | 選卡規則 |
 | `full_build_fallback` | 卡全滿時給的替代選項 |
-| `no_downtime_rules` | 防冷場：30 秒沒獎勵就保底掉大寶石；`min_enemies_curve` [[秒, 最少在場數],…] 線性內插（取代固定 min_enemies_on_field）；`levelup_min_interval` 連續升級的選卡畫面間隔，多的經驗排隊不連跳 |
+| `no_downtime_rules` | 防冷場：30 秒沒獎勵就保底掉大寶石；`min_enemies_curve` [[秒, 最少在場數],…] 線性內插（取代固定 min_enemies_on_field）；`levelup_min_interval` 連續升級的選卡畫面間隔，多的經驗排隊不連跳；`max_seconds_without_levelup` 25 秒沒升級就讓下一隻擊殺掉 level_orb；`topup_per_second` 保底補怪限速 |
 
 ### classes.json
 `classes[]`：`id`、`name`、`unlock`（`start` 或通關的副本 id）、`difficulty`(1–3)、`stats`（`max_hp` `move_speed` `armor` `crit` `regen`）、`skills[]`。
@@ -70,11 +72,13 @@
   - `on_death.spawn/count`：死亡分裂。
   - `fly`、`knockback_resist`(0–1)、`freeze_resist`(0–1，魔王 0.75＝凍結時間 x0.25)。
 - 精英：`elite: true`、`drops.chest`、`scale`。
-- 魔王／守關者：`boss: true`（守關者另有 `guardian: true`）、`phase_rewards[]`（血量降到 `at_hp` 時掉 `reward`；`level_orb`＝撿到剛好升一級的經驗球）、`phases[]`（`until_hp` 血量比例以上使用的 `skills`）、`skills{}`（每招參數）。
+- 魔王／守關者：`boss: true`（守關者另有 `guardian: true`）、`phase_overrides[]`（與 phases 對齊：`min_enemies` 該階段最少在場數、`summon {enemy,count,interval}` 定時召喚）、`enrage_after`（出場幾秒後狂暴）、`phase_rewards[]`（血量降到 `at_hp` 時掉 `reward`；`level_orb`＝撿到剛好升一級的經驗球）、`phases[]`（`until_hp` 血量比例以上使用的 `skills`）、`skills{}`（每招參數）。
 - 實際血量 ＝ `hp × 副本 hpMul × 事件 hpMul`；實際傷害 ＝ `damage × 副本 damageMul`。
 
 ### waves.json
-`stages{stageId}`：`chapter` `name` `theme` `hpMul` `damageMul` `densityMul` `mechanic`（地形機制）`boss` `duration_target` `rewards` `events[]`。
+`stages{stageId}`：`chapter` `name` `theme` `hpMul` `damageMul` `densityMul` `mechanic`（地形機制）`boss` `duration_target` `rewards` `profile`（本章波形名稱，顯示用）`min_enemies_curve`（本副本的保底曲線，優先於 config）`events[]`。
+
+寶箱品質：`drops.quality` 或 chest 事件的 `quality`＝`bronze`/`silver`/`gold`/`boss`，對應 config.chest_qualities 的升級次數。專屬事件帶 `signature: true`，fallback 可帶 `drops_last`（最後一隻掉的寶箱）。
 
 `events[]` 型別：
 

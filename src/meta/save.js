@@ -11,7 +11,7 @@ export function defaultSave() {
     equipped: { weapon: null, armor: null, accessory1: null, accessory2: null },   // slot -> uid
     unlockedClasses: ['mage'], clearedStages: [], unlockedStages: ['p_1'],
     selectedClass: 'mage',
-    settings: { turnSpeed: 1, mouseSensitivity: 1, screenShake: true, viewBob: true, fov: 70, moveMode: 'proto', volume: 0.8, showRadar: true, handedness: 'right', tutorialDone: false },
+    settings: { turnSpeed: 1, mouseSensitivity: 1, screenShake: true, viewBob: true, fov: 70, turnMode: 'smooth', fxIntensity: 1, hurtVignette: 1, moveMode: 'proto', volume: 0.8, showRadar: true, handedness: 'right', tutorialDone: false },
     stats: { runs: 0, wins: 0, kills: 0, bestTime: 0, playSeconds: 0 },
     best: {},                         // stageId -> 最久存活秒數
     history: [],                      // 最近 20 局結果（審查與平衡用）

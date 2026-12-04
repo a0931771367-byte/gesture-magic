@@ -18,6 +18,9 @@ export class Hud {
       <div class="story"></div>
       <div class="picked"></div>
       <div class="hurt"></div>
+      <div class="danger"><span>⚠ 離開紅圈！</span></div>
+      <div class="blink"></div>
+      <div class="dodgev"></div>
       <canvas class="overlay"></canvas>
       <div class="crosshair"></div>`;
     this.el = {
@@ -39,10 +42,20 @@ export class Hud {
     this.skillEls = new Map([...this.el.skills.children].map((e) => [e.dataset.id, { root: e, cd: e.querySelector('.cd') }]));
     this.last = {};
     const b = sim.bus;
-    b.on('player:hurt', (e) => { this.hurtA = 0.8; this.hurtFrom = e.fromX != null ? { x: e.fromX, z: e.fromZ } : null; });
-    b.on('boss:spawn', (e) => this.splash(`${e.name} 出現了！`, '#ff6a6a'));
+    b.on('player:hurt', (e) => { this.hurtA = 0.8 * (this.settings.hurtVignette ?? 1); this.hurtFrom = e.fromX != null ? { x: e.fromX, z: e.fromZ } : null; });
+    b.on('boss:spawn', (e) => { this.el.toast.classList.remove('show'); this.toastT = 0; this.splash(`${e.name} 出現了！`, '#ff6a6a', 'boss'); this.root.classList.add('boss-intro'); setTimeout(() => this.root.classList.remove('boss-intro'), 2600); });
     b.on('elite:spawn', (e) => this.toast(`⚠️ 精英：${e.name}`));
-    b.on('chest:open', (e) => this.toast(e.evolution ? `${e.evolution.icon} 進化！${e.evolution.name}` : e.item ? `🎁 獲得裝備：${e.item.name}（+${e.gold} 金幣）` : `💰 +${e.gold} 金幣`, 3));
+    b.on('chest:open', (e) => {
+      const ups = (e.upgrades || []).map((u) => `${u.card?.icon || ''}${u.card?.name || u.id} Lv${u.level}`).join('、');
+      const head = { bronze: '🟫 銅寶箱', silver: '⬜ 銀寶箱', gold: '🟨 金寶箱', boss: '👑 魔王大寶箱' }[e.quality] || '🎁 寶箱';
+      const body = [e.evolution ? `${e.evolution.icon} 進化！${e.evolution.name}` : '', ups ? `升級 ${ups}` : '', e.item ? `裝備：${e.item.name}` : '', `+${e.gold} 金幣`].filter(Boolean).join('　');
+      if (e.quality === 'boss') { setTimeout(() => this.chestBanner(head, body), 1300); return; }   // 先讓「擊敗 XXX！」大字出完
+      this.toast(`${head}｜${body}`, e.quality === 'gold' ? 4 : 3);
+    });
+    b.on('event:cleared', (e) => this.toast(`✅ ${e.name || '事件'}完成！掉落${{ bronze: '銅', silver: '銀', gold: '金' }[e.quality] || ''}寶箱`, 3));
+    b.on('reward:guarantee', () => this.toast('✨ 升級球出現了！', 2));
+    b.on('boss:enrage', () => this.splash('魔王狂暴了！', '#ff4a4a'));
+    b.on('boss:summon', () => this.toast('👑 魔王召喚了手下！', 1.8));
     b.on('event:spawn', (e) => {
       if (e.kind === 'altar') this.toast('✨ 前方出現回復祭壇');
       else if (e.name) this.toast(`❗ ${e.name}${e.desc && !e.fallback ? `：${e.desc}` : ''}`, 3.2);
@@ -55,9 +68,17 @@ export class Hud {
     b.on('skill:cast', (e) => { const s = this.skillEls.get(e.skill); if (s) { s.root.classList.remove('fire'); void s.root.offsetWidth; s.root.classList.add('fire'); } });
     b.on('boss:defeated', (e) => this.splash(`擊敗 ${e.name || '魔王'}！`, '#ffd36b'));
     b.on('player:revive', () => this.splash('不死鳥！復活', '#ffb84a'));
+    b.on('player:dodge', () => { const d = this.root.querySelector('.dodgev'); d.classList.remove('go'); void d.offsetWidth; d.classList.add('go'); });
+  }
+  // 魔王大寶箱：畫面中央的大橫幅（結算前最後一個高潮）
+  chestBanner(head, body) {
+    let el = this.root.querySelector('.chestbanner');
+    if (!el) { el = document.createElement('div'); el.className = 'chestbanner'; this.root.appendChild(el); }
+    el.innerHTML = `<div class="h">${head}</div><div class="b">${body.replace(/[&<>]/g, '')}</div>`;
+    el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
   }
   setSelected(id) { for (const [k, v] of this.skillEls || []) v.root.classList.toggle('sel', k === id); }
-  splash(text, color = '#fff') { const s = this.el.splash; s.textContent = text; s.style.color = color; s.classList.remove('go'); void s.offsetWidth; s.classList.add('go'); }
+  splash(text, color = '#fff', kind = '') { const s = this.el.splash; s.textContent = text; s.style.color = color; s.classList.remove('go', 'boss'); void s.offsetWidth; s.classList.add('go'); if (kind) s.classList.add(kind); }
   // 升級選卡時把戰鬥資訊收起來（魔王血條、提示、箭頭、雷達、準心），只留選卡畫面
   setChoosing(on) {
     this.choosing = !!on; this.root.classList.toggle('choosing', this.choosing);
@@ -71,7 +92,7 @@ export class Hud {
   }
   // 開場劇情：一句一句淡入（用遊戲時間計，選卡／暫停時會停住）
   storyLines(lines = [], gap = 1.6, start = 1.2) {
-    this.storyQ = lines.map((t, i) => ({ t, at: start + i * gap, until: start + i * gap + gap + 1.2 }));
+    this.storyQ = lines.map((t, i) => ({ t, at: start + i * gap, until: start + i * gap + gap - 0.15 + (i === lines.length - 1 ? 1.2 : 0) }));   // 一次一句，最後一句多停一下
     this.storyT = 0; this.el.story.innerHTML = '';
   }
   tickStory(dt) {
@@ -82,7 +103,9 @@ export class Hud {
     if (html !== this.lastStory) { this.lastStory = html; this.el.story.innerHTML = html; }
     if (this.storyT > this.storyQ[this.storyQ.length - 1].until) { this.storyQ = null; this.el.story.innerHTML = ''; }
   }
-  toast(text, sec = 2.2) { this.el.toast.textContent = text; this.el.toast.classList.add('show'); this.toastT = sec; }
+  // 淡出淡入轉身：黑幕眨一下（0.18 秒）
+  blink() { const b = this.root.querySelector('.blink'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
+  toast(text, sec = 2.2) { if (this.sim?.introHold > this.sim?.time) return; this.el.toast.textContent = text; this.el.toast.classList.add('show'); this.toastT = sec; }
 
   update(dt, view, aim) {
     const s = this.sim.snapshot(), L = this.last, el = this.el;
@@ -100,13 +123,38 @@ export class Hud {
       if (e.q !== q) { e.q = q; e.cd.style.height = `${k * 100}%`; e.root.classList.toggle('ready', q === 0); }
     }
     el.boss.classList.toggle('hidden', !s.boss);
-    if (s.boss) { el.bossName.textContent = s.boss.def.name; el.bossBar.style.width = `${Math.max(0, s.boss.hp / s.boss.maxHp * 100)}%`; }
+    if (s.boss) {
+      const ea = s.boss.def.enrage_after, left = ea ? Math.ceil(ea - s.boss.age) : null;
+      set('bossName', `${s.boss.def.name}|${s.boss.enraged ? 'E' : left}`, () => (el.bossName.textContent = `${s.boss.def.name}${s.boss.enraged ? '　🔥 狂暴中' : left != null && left <= 60 ? `　狂暴倒數 ${left} 秒` : ''}`));
+      el.bossBar.style.width = `${Math.max(0, s.boss.hp / s.boss.maxHp * 100)}%`;
+    }
+    // 守護據點進度
+    const dz = this.sim.zones.active.find((z) => z.kind === 'defend' && !z.done);
+    set('defend', dz ? `${Math.floor(dz.prog)}|${dz.inside}` : '', (v) => {
+      let d = this.root.querySelector('.defend'); if (!d) { d = document.createElement('div'); d.className = 'defend'; this.root.appendChild(d); }
+      d.hidden = !v; if (v) d.innerHTML = `🔔 ${dz.name || '守護據點'}　<b>${Math.floor(dz.prog)} / ${dz.need} 秒</b>${dz.inside ? '' : '　<span>回到金色圈內！</span>'}<i style="width:${dz.prog / dz.need * 100}%"></i>`;
+    });
     this.hurtA = Math.max(0, this.hurtA - dt * 1.6); el.hurt.style.opacity = this.hurtA.toFixed(2);
     this.tickStory(dt);
     set('shield', !!this.sim.player.shield, (v) => this.root.classList.toggle('shielded', v));
     if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) el.toast.classList.remove('show'); }
     if (aim) { el.cross.style.left = `${aim.x * 100}%`; el.cross.style.top = `${aim.y * 100}%`; }
     this.drawOverlay(view);
+  }
+
+  // 玩家所在的、還沒爆的預警圈（魔王跳砸、落石、自爆怪引信）；回傳最危險（最快爆）的那個
+  dangerZone() {
+    const sim = this.sim, p = sim.player; let best = null;
+    for (const z of sim.zones.active) {
+      if (z.kind !== 'hazard' || z.fired || !(z.delay > z.t)) continue;
+      if (Math.hypot(p.x - z.x, p.z - z.z) < z.r + 0.4 && (!best || z.delay - z.t < best.left)) best = { x: z.x, z: z.z, left: z.delay - z.t };
+    }
+    for (const e of sim.enemies.active) {
+      if (e.state !== 'fuse') continue;
+      const R = e.def.blast_radius ?? 2.5;
+      if (Math.hypot(p.x - e.x, p.z - e.z) < R + 0.5 && (!best || e.timer < best.left)) best = { x: e.x, z: e.z, left: e.timer };
+    }
+    return best;
   }
 
   drawOverlay(view) {
@@ -123,50 +171,77 @@ export class Hud {
       g.strokeText(d.v, s.x, s.y); g.fillText(d.v, s.x, s.y);
     }
     g.globalAlpha = 1;
-    // 畫面外來襲提示：貼著安全區邊緣（避開下方技能列），只畫最危險的 4 個；
-    // 近身（<4m）或正在蓄力的怪會脈動，精英橘色、魔王用大型粉紅提示
+    // 畫面外來襲提示：只畫最危險的 3 個，形狀依威脅種類不同（色盲也分得出來）：
+    //   一般＝小三角、正在蓄力衝撞＝大型雙箭頭（閃爍）、瞄準射擊＝帶準星的圓、引信自爆＝爆炸星形
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
     const threats = [];
     let boss = null;
     for (const e of sim.enemies.active) {
       const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz) || 0.01;
       const rel = Math.atan2(dx * -fz + dz * fx, dx * fx + dz * fz);    // 0 = 正前方，正值＝右邊
-      const inView = Math.abs(rel) < 0.62 && d > 2.2;                  // 約 70° 視野內、且不是貼臉
+      const inView = Math.abs(rel) < 0.62 && d > 2.2;
       if (e.boss) { boss = { rel, d, inView }; continue; }
       if (inView || d > 14) continue;
-      const warn = e.state === 'windup' || e.state === 'aim' || e.state === 'fuse';
-      threats.push({ rel, d, warn, elite: e.elite, score: (14 - d) + (warn ? 8 : 0) + (e.elite ? 6 : 0) });
+      const kind = e.state === 'windup' || e.state === 'dash' ? 'dash' : e.state === 'aim' ? 'shot' : e.state === 'fuse' ? 'fuse' : 'near';
+      threats.push({ rel, d, kind, elite: e.elite, score: (14 - d) + (kind !== 'near' ? 10 : 0) + (e.elite ? 6 : 0) });
     }
     threats.sort((a, b) => b.score - a.score);
     const mL = 40, mT = 70, mR = 40, mB = 150;    // 安全區邊界
-    const edge = (rel) => {   // 從畫面中心沿方向射出，交在安全區矩形上
+    const edge = (rel, inset = 0) => {
       const sx = Math.sin(rel), sy = -Math.cos(rel), cx = W / 2, cy = H / 2;
-      const kx = sx > 0 ? (W - mR - cx) / sx : sx < 0 ? (mL - cx) / sx : Infinity;
-      const ky = sy > 0 ? (H - mB - cy) / sy : sy < 0 ? (mT - cy) / sy : Infinity;
+      const kx = sx > 0 ? (W - mR - inset - cx) / sx : sx < 0 ? (mL + inset - cx) / sx : Infinity;
+      const ky = sy > 0 ? (H - mB - inset - cy) / sy : sy < 0 ? (mT + inset - cy) / sy : Infinity;
       const k = Math.min(kx, ky); return [cx + sx * k, cy + sy * k];
     };
     const now = performance.now() / 1000;
-    for (const a of threats.slice(0, 4)) {
-      const [x, y] = edge(a.rel), near = a.d < 4, pulse = near || a.warn ? 0.75 + 0.25 * Math.sin(now * 14) : 1;
-      const s = (12 + Math.max(0, 14 - a.d) * 1.3) * pulse;
+    for (const a of threats.slice(0, 3)) {
+      const [x, y] = edge(a.rel, a.kind === 'near' ? 0 : 14);
+      const big = a.kind !== 'near', blinkOn = big ? Math.sin(now * 16) > -0.3 : true;
+      if (!blinkOn) continue;
+      const s = big ? 30 : 11 + Math.max(0, 14 - a.d) * 0.9;   // 依距離縮放；有招式的放大 2 倍以上
       g.save(); g.translate(x, y); g.rotate(a.rel);
-      g.globalAlpha = Math.min(1, 0.45 + (14 - a.d) / 14 * 0.55);
-      g.fillStyle = a.warn ? '#ffe14a' : a.elite ? '#ffa03a' : '#ff4a4a'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.75, s * 0.45); g.lineTo(0, s * 0.15); g.lineTo(-s * 0.75, s * 0.45); g.closePath(); g.fill(); g.stroke();
-      g.restore();
+      g.globalAlpha = big ? 1 : Math.min(1, 0.4 + (14 - a.d) / 14 * 0.5);
+      g.strokeStyle = 'rgba(0,0,0,.75)'; g.lineWidth = 3;
+      g.fillStyle = a.kind === 'dash' ? '#ffe14a' : a.kind === 'shot' ? '#7fd8ff' : a.kind === 'fuse' ? '#ff7a2a' : a.elite ? '#ffa03a' : '#ff4a4a';
+      g.beginPath();
+      if (a.kind === 'dash') {          // 雙箭頭：衝撞
+        for (const o of [0, s * 0.7]) { g.moveTo(0, -s + o); g.lineTo(s * 0.8, -s * 0.2 + o); g.lineTo(s * 0.4, -s * 0.2 + o); g.lineTo(0, -s * 0.55 + o); g.lineTo(-s * 0.4, -s * 0.2 + o); g.lineTo(-s * 0.8, -s * 0.2 + o); g.closePath(); }
+      } else if (a.kind === 'shot') {   // 準星：射擊
+        g.arc(0, 0, s * 0.6, 0, Math.PI * 2); g.fill(); g.stroke(); g.beginPath();
+        g.moveTo(0, -s); g.lineTo(0, s); g.moveTo(-s, 0); g.lineTo(s, 0); g.lineWidth = 4; g.strokeStyle = '#fff'; g.stroke(); g.restore(); continue;
+      } else if (a.kind === 'fuse') {   // 星形：爆炸
+        for (let i = 0; i < 16; i++) { const r = i % 2 ? s * 0.45 : s * 0.95, t = i / 16 * Math.PI * 2; i ? g.lineTo(Math.sin(t) * r, -Math.cos(t) * r) : g.moveTo(0, -r); } g.closePath();
+      } else { g.moveTo(0, -s); g.lineTo(s * 0.75, s * 0.45); g.lineTo(0, s * 0.15); g.lineTo(-s * 0.75, s * 0.45); g.closePath(); }
+      g.fill(); g.stroke(); g.restore();
     }
     g.globalAlpha = 1;
-    // 魔王不在視野內（或貼身）：畫面邊緣大片粉紅光暈＋👑 圖示＋距離
+    // 魔王不在視野內：沿著畫面邊緣畫一段粗的粉紅色弧＋👑＋距離（放大、置中於邊緣，不擠在角落）
     if (boss && !boss.inView) {
-      const [x, y] = edge(boss.rel), k = 0.55 + 0.25 * Math.sin(now * 6);
-      const gr = g.createRadialGradient(x, y, 0, x, y, 260);
-      gr.addColorStop(0, `rgba(255,40,140,${0.55 * k})`); gr.addColorStop(1, 'rgba(255,40,140,0)');
-      g.fillStyle = gr; g.fillRect(0, 0, W, H);
-      g.font = '800 34px system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff';
-      g.fillText('👑', x, y + 12);
-      g.font = '700 15px system-ui, sans-serif'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.7)';
-      const label = boss.d < 3 ? '魔王就在身邊！' : `魔王 ${Math.round(boss.d)}m`;
-      g.strokeText(label, x, y + 38); g.fillText(label, x, y + 38);
+      const [x, y] = edge(boss.rel, 30), k = 0.6 + 0.4 * Math.sin(now * 6);
+      const span = 0.5, R = Math.max(W, H) * 0.62, cx = W / 2, cy = H / 2;
+      g.save(); g.lineCap = 'round';
+      g.strokeStyle = `rgba(255,50,150,${0.35 + 0.35 * k})`; g.lineWidth = 26; g.shadowColor = '#ff3aa0'; g.shadowBlur = 30;
+      g.beginPath(); g.arc(cx, cy, R, boss.rel - Math.PI / 2 - span / 2, boss.rel - Math.PI / 2 + span / 2); g.stroke();
+      g.restore();
+      g.fillStyle = 'rgba(30,0,20,.65)'; g.beginPath(); g.arc(x, y + 6, 40, 0, Math.PI * 2); g.fill();
+      g.font = '800 36px system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff';
+      g.fillText('👑', x, y + 10);
+      g.font = '800 18px system-ui, sans-serif'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.8)';
+      const label = boss.d < 3 + (sim.enemies.active.find((e) => e.boss)?.r || 0) ? '魔王就在身邊！' : `魔王 ${Math.round(boss.d)}m`;
+      g.strokeText(label, x, y + 36); g.fillText(label, x, y + 36);
+    }
+    // 站在預警圈裡：畫面邊框閃紅＋指向最短逃出方向的大箭頭
+    const hz = this.dangerZone();
+    this.root.classList.toggle('in-danger', !!hz);
+    if (hz) {
+      const dx = p.x - hz.x, dz = p.z - hz.z, dd = Math.hypot(dx, dz);
+      const ex = dd > 0.05 ? dx / dd : fx, ez = dd > 0.05 ? dz / dd : fz;   // 剛好在圓心：往前跑
+      const rel = Math.atan2(ex * -fz + ez * fx, ex * fx + ez * fz);
+      const cx = W / 2 + Math.sin(rel) * 120, cy = H / 2 - Math.cos(rel) * 120, s = 34;
+      g.save(); g.translate(cx, cy); g.rotate(rel); g.globalAlpha = 0.6 + 0.4 * Math.sin(now * 18);
+      g.fillStyle = '#ffb02a'; g.strokeStyle = 'rgba(0,0,0,.8)'; g.lineWidth = 4;
+      g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.9, s * 0.1); g.lineTo(s * 0.35, s * 0.1); g.lineTo(s * 0.35, s); g.lineTo(-s * 0.35, s); g.lineTo(-s * 0.35, s * 0.1); g.lineTo(-s * 0.9, s * 0.1); g.closePath(); g.fill(); g.stroke();
+      g.restore(); g.globalAlpha = 1;
     }
     // 受擊方向紅光
     if (this.hurtA > 0 && this.hurtFrom) {

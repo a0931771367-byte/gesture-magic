@@ -16,6 +16,17 @@ const TAU = Math.PI * 2;
 
 // 章節專屬事件（設計部 waves.json type:"event"）。沒列在這裡的 kind 走 fallback。
 const EVENT_KINDS = {
+  // 守護據點（鐘樓）：站在圈內累積 defend_time 秒，期間怪物從四面湧來；守住掉寶箱。離開圈子進度會慢慢倒退，40 秒沒守住就失敗
+  bell_tower(sim, ev, info) {
+    const P = ev.params || {}, fb = ev.fallback || {};
+    sim.spawnZone({ kind: 'defend', x: info.x, z: info.z, r: P.radius ?? 5.5, life: P.time_limit ?? 45, need: P.defend_time ?? 15, prog: 0, rate: P.spawn_rate ?? 5, enemy: fb.enemy || 'slime', hpMul: fb.hpMul ?? 1, drops: P.drops || fb.drops_last || { chest: 1, quality: 'gold' }, name: ev.name });
+    info.defend = P.defend_time ?? 15;
+  },
+  // 虛無日蝕：一段時間內怪物加倍、經驗加倍，撐過去掉寶箱
+  void_eclipse(sim, ev, info) {
+    const P = ev.params || {};
+    sim.spawnZone({ kind: 'surge_timer', x: 0, z: 0, r: 0, life: P.duration ?? 15, mul: P.enemy_mul ?? 2, xp: P.xp_mul ?? 2, drops: P.drops, name: ev.name, enemy: ev.fallback?.enemy || 'void_mite' });
+  },
   // 天降怪物：先出預警圈，落地時生怪並造成傷害（史萊姆雨、蝙蝠群…都可以共用）
   slime_rain(sim, ev) {
     const P = ev.params || {}, fb = ev.fallback || {}, p = sim.player, n = Math.min(P.count ?? 20, 40);
@@ -33,6 +44,14 @@ const EVENT_KINDS = {
     }
   },
 };
+
+// [[秒, 倍率], …] 線性內插（設計部 early_game 等）
+export function interpCurve(c, t, dflt = 1) {
+  if (!c?.length) return dflt;
+  if (t <= c[0][0]) return c[0][1];
+  for (let i = 1; i < c.length; i++) if (t <= c[i][0]) { const [a, va] = c[i - 1], [b, vb] = c[i]; return va + (vb - va) * (t - a) / (b - a || 1); }
+  return c[c.length - 1][1];
+}
 
 export class Sim {
   /**
@@ -81,6 +100,7 @@ export class Sim {
       energy: 0, kills: 0, gold: 0, chestGold: 0, revivesUsed: 0, dmgTaken: 0, stats: {}, base: { ...pc, ...this.classDef.base },
     };
     this.pendingLevels = 0; this.choice = null;
+    this.rerolls = (this.cfg.rerolls_per_run ?? 1) + Math.round(computeStat(0, metaMods, 'reroll'));
     this.loot = []; this.result = null;
     this.stats = { casts: 0, damage: 0, lastActionT: 0, maxGap: 0, levelTimes: [], peakEnemies: 0 };
     this.recomputeStats();
@@ -157,7 +177,7 @@ export class Sim {
 
     if (!this.director.hasBoss && this.time >= this.duration) this.end(true);
     this.tryLevelUp();
-    if (this.pendingLevels > 0 && !this.choice && this.state === 'playing') this.openChoice();
+    if (this.pendingLevels > 0 && !this.choice && this.state === 'playing' && !(this.introHold > this.time) && this.victoryAt == null) this.openChoice();
   }
 
   // ---------- 怪物 ----------
@@ -186,7 +206,7 @@ export class Sim {
       hp, maxHp: hp, r: def.r ?? def.radius ?? 0.6, speed: def.speed ?? 2.5, dmg: Math.round((def.damage ?? 5) * (this.stage.damageMul ?? 1)),
       phase: 0, skillT: {}, usedOnce: {}, enraged: false, drops: def.drops, fuseT: 0, xpMul, prDone: 0,
       frozen: 0, slow: 0, slowT: 0, flash: 0, state: 'walk', timer: rng.range(0, 1), shotT: rng.range(0.5, def.shot_cooldown || 2),
-      summonT: 6, dirX: 0, dirZ: 0, age: 0, frozenAmp: 0, dashSpeed: 0, anim: rng.range(0, 10), dying: 0, elite: !!def.elite, boss: !!def.boss,
+      summonT: 6, dirX: 0, dirZ: 0, age: 0, frozenAmp: 0, dashSpeed: 0, anim: rng.range(0, 10), dying: 0, elite: !!def.elite, boss: !!def.boss, group: null, summonAcc: 0,
     });
     this.bus.emit('enemy:spawn', { id: e.id, type, x, z, elite: e.elite, boss: e.boss });
     return e;
@@ -209,7 +229,7 @@ export class Sim {
     if (pr && e.prDone < pr.length && e.hp > 0) {
       while (e.prDone < pr.length && e.hp / e.maxHp <= pr[e.prDone].at_hp) {
         const r = pr[e.prDone++], p2 = this.player, dx = p2.x - e.x, dz = p2.z - e.z, d = Math.hypot(dx, dz) || 1;
-        if (r.reward === 'level_orb') { this.dropGem(e.x + dx / d * 2.5, e.z + dz / d * 2.5, 0, 'level'); this.bus.emit('reward:phase', { reward: r.reward, at: r.at_hp }); }
+        if (r.reward === 'level_orb') { this.dropGem(e.x + dx / d * 2.5, e.z + dz / d * 2.5, 0, 'level', { magnet: true }); this.bus.emit('reward:phase', { reward: r.reward, at: r.at_hp }); }
       }
     }
     if (e.hp <= 0) this.killEnemy(e, src);
@@ -223,7 +243,12 @@ export class Sim {
     const xp = (e.def.xp ?? 1) * (e.xpMul ?? 1), cfg = this.cfg;   // 設計部 xpMul：怪多的波次經驗打折
     this.stats.xpDropped = (this.stats.xpDropped || 0) + xp;
     this.dropGem(e.x, e.z, xp);
-    if ((e.drops?.chest || (e.elite && !e.drops)) && !e.boss) this.dropGem(e.x + 0.8, e.z, 0, 'chest', { source: e.def.guardian ? 'guardian' : 'elite' });
+    // 升級保底：超過 max_seconds_without_levelup 秒沒升級，這隻掉升級球
+    const maxGap = cfg.no_downtime_rules?.max_seconds_without_levelup;
+    if (maxGap && !e.boss && this.time - (this.lastLevelUpAt ?? 0) > maxGap && !this.levelOrbOut && this.state === 'playing') { this.levelOrbOut = true; this.dropGem(e.x, e.z + 0.6, 0, 'level', { magnet: true }); this.bus.emit('reward:guarantee', {}); }
+    if ((e.drops?.chest || (e.elite && !e.drops)) && !e.boss) this.dropGem(e.x + 0.8, e.z, 0, 'chest', { source: e.def.guardian ? 'guardian' : 'elite', quality: e.drops?.quality || (e.def.guardian ? 'boss' : 'bronze') });
+    // 事件群組的最後一隻掉寶箱（設計部 fallback.drops_last）
+    if (e.group) { const gr = this.groups?.get(e.group); if (gr && --gr.left <= 0) { this.groups.delete(e.group); if (gr.drops?.chest) { this.dropGem(e.x, e.z, 0, 'chest', { source: 'event', quality: gr.drops.quality || 'gold' }); this.bus.emit('event:cleared', { name: gr.name, quality: gr.drops.quality }); } } }
     if (e.drops?.gold) this.player.chestGold += Math.round(this.rng.range(e.drops.gold[0], e.drops.gold[1]));
     if (cfg.gold_drop_chance && this.rng.chance(cfg.gold_drop_chance)) this.dropGem(e.x - 0.5, e.z + 0.3, 1, 'gold');
     if (cfg.heal_drop_chance && this.rng.chance(cfg.heal_drop_chance)) this.dropGem(e.x + 0.4, e.z - 0.4, cfg.heal_drop_amount ?? 25, 'heal');
@@ -234,8 +259,14 @@ export class Sim {
     if (od?.spawn) for (let i = 0; i < (od.count || 2); i++) this.spawnEnemy(od.spawn, { x: e.x + this.rng.range(-1, 1), z: e.z + this.rng.range(-1, 1), force: true });
     if (e.boss) {
       // 魔王倒下：先清場、無敵、播 2.5 秒勝利演出再結算
+      // 正在選卡就直接收掉（魔王倒下的演出不能被選卡畫面蓋住；剩下的升級不再選）
+      if (this.state === 'levelup') { this.choice = null; this.pendingLevels = 0; this.state = 'playing'; this.bus.emit('choice:made', { id: null }); }
+      this.pendingLevels = 0;
       this.bus.emit('boss:defeated', { name: e.def.name, x: e.x, z: e.z });
+      // 魔王大寶箱：倒下當下直接開（結算前最後一個高潮）
+      if (e.drops?.chest || this.cfg.boss_chest) this.openChest({ source: 'boss', quality: e.drops?.quality || this.cfg.boss_chest || 'boss' });
       this.clearField(0); this.player.invuln = 99; this.victoryAt = this.time + 2.5;
+      for (const z of [...this.zones.active]) if (z.kind === 'hazard' && !z.fired) { z.fired = true; z.life = z.t; }   // 還沒爆的魔王預警圈一起收掉
     }
   }
   // 魔王登場清場：只留最近 keep 隻，其餘直接消失（不給經驗）
@@ -285,6 +316,7 @@ export class Sim {
       this.bus.emit('player:shield', { on: false, x: p.x, z: p.z, r: sh.radius });
       return;
     }
+    dmg *= interpCurve(this.cfg.early_game?.enemy_damage_mul, this.time, 1);   // 新手保護：前 60 秒怪物傷害較低
     dmg = Math.max(1, Math.round(dmg - (p.stats.armor || 0)));
     p.hp -= dmg; p.dmgTaken += dmg; p.invuln = p.stats.invuln || this.cfg.player?.invuln || 0.45;
     this.bus.emit('player:hurt', { amount: dmg, hp: p.hp, fromX: src.x, fromZ: src.z });
@@ -408,7 +440,7 @@ export class Sim {
     const z = this.zones.acquire();
     if (!z) return null;
     z.hitT.clear();
-    Object.assign(z, { id: this.nextId++, t: 0, life: 5, tick: 0.5, fired: false, moveBoss: null, acc: 0, delay: 0, spawn: null, spawnHp: 1, dps: 0, enemyDps: 0 }, o);
+    Object.assign(z, { id: this.nextId++, t: 0, life: 5, tick: 0.5, fired: false, moveBoss: null, acc: 0, delay: 0, spawn: null, spawnHp: 1, dps: 0, enemyDps: 0, done: false, inside: false, prog: 0 }, o);
     this.bus.emit('zone:spawn', z);
     return z;
   }
@@ -428,7 +460,14 @@ export class Sim {
     if (handler) { handler(this, ev, info); this.bus.emit('event:spawn', info); return; }
     // 還沒實作的事件：照設計部的 fallback 一次生怪，至少不冷場
     const fb = ev.fallback;
-    if (fb?.enemy) for (let i = 0; i < (fb.count ?? 10); i++) this.spawnEnemy(fb.enemy, { hpMul: (fb.hpMul ?? 1) * (this.stage.hpMul ?? 1), pattern: fb.pattern || 'ring', force: true });
+    const dl = fb?.drops_last || ev.params?.drops;   // 最後一隻怪掉寶箱（設計部 v2.0）
+    let gid = null;
+    if (dl?.chest) { gid = `g${this.nextId++}`; (this.groups ||= new Map()).set(gid, { left: 0, drops: dl, name: ev.name }); }
+    if (fb?.enemy) for (let i = 0; i < (fb.count ?? 10); i++) {
+      const m = this.spawnEnemy(fb.enemy, { hpMul: (fb.hpMul ?? 1) * (this.stage.hpMul ?? 1), pattern: fb.pattern || 'ring', force: true });
+      if (m && gid) { m.group = gid; this.groups.get(gid).left++; }
+    }
+    if (gid && !this.groups.get(gid).left) this.groups.delete(gid);
     this.bus.emit('event:spawn', { ...info, fallback: true });
   }
 
@@ -443,12 +482,12 @@ export class Sim {
     }
     let g = this.gems.acquire();
     if (!g) return null;
-    Object.assign(g, { id: this.nextId++, x, z, value, kind, magnet: false, t: 0, source: null }, extra);
+    Object.assign(g, { id: this.nextId++, x, z, value, kind, magnet: false, t: 0, source: null, quality: null }, extra);
     this.bus.emit('gem:spawn', g);
     return g;
   }
   updateGems(dt) {
-    const p = this.player, R = p.stats.pickup_radius || 2.5, sp = this.cfg.gem_magnet_speed ?? 16;
+    const p = this.player, R = (p.stats.pickup_radius || 2.5) * interpCurve(this.cfg.early_game?.pickup_radius_mul, this.time, 1), sp = this.cfg.gem_magnet_speed ?? 16;
     this.gems.forEach((g) => {
       g.t += dt;
       const dx = p.x - g.x, dz = p.z - g.z, d = Math.hypot(dx, dz);
@@ -472,7 +511,7 @@ export class Sim {
     const p = this.player, gap = this.cfg.no_downtime_rules?.levelup_min_interval ?? 0;
     while (p.xp >= p.xpNext) {
       if (gap && this.time - (this.lastLevelT ?? -99) < gap) return;
-      p.xp -= p.xpNext; p.level++; this.pendingLevels++; this.lastLevelT = this.time;
+      p.xp -= p.xpNext; p.level++; this.pendingLevels++; this.lastLevelT = this.time; this.lastLevelUpAt = this.time; this.levelOrbOut = false;
       p.xpNext = xpForLevel(this.data.progression.xp_curve, p.level);
       this.stats.levelTimes.push(this.time);
       this.lastRewardT = this.time;
@@ -486,19 +525,24 @@ export class Sim {
     const gold = Math.round(this.rng.range(g0, g1));
     this.player.chestGold += gold;
     let upgrades = [];
-    if (evo) { this.cards.evolve(evo.id); }
-    else {
-      // 一次升級 1/3/5 張已持有的卡（機率見 config.chest_choices）
-      const ch = this.cfg.chest_choices || { 1: 1 };
-      let r = this.rng.next(), n = 1;
-      for (const [k, w] of Object.entries(ch)) { r -= w; if (r <= 0) { n = Number(k); break; } }
+    // 寶箱品質（設計部 v2.0 config.chest_qualities）：銅 1、銀 2、金 3 次升級；魔王大寶箱＝保證進化＋3 次升級＋金幣＋裝備
+    const Q = g?.quality && this.cfg.chest_qualities?.[g.quality];
+    if (Q?.gold) { const extra = Math.round(this.rng.range(Q.gold[0], Q.gold[1])); this.player.chestGold += extra; }
+    if (evo) this.cards.evolve(evo.id);
+    if (!evo || Q?.evolution_guaranteed) {
+      let n = Q?.upgrades;
+      if (n == null) {   // 舊格式：一次升級 1/3/5 張（機率見 config.chest_choices）
+        const ch = this.cfg.chest_choices || { 1: 1 };
+        let r = this.rng.next(); n = 1;
+        for (const [k, w] of Object.entries(ch)) { r -= w; if (r <= 0) { n = Number(k); break; } }
+      }
       upgrades = this.cards.chestUpgrades(n);
     }
     this.recomputeStats();
-    const dropP = this.data.progression.chest_equipment_drop?.[g?.source || 'elite'] ?? (g?.source === 'pre_boss' ? 0 : 0.35);
+    const dropP = Q?.equipment_chance ?? this.data.progression.chest_equipment_drop?.[g?.source || 'elite'] ?? (g?.source === 'pre_boss' ? 0 : 0.35);
     const item = this.rng.chance(dropP) ? this.rollItem() : null;
     if (item) this.loot.push(item);
-    this.bus.emit('chest:open', { evolution: evo ? { id: evo.id, name: evo.name, icon: evo.icon, desc: evo.desc } : null, upgrades, item, gold });
+    this.bus.emit('chest:open', { evolution: evo ? { id: evo.id, name: evo.name, icon: evo.icon, desc: evo.desc } : null, upgrades, item, gold, quality: g?.quality || null, qualityName: Q?.name || null, source: g?.source });
   }
   // 裝備掉落：底材 × 稀有度倍率 ＋ 隨機詞綴（存進背包時保存實際數值）
   rollItem() {
@@ -528,6 +572,14 @@ export class Sim {
     this.state = 'levelup';
     this.bus.emit('choice:open', this.choice);
   }
+  // 重抽：每局 1 次（＋天賦／裝備的 reroll）
+  reroll() {
+    if (this.state !== 'levelup' || !this.choice || this.rerolls <= 0) return false;
+    this.rerolls--;
+    this.choice = { ...this.choice, options: this.cards.roll(this.choice.level), rerolled: true };
+    this.bus.emit('choice:open', this.choice);
+    return true;
+  }
   /** @param {number} index 1-based（對應 choose 指令） */
   choose(index) {
     if (this.state !== 'levelup' || !this.choice) return false;
@@ -535,7 +587,7 @@ export class Sim {
     if (!opt) return false;
     if (opt.id === '_heal') this.player.hp = Math.min(this.player.maxHp, this.player.hp + this.player.maxHp * 0.3);
     else if (opt.id === '_gold') this.player.chestGold += 25;
-    else this.cards.add(opt.id);
+    else this.cards.add(opt.id, opt.steps || 1);
     this.recomputeStats();
     this.pendingLevels--; this.choice = null; this.state = 'playing';
     this.stats.lastActionT = this.time;
@@ -550,12 +602,13 @@ export class Sim {
     if (this.state !== 'playing' || (p.dodgeCd || 0) > this.time) return false;
     p.dodgeCd = this.time + (this.cfg.dodge_cooldown ?? 1.6);
     let f = move.forward || 0, s = move.strafe || 0; if (!f && !s) f = -1;
+    const ox = p.x, oz = p.z;
     const L = Math.hypot(f, s), dist = this.cfg.dodge_distance ?? 4.5;
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
     p.x += (fx * f + rx * s) / L * dist; p.z += (fz * f + rz * s) / L * dist;
     const d = Math.hypot(p.x, p.z); if (d > this.arena - 1) { p.x *= (this.arena - 1) / d; p.z *= (this.arena - 1) / d; }
     p.invuln = Math.max(p.invuln, 0.35);
-    this.bus.emit('player:dodge', {});
+    this.bus.emit('player:dodge', { fromX: ox, fromZ: oz, x: p.x, z: p.z });
     return true;
   }
 
@@ -611,6 +664,24 @@ const ZONE_UPDATE = {
         e.x += -sn * push; e.z += cs * push; e.slow = Math.max(e.slow, 0.6); e.slowT = 0.3;
       }
     });
+  },
+  defend(sim, z, dt) {
+    const p = sim.player, inside = Math.hypot(p.x - z.x, p.z - z.z) < z.r + PLAYER_RADIUS;
+    if (z.done) return;
+    z.prog = Math.max(0, z.prog + (inside ? dt : -dt * 0.5));
+    z.inside = inside;
+    z.acc += z.rate * dt;
+    while (z.acc >= 1) { z.acc -= 1; const a = sim.rng.range(0, Math.PI * 2), r = z.r + sim.rng.range(10, 14); sim.spawnEnemy(z.enemy, { x: z.x + Math.cos(a) * r, z: z.z + Math.sin(a) * r, hpMul: z.hpMul * (sim.stage.hpMul ?? 1), xpMul: 0.6 }); }
+    if (z.prog >= z.need) {
+      z.done = true; z.life = z.t + 0.8;
+      if (z.drops?.chest) sim.dropGem(z.x, z.z, 0, 'chest', { source: 'event', quality: z.drops.quality || 'gold' });
+      sim.bus.emit('event:cleared', { name: z.name, quality: z.drops?.quality });
+    }
+  },
+  surge_timer(sim, z, dt) {
+    z.acc += dt * 3 * (z.mul - 1);
+    while (z.acc >= 1) { z.acc -= 1; sim.spawnEnemy(z.enemy, { hpMul: sim.stage.hpMul ?? 1, xpMul: z.xp, pattern: 'ring' }); }
+    if (!z.done && z.t >= z.life - 0.05) { z.done = true; const p = sim.player; if (z.drops?.chest) sim.dropGem(p.x - Math.sin(p.yaw) * 4, p.z - Math.cos(p.yaw) * 4, 0, 'chest', { source: 'event', quality: z.drops.quality || 'gold' }); sim.bus.emit('event:cleared', { name: z.name, quality: z.drops?.quality }); }
   },
   // 魔王的預警範圍攻擊：時間到才造成傷害（畫面會先畫紅圈）
   hazard(sim, z, dt) {

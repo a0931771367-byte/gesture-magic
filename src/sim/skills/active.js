@@ -64,7 +64,20 @@ export const ACTIVE_SKILLS = {
   ice: {
     cast(sim, st, { target }) {
       const p = sim.player, { dx, dz, d } = aimDir(sim, target);
-      const dist = Math.max(6, Math.min(28, d));
+      // 被包圍（3.5m 內 ≥2 隻）：改成貼身冰環——身邊的怪全部凍住並推開，牆立在正前方 2.5m
+      let close = 0; sim.grid.query(p.x, p.z, 3.5, (e) => { if (Math.hypot(e.x - p.x, e.z - p.z) < 3.5 + e.r * 0.5) close++; });
+      const emergency = close >= 2;
+      if (emergency) {
+        const R = 4.8;
+        sim.grid.query(p.x, p.z, R + 2, (e) => {
+          const ex = e.x - p.x, ez = e.z - p.z, ed = Math.hypot(ex, ez) || 0.01; if (ed > R + e.r) return;
+          e.frozen = Math.max(e.frozen, (st.freeze || 3) * (1 - (e.def.freeze_resist ?? (e.boss ? 0.75 : 0)))); e.frozenAmp = st.frozen_damage_taken || 0;
+          if (!e.boss) { const push = Math.max(0, R - ed) + 0.5; e.x += ex / ed * push; e.z += ez / ed * push; }
+          sim.damageEnemy(e, st.damage, { skill: 'ice', noCrit: true });
+        });
+        sim.bus.emit('fx:nova', { x: p.x, z: p.z, r: R, color: 0x9fe6ff });
+      }
+      const dist = emergency ? 2.5 : Math.max(6, Math.min(28, d));
       const x = p.x + dx * dist, z = p.z + dz * dist, w = st.length || st.width || 11;
       const angle = Math.atan2(dx, -dz);   // 牆的走向＝垂直視線
       const cs = Math.cos(angle), sn = Math.sin(angle);
