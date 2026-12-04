@@ -103,7 +103,7 @@ export function createMage(spells = MAGE_SPELLS) {
   // 預備：嚴格 ✌️ 而且手指穩住 READY_HOLD 秒。手指伸直程度跟這段開始時差太多就重算。
   function trackReady(ctx, R) {
     const r = R.info ? fingerRatios(R.pts) : null;
-    const tolL = READY_STEADY * Math.max(1, ctx.dt * 30);
+    const tolL = READY_STEADY;   // 寬鬆路徑不隨幀間隔放寬：15Hz 放寬會把還在彎的手指當成穩住
     // 寬鬆路徑：一般分類的 ✌️ 穩穩停 LAX_HOLD 秒也算（慢慢握拳只會經過 1～2 幀）
     if (r && R.raw === READY) {
       if (!s.lax || r.some((v, i) => Math.abs(v - s.lax.r[i]) > tolL)) s.lax = { t: ctx.dt / 2, r }; else s.lax.t += ctx.dt;

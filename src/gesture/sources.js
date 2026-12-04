@@ -50,7 +50,9 @@ export class HandAssigner {
       if (side === label && nearest && nearest !== label && nd < this.near) {
         // 確定換手：清掉舊那邊的記憶，免得下一幀又被拉回去
         const wasBack = this.flippedFrom === label;
-        this.flippedFrom = wasBack ? null : nearest; this.flippedAt = now;
+        // 只有「追蹤中長時間標籤錯誤」換的邊才記下來（可能換錯）；手重新出現那種真的換手不記
+        const fromEntry = this.flipSince !== null && this.flipSince - this.trackStart <= this.contMs;
+        this.flippedFrom = wasBack || fromEntry ? null : nearest; this.flippedAt = now;
         this.last[nearest] = null; this.flipSince = null;
       }
       hands[side] = copyLm(d.lm);
