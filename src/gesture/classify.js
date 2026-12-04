@@ -20,7 +20,7 @@ export const LABEL = {
 };
 
 export const ICON = {
-  pinch: "👌", open: "✋", point: "☝️", two: "✌️", three: "🤟", fist: "✊",
+  pinch: "👌", open: "✋", point: "☝️", two: "✌️", three: "3️⃣", fist: "✊",
   thumbup: "👍", thumbdown: "👎", tri: "🔺", other: "…", none: "—",
 };
 

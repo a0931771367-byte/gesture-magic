@@ -46,7 +46,7 @@ export function triangleCenter(norm) {
   pts.forEach((p, i) => { const d = Math.hypot(p.x - a0.x, p.y - a0.y); if (d > fd) { fd = d; far = i; } });
   let v = [...rdp(pts.slice(0, far + 1), per * 0.05).slice(0, -1), ...rdp([...pts.slice(far), a0], per * 0.05).slice(0, -1)];
 
-  // 合併太近的點、拿掉幾乎是直線的點
+  // 合併太近的點（< 周長 13%：三角形的邊至少佔周長 25%，封口沒畫滿造成的小切角會被併掉）、拿掉幾乎是直線的點
   let changed = true;
   while (changed && v.length > 3) {
     changed = false;
@@ -54,7 +54,7 @@ export function triangleCenter(norm) {
       const p0 = v[(i - 1 + v.length) % v.length], p1 = v[i], p2 = v[(i + 1) % v.length];
       const a1 = Math.atan2(p0.y - p1.y, p0.x - p1.x), a2 = Math.atan2(p2.y - p1.y, p2.x - p1.x);
       let ang = Math.abs(a1 - a2); if (ang > Math.PI) ang = 2 * Math.PI - ang;
-      if (Math.hypot(p1.x - p0.x, p1.y - p0.y) < per * 0.08 || ang > Math.PI * 0.8) { v.splice(i, 1); changed = true; break; }
+      if (Math.hypot(p1.x - p0.x, p1.y - p0.y) < per * 0.13 || ang > Math.PI * 0.8) { v.splice(i, 1); changed = true; break; }
     }
   }
   if (v.length !== 3) return null;

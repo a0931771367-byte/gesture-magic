@@ -16,10 +16,10 @@ export function clearCalibration(storage) { try { storage?.removeItem(KEY); } ca
 export const SIZE_NEAR = 0.32, SIZE_FAR = 0.11;
 
 export const CAL_STEPS = [
-  { id: "right", text: "只舉起「右手」，手掌張開對著鏡頭", secs: 1.5 },
-  { id: "sweepR", text: "右手慢慢畫一個大圈，盡量碰到畫面四個角（手臂舒服就好）", secs: 4 },
+  { id: "right", text: "只舉起「右手」，手掌張開對著鏡頭，讓魔法認得你！", secs: 1.5 },
+  { id: "sweepR", text: "右手慢慢畫一個大圈，盡量碰到畫面四個角（手臂舒服就好，不用伸到底）", secs: 4 },
   { id: "sweepL", text: "換左手，同樣畫一個大圈", secs: 4 },
-  { id: "both", text: "雙手一起舉著，停 2 秒", secs: 2 },
+  { id: "both", text: "雙手一起舉起來，停 2 秒，馬上就好！", secs: 2 },
 ];
 
 /**

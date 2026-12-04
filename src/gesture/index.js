@@ -24,7 +24,8 @@ export const CLASS_IDS = Object.keys(FACTORIES);
 const PAUSE_AFTER = 2.0;     // 雙手離開幾秒自動暫停
 const RESUME_AFTER = 0.4;    // 手回來幾秒自動繼續
 const CHOOSE_HOLD = 1.0;     // 選卡：比 1／2／3 停多久
-const KB_QUIET = 2000;        // 最近 2 秒有鍵盤輸入：手勢不送移動、不自動暫停（鍵盤優先）
+const KB_QUIET = 2000;
+const FATIGUE_SEC = 90;      // 同一隻手連續舉超過幾秒，送 fatigue 提醒（局間升級畫面就是休息時間）        // 最近 2 秒有鍵盤輸入：手勢不送移動、不自動暫停（鍵盤優先）
 
 export function createGestureInput({
   onCommand = () => {},
@@ -43,7 +44,11 @@ export function createGestureInput({
   let kbT = -1e9, armT = { L: 0, R: 0 };
   let recog = (FACTORIES[classId] || createMage)();
   let source = null, lastFrameT = null, lastPoll = -1e9;
-  let menu = false, paused = false, goneT = 0, backT = 0, choose = { n: 0, t: 0, frames: 0, cand: 0, done: false };
+  let menu = false, paused = false, goneT = 0, backT = 0;
+  // 選卡：armed=false 時要先看到「不是 1～3」（例如 ✋）才開始計時，避免選單一跳出來就被正在比的 ☝️／✌️ 選走
+  const newChoose = () => ({ n: 0, t: 0, frames: 0, cand: 0, done: false, armed: false });
+  let choose = newChoose();
+  let fatigueSent = { L: false, R: false };
   let move = { forward: 0, strafe: 0, turn: 0 };
   let hint = { text: "", level: "info", t: 0 };
   const recorder = new Recorder();
@@ -85,7 +90,15 @@ export function createGestureInput({
     const fast = recog.fast?.() || null;
     H.L.update(frame.hands.L, dt, now);
     H.R.update(frame.hands.R, dt, now, fast);
-    for (const k of ["L", "R"]) armT[k] = H[k].present ? armT[k] + dt : Math.max(0, armT[k] - dt * 2);
+    for (const k of ["L", "R"]) {
+      armT[k] = H[k].present ? armT[k] + dt : Math.max(0, armT[k] - dt * 3);
+      if (armT[k] >= FATIGUE_SEC && !fatigueSent[k]) {
+        fatigueSent[k] = true;
+        emit({ type: "fatigue", side: k, seconds: Math.round(armT[k]) });
+        hint = { text: k === "L" ? "左手舉很久了！可以打開定速前進，或改用 WASD 讓手喘口氣" : "右手舉很久了，放下來甩一甩，招式等你", level: "info", t: now };
+      }
+      if (armT[k] < FATIGUE_SEC * 0.5) fatigueSent[k] = false;
+    }
     const kbActive = now - kbT < KB_QUIET;
 
     const ctx = {
@@ -95,6 +108,9 @@ export function createGestureInput({
         const cmd = { type: "cast", skill, aim: toAim(aim), source: "gesture", t: now };
         if (power != null) cmd.power = power;
         if (path) cmd.path = path.map(toAim);
+        // 端到端估計：手勢判定 + MediaPipe 辨識耗時 + 鏡頭半幀（平均等待）+ 畫面一幀
+        if (latencyMs != null) cmd.e2eMs = Math.round(latencyMs + (frame.detectMs ?? stats.detectMs ?? 0) + 500 / hz + 1000 / 60);
+        if (frame.detectMs != null) cmd.detectMs = Math.round(frame.detectMs);
         if (latencyMs != null) { cmd.latencyMs = Math.round(latencyMs); stats.latency.push(cmd.latencyMs); if (stats.latency.length > 200) stats.latency.shift(); }
         stats.casts++;
         hint = { text: "", level: "info", t: now }; // 出招後清掉「印結成了」之類的舊提示
@@ -105,7 +121,7 @@ export function createGestureInput({
     // 自動暫停：雙手都不見 2 秒
     const anyHand = H.L.present || H.R.present;
     if (autoPause && !kbActive) {
-      if (!anyHand) { goneT += dt; backT = 0; if (!paused && goneT >= PAUSE_AFTER) { paused = true; recog.reset(); movement.reset(); emit({ type: "pause", source: "gesture" }); } }
+      if (!anyHand) { goneT += dt; backT = 0; if (!paused && goneT >= PAUSE_AFTER) { paused = true; recog.reset(); stopCruise(); movement.reset(); emit({ type: "pause", source: "gesture" }); } }
       else { goneT = 0; if (paused) { backT += dt; if (backT >= RESUME_AFTER) { paused = false; emit({ type: "resume", source: "gesture" }); } } }
     }
 
@@ -116,7 +132,8 @@ export function createGestureInput({
       // 自己去抖動：同一個數字連續 3 幀才算
       if (n === choose.cand) choose.frames++; else { choose.cand = n; choose.frames = 1; }
       const stableN = choose.frames >= 3 ? choose.cand : choose.n;
-      if (stableN !== choose.n) { choose.n = stableN; choose.t = 0; choose.done = false; }
+      if (!choose.armed) { if (choose.frames >= 3 && stableN === 0) choose.armed = true; choose.n = stableN; }
+      else if (stableN !== choose.n) { choose.n = stableN; choose.t = 0; choose.done = false; }
       else if (stableN && !choose.done) {
         choose.t += dt;
         emit({ type: "choosing", index: stableN, progress: Math.min(1, choose.t / CHOOSE_HOLD) });
@@ -135,6 +152,7 @@ export function createGestureInput({
 
   // active：手勢這一幀有沒有在控制移動（看得到左手、沒選卡、沒暫停、最近沒按鍵盤）。
   // 遊戲層用它決定要聽手勢還是鍵盤；active=false 的 0 不代表「✋ 停」。
+  function stopCruise() { if (movement.cruising) { movement.reset(); emit({ type: "cruise", on: false }); } }
   function emitMove() {
     const active = lastFrameT !== null && H.L.present && !menu && !paused && !suspended && nowT - kbT >= KB_QUIET;
     emit({ type: "move", ...move, active: active || move.forward !== 0, source: "gesture" });
@@ -166,15 +184,15 @@ export function createGestureInput({
     /** 直接餵一幀（測試、回放工具用）。 */
     feed(frame) { process(frame); emitMove(); },
     /** 鍵盤層每次有按鍵就呼叫：2 秒內手勢不送移動、不自動暫停，避免和鍵盤打架 */
-    keyboardActivity(now = performance.now()) { kbT = now; },
+    keyboardActivity(now = performance.now()) { kbT = now; stopCruise(); },
     setAutoPause(on) { autoPause = !!on; if (!on && paused) { paused = false; emit({ type: "resume", source: "gesture" }); } },
-    setCruise(on) { movement.cruise = on; },
+    setCruise(on) { if (!on) stopCruise(); movement.cruise = on; },
 
     setClass(id) { if (!FACTORIES[id]) return false; recog = FACTORIES[id](); return true; },
     get classId() { return recog.id; },
     setMoveMode(m) { movement.mode = m; },
     get moveMode() { return movement.mode; },
-    setMenu(on) { menu = !!on; choose = { g: null, t: 0 }; },
+    setMenu(on) { menu = !!on; choose = newChoose(); },
     setSwapHands(on) { if (source && "swap" in source) source.swap = !!on; },
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     /** 每一幀原始手部資料（校準、除錯畫面用）。 */

@@ -43,8 +43,11 @@ export function createMovement() {
     if (st.mode === "joystick") {
       if (g !== "fist" || !L.palm) { st.anchor = null; return o; }
       if (!st.anchor) { st.anchor = { ...L.palm }; return o; }
-      o.forward = -ramp(L.palm.y - st.anchor.y, STICK_DEAD, STICK_FULL);
-      o.turn = ramp(L.palm.x - st.anchor.x, STICK_DEAD, STICK_FULL);
+      const dx = L.palm.x - st.anchor.x, dy = L.palm.y - st.anchor.y;
+      // 手在死區附近時，搖桿中心慢慢跟過來：長時間舉著手會往下沉，不用一直修正
+      if (Math.hypot(dx, dy) < STICK_DEAD * 1.5) { st.anchor.x += dx * 0.05; st.anchor.y += dy * 0.05; }
+      o.forward = -ramp(dy, STICK_DEAD, STICK_FULL);
+      o.turn = ramp(dx, STICK_DEAD, STICK_FULL);
       return o;
     }
 

@@ -13,7 +13,7 @@ const CSS = `
 .gcal .msg{font-size:26px;min-height:1.4em;color:#ffd36b}
 .gcal .bar{width:min(64vw,640px);height:10px;border-radius:5px;background:#ffffff22;overflow:hidden}
 .gcal .bar i{display:block;height:100%;width:0;background:#ffd36b}
-.gcal button{font:inherit;font-size:18px;padding:8px 18px;border-radius:10px;border:0;cursor:pointer}
+.gcal button{font:inherit;font-size:22px;padding:8px 18px;border-radius:10px;border:0;cursor:pointer}
 .gcal .tips{font-size:24px;color:#ffd36b}
 `;
 
@@ -23,7 +23,7 @@ export function runCalibration(gesture, parent, { video = null } = {}) {
   }
   const root = document.createElement("div");
   root.className = "gcal";
-  root.innerHTML = `<h2>手勢校準</h2><div class="steps">${CAL_STEPS.map(() => "<span></span>").join("")}</div>
+  root.innerHTML = `<h2>出發前，先讓魔法認得你的手</h2><div class="steps">${CAL_STEPS.map(() => "<span></span>").join("")}</div>
     <div class="txt"></div><canvas width="640" height="480"></canvas><div class="bar"><i></i></div><div class="msg"></div>
     <div><button class="skip">略過</button></div>`;
   parent.appendChild(root);
@@ -68,7 +68,7 @@ export function runCalibration(gesture, parent, { video = null } = {}) {
       if (result) gesture.calibrate(result);
       gesture.suspend(false);
       if (result && result.tips.length) {
-        root.innerHTML = `<h2>校準完成</h2><div class="tips">${result.tips.map(t => `<div>${t}</div>`).join("")}</div><div><button class="ok">知道了</button></div>`;
+        root.innerHTML = `<h2>準備好了，出發冒險吧！</h2><div class="tips">${result.tips.map(t => `<div>${t}</div>`).join("")}</div><div><button class="ok">知道了</button></div>`;
         root.querySelector(".ok").onclick = () => { root.remove(); resolve(result); };
       } else { root.remove(); resolve(result); }
     }

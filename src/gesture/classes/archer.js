@@ -11,6 +11,9 @@ export function createArcher() {
     if (b.drawT >= MIN_DRAW && b.cd <= 0) {
       ctx.cast("arrow", { aim: b.aim || R.palm, power, latencyMs: ctx.now - R.rawT });
       b.cd = COOLDOWN;
+    } else if (b.drawT < MIN_DRAW) {
+      ctx.emit({ type: "fail", skill: "arrow", reason: "too_short" });
+      ctx.hint("捏久一點，把弓拉開再放！", "fail");
     }
     ctx.emit({ type: "charge", skill: "arrow", power: 0 });
     b.drawT = 0; b.full = false; b.drawing = false;
@@ -35,6 +38,7 @@ export function createArcher() {
     if (!R.present || g === "none") {
       if (R.lostT > KEEP) {
         ctx.emit({ type: "fail", skill: "arrow", reason: "hand_lost" });
+        ctx.hint("手跟丟太久，弓鬆掉了，再捏一次！", "fail");
         ctx.emit({ type: "charge", skill: "arrow", power: 0 });
         b.drawT = 0; b.full = false; b.drawing = false;
       }

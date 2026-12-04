@@ -73,9 +73,9 @@
     </table></div>
     <div class="card"><h2>指令紀錄</h2><pre id="log"></pre></div>
     <div class="card small">
-      法師：✌️ 預備 → ✊ 火球／☝️ 落雷／👍 風刃／👌 畫三角形 冰牆／✊☝️👍 隕石 → ✋ 施放（放完 1 秒內可直接接下一個印）<br>
-      魔劍士：👌 劃線 → ✋ 往前推｜流氓：拇指扣住食指 → 彈出｜弓箭手：👌 拉弓 → 放開<br>
-      左手：☝️ 前進 ✌️ 後退 ✊ 左右移轉向 ✋ 停 👍 閃避 👎 互動｜雙手離開 2 秒暫停
+      法師：✌️ 預備 → ✊ 火球／☝️ 落雷／👍 風刃／👌 畫三角形＝冰牆／✊☝️👍 隕石 → ✋ 施放<br>
+      魔劍士：👌 劃出裂縫 → ✋ 往前推＝空間斬｜流氓：拇指扣住食指 → 彈出＝鼻屎炸彈｜弓箭手：👌 拉弓 → 放開＝光之箭<br>
+      左手：☝️ 前進 ✌️ 後退 ✊ 左右移動＝轉向 ✋ 停 👍 閃避 👎 互動｜雙手離開 2 秒暫停｜選卡：先張開手，再比 1～3
     </div>
   </aside>
 </main>
@@ -120,9 +120,8 @@ const g = createGestureInput({
         hint.pulse();
         banner(SKILL_NAME[c.skill] + (c.power != null ? ` ${Math.round(c.power * 100)}%` : ""), COLORS[c.skill]);
         if (c.latencyMs != null) { lat.push(c.latencyMs); if (lat.length > 50) lat.shift(); }
-        const detect = g.stats.detectMs || 0;
-        // 端到端估計只在真的開鏡頭時算（重播沒有鏡頭與辨識耗時）：手勢判定 + 辨識耗時 + 鏡頭一幀 + 畫面一幀
-        if (c.latencyMs != null && camera && detect) { e2e.push(c.latencyMs + detect + 1000 / 30 + 1000 / 60); if (e2e.length > 50) e2e.shift(); }
+        // 端到端估計只在真的開鏡頭時算（重播沒有鏡頭與辨識耗時）：模組算好的 e2eMs
+        if (c.e2eMs != null && camera && c.detectMs != null) { e2e.push(c.e2eMs); if (e2e.length > 50) e2e.shift(); }
         player.fx.push({ skill: c.skill, t: 0, power: c.power ?? 1 });
         addLog(`cast ${c.skill}${c.power != null ? " power=" + c.power.toFixed(2) : ""}${c.aim ? ` aim=(${c.aim.x.toFixed(2)},${c.aim.y.toFixed(2)})` : ""}${c.path ? ` path=${c.path.length}點` : ""}  延遲 ${c.latencyMs}ms`, "cast");
         break;
@@ -143,7 +142,11 @@ $("move").onchange = e => g.setMoveMode(e.target.value);
 $("cruise").onchange = e => g.setCruise(e.target.checked);
 // 鍵盤也能玩：WASD 送一樣形狀的 move，按鍵時手勢讓位
 const keys = new Set();
-addEventListener("keydown", e => { keys.add(e.code); g.keyboardActivity(); });
+addEventListener("keydown", e => {
+  // 錄製中按空白鍵＝標記「這裡我想出招」，replay-cli 會用它算命中率與誤放
+  if (e.code === "Space" && g.recorder.on) { e.preventDefault(); g.recorder.mark(); addLog("● 標記：這裡想出招", "ok"); return; }
+  keys.add(e.code); g.keyboardActivity();
+});
 addEventListener("keyup", e => keys.delete(e.code));
 $("menu").onclick = e => { const on = !e.target.classList.contains("on"); e.target.classList.toggle("on", on); g.setMenu(on); };
 
@@ -166,7 +169,7 @@ $("calib").onclick = async () => {
 };
 $("rec").onclick = e => {
   const b = e.target;
-  if (!g.recorder.on) { g.recorder.start(); b.classList.add("on"); b.textContent = "■ 停止並下載"; return; }
+  if (!g.recorder.on) { g.recorder.start(); b.classList.add("on"); b.textContent = "■ 停止並下載"; addLog("錄製中：每次想出招時按一下空白鍵做標記", "ok"); return; }
   const json = g.recorder.stop({ classId: g.classId, moveMode: g.moveMode, note: "手勢實驗室錄製" });
   b.classList.remove("on"); b.textContent = "● 錄製";
   const a = document.createElement("a");
