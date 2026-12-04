@@ -56,6 +56,7 @@ export class Hud {
     });
     b.on('event:cleared', (e) => this.toast(`✅ ${e.name || '事件'}完成！掉落${{ bronze: '銅', silver: '銀', gold: '金' }[e.quality] || ''}寶箱`, 3));
     b.on('reward:guarantee', () => this.toast('✨ 升級球出現了！', 2));
+    b.on('boss:fatigue', (ev) => ev.text && this.splash(ev.text, '#ffd84a'));
     b.on('boss:enrage', () => this.splash('魔王狂暴了！', '#ff4a4a'));
     b.on('boss:summon', () => this.toast('👑 魔王召喚了手下！', 1.8));
     b.on('event:spawn', (e) => {

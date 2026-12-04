@@ -108,6 +108,7 @@ const BEHAVIOR = {
       }
     }
     if (!e.enraged && hpk < (def.enrage_hp ?? 0.3)) { e.enraged = true; e.dmg *= 1.4; e.speed *= 1.3; sim.bus.emit('boss:enrage', { id: e.id, reason: 'hp' }); }   // 血量 30% 狂暴：短魔王戰也看得到
+    if (def.fatigue && !e.fatigued && e.age > (def.fatigue.start ?? 60)) { e.fatigued = true; sim.bus.emit('boss:fatigue', { id: e.id, text: def.fatigue.show_ui }); }
     if (def.enrage_after && !e.enraged && e.age > def.enrage_after) { e.enraged = true; e.dmg *= 1.5; e.speed *= 1.35; sim.bus.emit('boss:enrage', { id: e.id }); }
     if (e.state === 'dash') { e.timer -= dt; if (e.timer <= 0) e.state = 'walk'; return { mx: e.dirX, mz: e.dirZ, sp: e.dashSpeed || 16 }; }
     if (e.state === 'windup') { e.timer -= dt; if (e.timer <= 0) { e.state = 'dash'; e.timer = 0.8; } return { mx: 0, mz: 0, sp: 0 }; }

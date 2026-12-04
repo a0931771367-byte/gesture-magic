@@ -1020,6 +1020,12 @@
     },
     "max_mul": 1.0,
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   },
+   "fatigue": {
+    "start": 60,
+    "damage_taken_per_sec": 0.04,
+    "max_bonus": 2.0,
+    "show_ui": "魔王露出破綻！"
    }
   },
   {
@@ -1119,6 +1125,12 @@
     },
     "max_mul": 1.0,
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   },
+   "fatigue": {
+    "start": 60,
+    "damage_taken_per_sec": 0.04,
+    "max_bonus": 2.0,
+    "show_ui": "魔王露出破綻！"
    }
   },
   {
@@ -1218,6 +1230,12 @@
     },
     "max_mul": 1.0,
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   },
+   "fatigue": {
+    "start": 60,
+    "damage_taken_per_sec": 0.04,
+    "max_bonus": 2.0,
+    "show_ui": "魔王露出破綻！"
    }
   },
   {
@@ -1317,6 +1335,12 @@
     },
     "max_mul": 1.0,
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   },
+   "fatigue": {
+    "start": 60,
+    "damage_taken_per_sec": 0.04,
+    "max_bonus": 2.0,
+    "show_ui": "魔王露出破綻！"
    }
   },
   {
@@ -1416,6 +1440,12 @@
     },
     "max_mul": 1.0,
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   },
+   "fatigue": {
+    "start": 60,
+    "damage_taken_per_sec": 0.04,
+    "max_bonus": 2.0,
+    "show_ui": "魔王露出破綻！"
    }
   },
   {
@@ -1473,7 +1503,7 @@
    },
    "phase_overrides": [
     {
-     "min_enemies": 60,
+     "min_enemies": 40,
      "summon": {
       "enemy": "slime",
       "count": 8,
@@ -1481,7 +1511,7 @@
      }
     },
     {
-     "min_enemies": 70,
+     "min_enemies": 50,
      "summon": {
       "enemy": "bat",
       "count": 11,
@@ -1512,6 +1542,12 @@
     },
     "max_mul": 1.0,
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   },
+   "fatigue": {
+    "start": 60,
+    "damage_taken_per_sec": 0.04,
+    "max_bonus": 2.0,
+    "show_ui": "魔王露出破綻！"
    }
   },
   {
@@ -1609,6 +1645,12 @@
     },
     "max_mul": 1.0,
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   },
+   "fatigue": {
+    "start": 60,
+    "damage_taken_per_sec": 0.04,
+    "max_bonus": 2.0,
+    "show_ui": "魔王露出破綻！"
    }
   },
   {
@@ -1710,6 +1752,12 @@
     },
     "max_mul": 1.0,
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   },
+   "fatigue": {
+    "start": 60,
+    "damage_taken_per_sec": 0.04,
+    "max_bonus": 2.0,
+    "show_ui": "魔王露出破綻！"
    }
   },
   {
@@ -1811,6 +1859,12 @@
     },
     "max_mul": 1.0,
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   },
+   "fatigue": {
+    "start": 60,
+    "damage_taken_per_sec": 0.04,
+    "max_bonus": 2.0,
+    "show_ui": "魔王露出破綻！"
    }
   },
   {
@@ -1940,6 +1994,12 @@
     },
     "max_mul": 1.0,
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   },
+   "fatigue": {
+    "start": 60,
+    "damage_taken_per_sec": 0.04,
+    "max_bonus": 2.0,
+    "show_ui": "魔王露出破綻！"
    }
   },
   {

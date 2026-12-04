@@ -27,7 +27,7 @@ export function createBot(sim, { prefer = [] } = {}) {
       for (const o of sim.gems.active) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < gd) { gd = d; g = o; } }
       if (g) { const w = len0(ax, az) < 1.2 ? 1.6 : 0.7; ax += (g.x - p.x) / gd * w; az += (g.z - p.z) / gd * w; }
       // 留在場地中央附近
-      const r = Math.hypot(p.x, p.z); if (r > sim.arena * 0.6) { ax -= p.x / r * 1.2; az -= p.z / r * 1.2; }
+      const r = Math.hypot(p.x, p.z); if (r > sim.arena * 0.6) { const w = r > sim.arena - 8 ? 1.2 + (r - (sim.arena - 8)) * 0.6 : 1.2; ax -= p.x / r * w; az -= p.z / r * w; }
       // 寶箱、升級球、守護據點：真人一定會去拿／去站
       for (const o of sim.gems.active) if (o.kind === 'chest' || o.kind === 'level') { const d = Math.hypot(o.x - p.x, o.z - p.z) || 1; if (d < 30) { ax += (o.x - p.x) / d * 2.2; az += (o.z - p.z) / d * 2.2; } }
       for (const z of sim.zones.active) if (z.kind === 'defend' && !z.done) { const d = Math.hypot(z.x - p.x, z.z - p.z) || 1; const w = d > z.r * 0.6 ? 3 : 0; ax += (z.x - p.x) / d * w; az += (z.z - p.z) / d * w; }

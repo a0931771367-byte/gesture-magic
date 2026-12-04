@@ -206,7 +206,7 @@ export class Sim {
       id: this.nextId++, type, def, x, z, y: def.fly ? (typeof def.fly === 'number' ? def.fly : 1.8) : 0, vx: 0, vz: 0, kx: 0, kz: 0,
       hp, maxHp: hp, r: def.r ?? def.radius ?? 0.6, speed: def.speed ?? 2.5, dmg: Math.round((def.damage ?? 5) * (this.stage.damageMul ?? 1)),
       phase: 0, skillT: {}, usedOnce: {}, enraged: false, drops: def.drops, fuseT: 0, xpMul, prDone: 0,
-      frozen: 0, slow: 0, slowT: 0, flash: 0, state: 'walk', timer: rng.range(0, 1), shotT: rng.range(0.5, def.shot_cooldown || 2),
+      frozen: 0, fatigued: false, slow: 0, slowT: 0, flash: 0, state: 'walk', timer: rng.range(0, 1), shotT: rng.range(0.5, def.shot_cooldown || 2),
       summonT: 6, dirX: 0, dirZ: 0, age: 0, frozenAmp: 0, dashSpeed: 0, anim: rng.range(0, 10), dying: 0, elite: !!def.elite, boss: !!def.boss, group: null, summonAcc: 0,
     });
     this.bus.emit('enemy:spawn', { id: e.id, type, x, z, elite: e.elite, boss: e.boss });
@@ -220,6 +220,9 @@ export class Sim {
     if (src.alwaysCrit || (!src.noCrit && this.rng.chance(p.stats.crit_chance || 0))) { crit = true; amount *= p.stats.crit_damage || 1.5; }
     if (p.stats.low_hp_damage && p.hp < p.maxHp * 0.4) amount *= 1 + p.stats.low_hp_damage;
     if (e.frozen > 0 && e.frozenAmp) amount *= 1 + e.frozenAmp;
+    // 設計部 v2.4 fatigue：魔王戰超過 start 秒後受傷每秒 +damage_taken_per_sec，上限 max_bonus
+    const fg = e.def.fatigue;
+    if (fg && e.boss && e.age > (fg.start ?? 60)) amount *= 1 + Math.min(fg.max_bonus ?? 2, (e.age - (fg.start ?? 60)) * (fg.damage_taken_per_sec ?? 0.04));
     amount = Math.max(1, Math.round(amount));
     e.hp -= amount; e.flash = 0.12;
     this.stats.damage += amount;
