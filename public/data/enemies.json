@@ -945,6 +945,24 @@
      "reward": "level_orb"
     }
    ],
+   "phases": [
+    {
+     "until_hp": 0.5,
+     "skills": [
+      "ground_slam",
+      "summon"
+     ]
+    },
+    {
+     "until_hp": 0,
+     "skills": [
+      "ground_slam",
+      "summon",
+      "charge"
+     ],
+     "speed_mul": 1.3
+    }
+   ],
    "phase_overrides": [
     {
      "min_enemies": 60,
@@ -952,6 +970,14 @@
       "enemy": "slime",
       "count": 8,
       "interval": 8
+     }
+    },
+    {
+     "min_enemies": 70,
+     "summon": {
+      "enemy": "bat",
+      "count": 10,
+      "interval": 7
      }
     }
    ],
@@ -962,6 +988,12 @@
      "radius": 5,
      "telegraph": 1.2,
      "cooldown": 6
+    },
+    "charge": {
+     "damage": 22,
+     "windup": 1.0,
+     "dash_speed": 14,
+     "cooldown": 7
     },
     "summon": {
      "spawn": "slime",
@@ -1002,6 +1034,24 @@
      "reward": "level_orb"
     }
    ],
+   "phases": [
+    {
+     "until_hp": 0.5,
+     "skills": [
+      "ground_slam",
+      "summon"
+     ]
+    },
+    {
+     "until_hp": 0,
+     "skills": [
+      "ground_slam",
+      "summon",
+      "charge"
+     ],
+     "speed_mul": 1.3
+    }
+   ],
    "phase_overrides": [
     {
      "min_enemies": 60,
@@ -1009,6 +1059,14 @@
       "enemy": "mushroom",
       "count": 8,
       "interval": 8
+     }
+    },
+    {
+     "min_enemies": 70,
+     "summon": {
+      "enemy": "fog_wisp",
+      "count": 10,
+      "interval": 7
      }
     }
    ],
@@ -1019,6 +1077,12 @@
      "radius": 5,
      "telegraph": 1.2,
      "cooldown": 6
+    },
+    "charge": {
+     "damage": 22,
+     "windup": 1.0,
+     "dash_speed": 14,
+     "cooldown": 7
     },
     "summon": {
      "spawn": "mushroom",
@@ -1059,6 +1123,24 @@
      "reward": "level_orb"
     }
    ],
+   "phases": [
+    {
+     "until_hp": 0.5,
+     "skills": [
+      "ground_slam",
+      "summon"
+     ]
+    },
+    {
+     "until_hp": 0,
+     "skills": [
+      "ground_slam",
+      "summon",
+      "charge"
+     ],
+     "speed_mul": 1.3
+    }
+   ],
    "phase_overrides": [
     {
      "min_enemies": 60,
@@ -1066,6 +1148,14 @@
       "enemy": "sand_crab",
       "count": 8,
       "interval": 8
+     }
+    },
+    {
+     "min_enemies": 70,
+     "summon": {
+      "enemy": "sand_bat",
+      "count": 10,
+      "interval": 7
      }
     }
    ],
@@ -1076,6 +1166,12 @@
      "radius": 5,
      "telegraph": 1.2,
      "cooldown": 6
+    },
+    "charge": {
+     "damage": 22,
+     "windup": 1.0,
+     "dash_speed": 14,
+     "cooldown": 7
     },
     "summon": {
      "spawn": "sand_crab",
@@ -1116,6 +1212,24 @@
      "reward": "level_orb"
     }
    ],
+   "phases": [
+    {
+     "until_hp": 0.5,
+     "skills": [
+      "ground_slam",
+      "summon"
+     ]
+    },
+    {
+     "until_hp": 0,
+     "skills": [
+      "ground_slam",
+      "summon",
+      "charge"
+     ],
+     "speed_mul": 1.3
+    }
+   ],
    "phase_overrides": [
     {
      "min_enemies": 60,
@@ -1123,6 +1237,14 @@
       "enemy": "ice_soldier",
       "count": 8,
       "interval": 8
+     }
+    },
+    {
+     "min_enemies": 70,
+     "summon": {
+      "enemy": "frost_crow",
+      "count": 10,
+      "interval": 7
      }
     }
    ],
@@ -1133,6 +1255,12 @@
      "radius": 5,
      "telegraph": 1.2,
      "cooldown": 6
+    },
+    "charge": {
+     "damage": 22,
+     "windup": 1.0,
+     "dash_speed": 14,
+     "cooldown": 7
     },
     "summon": {
      "spawn": "ice_soldier",
@@ -1173,6 +1301,24 @@
      "reward": "level_orb"
     }
    ],
+   "phases": [
+    {
+     "until_hp": 0.5,
+     "skills": [
+      "ground_slam",
+      "summon"
+     ]
+    },
+    {
+     "until_hp": 0,
+     "skills": [
+      "ground_slam",
+      "summon",
+      "charge"
+     ],
+     "speed_mul": 1.3
+    }
+   ],
    "phase_overrides": [
     {
      "min_enemies": 60,
@@ -1180,6 +1326,14 @@
       "enemy": "void_spawn",
       "count": 8,
       "interval": 8
+     }
+    },
+    {
+     "min_enemies": 70,
+     "summon": {
+      "enemy": "void_eye",
+      "count": 10,
+      "interval": 7
      }
     }
    ],
@@ -1190,6 +1344,12 @@
      "radius": 5,
      "telegraph": 1.2,
      "cooldown": 6
+    },
+    "charge": {
+     "damage": 22,
+     "windup": 1.0,
+     "dash_speed": 14,
+     "cooldown": 7
     },
     "summon": {
      "spawn": "void_spawn",
@@ -1213,7 +1373,7 @@
    "name": "史萊姆王",
    "theme": "village",
    "boss": true,
-   "hp": 34000,
+   "hp": 38800,
    "contact_damage": 14,
    "speed": 1.6,
    "radius": 3.5,
