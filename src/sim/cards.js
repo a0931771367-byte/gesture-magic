@@ -53,7 +53,27 @@ export class CardSystem {
         const c = this.pickWeighted(sub, level); pool.splice(pool.indexOf(c), 1); picks.push(c);
       }
     }
+    // 進化保底（設計部 v1.7 rules）
+    const take = (c) => { if (c && picks.length < n && !picks.includes(c)) { const i = pool.indexOf(c); if (i >= 0) pool.splice(i, 1); picks.push(c); } };
+    if (this.offers > 0 && this.rules.evolution_path_offer) {
+      // 持有進化路線上的招式強化卡、且未滿級 → 必出（多張取等級最高）
+      const path = [...this.owned].filter(([id]) => this.evoPath().has(id) && this.data.cards.get(id)?.type === 'skill_mod')
+        .map(([id, lv]) => ({ c: pool.find((x) => x.id === id), lv })).filter((x) => x.c).sort((a, b) => b.lv - a.lv);
+      take(path[0]?.c);
+    }
+    if (this.offers > 0 && this.rules.evolution_stat_offer) {
+      // 招式強化卡到 Lv4 以上、還沒有對應的屬性卡 → 必出那張屬性卡
+      for (const e of this.data.cards.values()) {
+        if (e.type !== 'evolution' || this.evolved.has(e.id) || (e.class && e.class !== this.classId)) continue;
+        const req = e.requires || [];
+        const mainOk = req.some((r) => this.data.cards.get(r.id)?.type === 'skill_mod' && (this.owned.get(r.id) || 0) >= 4);
+        if (!mainOk) continue;
+        for (const r of req) if (this.data.cards.get(r.id)?.type === 'stat' && (this.owned.get(r.id) || 0) < (r.level ?? 1)) take(pool.find((x) => x.id === r.id));
+      }
+    }
     while (picks.length < n && pool.length) picks.push(this.pickWeighted(pool, level));
+    // 保底卡不要永遠在第 1 格
+    for (let i = picks.length - 1; i > 0; i--) { const j = Math.floor(this.rng.next() * (i + 1)); [picks[i], picks[j]] = [picks[j], picks[i]]; }
     this.offers++;
     const opts = picks.map((c) => ({ id: c.id, card: c, level: (this.owned.get(c.id) || 0) + 1 }));
     if (!opts.length) for (const f of this.data.config.full_build_fallback || [{ id: '_heal', name: '回復藥水', desc: '回復 30 生命', effect: { heal: 30 } }, { id: '_gold', name: '金幣袋', desc: '金幣 +25', effect: { gold: 25 } }])
@@ -75,10 +95,14 @@ export class CardSystem {
     }
     return null;
   }
+  // 本職業所有進化路線上的卡 id
+  evoPath() {
+    if (!this._evoPath) { this._evoPath = new Set(); for (const c of this.data.cards.values()) if (c.type === 'evolution' && (!c.class || c.class === this.classId)) for (const r of c.requires || []) this._evoPath.add(r.id); }
+    return this._evoPath;
+  }
   // 寶箱：升級已持有、未滿級的卡（優先進化路線上的招式強化卡）
   chestUpgrades(n = 1) {
-    const evoPath = new Set();
-    for (const c of this.data.cards.values()) if (c.type === 'evolution' && (!c.class || c.class === this.classId)) for (const r of c.requires || []) evoPath.add(r.id);
+    const evoPath = this.evoPath();
     const out = [];
     for (let i = 0; i < n; i++) {
       const cand = [...this.owned].filter(([id, lv]) => lv < (this.data.cards.get(id)?.maxLevel ?? 5) && !this.replacedBy(id)).map(([id]) => id);

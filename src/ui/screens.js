@@ -32,6 +32,8 @@ export class Screens {
       this.stage = (stages.find((st) => !s.clearedStages.includes(st.id)) || stages[stages.length - 1])?.id;
     }
     const sel = D.classes.get(s.selectedClass);
+    const lastCleared = [...(D.stageOrder || [])].reverse().find((id) => s.clearedStages.includes(id));
+    const narr = D.story?.town?.[lastCleared || '_start'];
     const branches = D.branches?.length ? D.branches : [{ id: '_', name: '天賦', nodes: [...D.talents.values()] }];
     const capNeed = D.talentRules?.capstone_requires_points_in_branch ?? 15;
     const rarity = (id) => (D.equipment.rarities || []).find((x) => x.id === id);
@@ -39,14 +41,16 @@ export class Screens {
     const el = this.mount(h(`<div class="screen town ui-block">
       <div class="card wide">
         <h1>《👌👌👌》</h1>
-        <div class="sub">比手勢施法的第一人稱割草冒險　·　冒險者等級 ${s.accountLevel}（${s.accountXp}/${next}）　·　💰 ${s.gold} <small class="dim">（商店準備中，金幣先存著）</small></div>
+        <div class="sub">冒險者等級 ${s.accountLevel}（${s.accountXp}/${next}）　·　💰 ${s.gold} <small class="dim">（村裡的商人還在路上）</small></div>
+        ${narr ? `<div class="narr"><b>${esc(D.story?.narrator || '旁白')}</b>「${esc(narr)}」</div>` : ''}
         <div class="cols">
           <section>
             <h3>職業</h3>
             <div class="row classes">${classes.map((c) => {
               const ok = devUnlock || s.unlockedClasses.includes(c.id);
-              const need = !ok && D.stages.get(c.unlock)?.name;
-              return `<button class="pick ${s.selectedClass === c.id ? 'on' : ''}" data-class="${c.id}" ${ok ? '' : 'disabled'} title="${ok ? '' : `通關「${esc(need || '？')}」解鎖`}">${c.icon || ''} ${esc(c.name)}${ok ? '' : `<small class="lock">🔒 通關「${esc(need || '？')}」</small>`}</button>`;
+              const us = !ok && D.stages.get(c.unlock);
+              const need = us ? `通關第${['序', '一', '二', '三', '終'][us.chapter ?? 0] || us.chapter}章「${us.name}」` : '';
+              return `<button class="pick ${s.selectedClass === c.id ? 'on' : ''}" data-class="${c.id}" ${ok ? '' : 'disabled'} title="${ok ? '' : `${esc(need)}解鎖`}">${c.icon || ''} ${esc(c.name)}${ok ? '' : `<small class="lock">🔒 ${esc(need)}</small>`}</button>`;
             }).join('')}</div>
             <div class="desc">${esc(sel?.desc)}</div>
             <h3>副本</h3>
@@ -56,6 +60,7 @@ export class Screens {
               <button class="primary alt" data-go="gesture" ${gestureAvailable ? '' : 'disabled title="手勢模組整合中"'}>📷 開始（攝影機手勢）</button>
             </div>
             <div class="help">WASD 移動　右鍵拖曳轉向（Q/E 也可）　按住左鍵往準心連續施法　1–4 切換並施放招式　空白鍵大招　Shift 閃避　Esc 暫停　升級時按 1／2／3 選卡</div>
+            <details class="setbox"><summary>⚙️ 舒適度設定</summary>${this.settingsHtml()}</details>
             ${dev ? '<div class="help"><a href="./legacy/" target="_blank">開啟舊版原型（手勢魔法 v9）</a></div>' : ''}
             <h3>裝備</h3>
             <div class="equip">${(D.equipment.slotList || []).map((slot) => {
@@ -66,7 +71,7 @@ export class Screens {
             <div class="inv">${s.inventory.filter((i) => !equippedUids.has(i.uid)).map((i) => {
               const it = itemOf(i, D); if (!it) return '';
               const r = rarity(it.rarity); const wrong = it.class && it.class !== s.selectedClass;
-              return `<button class="item ${wrong ? 'wrong' : ''}" style="border-color:${r?.color || '#888'};color:${r?.color || '#ddd'}" data-equip="${i.uid}" title="${esc(`${r?.name || ''}　${describeMods(it.mods || [])}${wrong ? `　（${D.classes.get(it.class)?.name || it.class}專用）` : ''}`)}">${esc(it.name)}</button>`;
+              return `<button class="item ${wrong ? 'wrong' : ''}" style="border-color:${r?.color || '#888'};color:${r?.color || '#ddd'}" data-equip="${i.uid}" data-new="${i.new ? 1 : ''}" title="${esc(`${r?.name || ''}　${describeMods(it.mods || [])}${wrong ? `　（${D.classes.get(it.class)?.name || it.class}專用）` : ''}`)}">${i.new ? '<b class="newtag">NEW</b> ' : ''}${esc(it.name)}</button>`;
             }).join('') || '<span class="dim">打倒精英怪、開寶箱就有機會拿到裝備</span>'}</div>
           </section>
           <section>
@@ -82,7 +87,9 @@ export class Screens {
           </section>
         </div>
       </div></div>`));
+    this.bindSettings(el);
     const again = () => this.showTown(this.townOpts);
+    if (s.inventory.some((i) => i.new)) this.store.update((sv) => sv.inventory.forEach((i) => { i.new = false; }));   // NEW 只標一次
     el.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b || b.disabled) return;
       if (b.dataset.class) { this.store.update((sv) => (sv.selectedClass = b.dataset.class)); again(); }
@@ -97,36 +104,67 @@ export class Screens {
 
   // ---------- 升級選卡 ----------
   // pending：這次升級後還有幾次升級排隊（一次撿到大經驗球會連升）
-  showLevelUp(choice, onPick, owned, pending = 0) {
+  showLevelUp(choice, onPick, owned, pending = 0, { lockMs = 600, input = 'keyboard', data = this.data } = {}) {
+    const ownedLv = new Map((owned || []).map((c) => [c.id, c.level]));
+    const evos = [...data.cards.values()].filter((c) => c.type === 'evolution');
     const levelDesc = (o) => {
       const raw = o.card.levelsRaw?.[o.level - 1];
       if (o.level > 1 && raw?.length) return `下一級：${describeMods(raw)}`;
       return o.card.desc || (raw ? describeMods(raw) : '');
     };
+    const numbers = (o) => (o.level === 1 && o.card.desc && o.card.levelsRaw?.[0]?.length ? describeMods(o.card.levelsRaw[0]) : '');
+    // 進化路線提示：這張卡是哪個進化的素材、還差什麼
+    const evoHint = (o) => {
+      const ev = evos.find((e) => (e.requires || []).some((r) => r.id === o.card.id));
+      if (!ev) return '';
+      const need = ev.requires.map((r) => { const c = data.cards.get(r.id); const have = r.id === o.card.id ? o.level : ownedLv.get(r.id) || 0; return `${c?.name || r.id} ${Math.min(have, r.level)}/${r.level}`; }).join('＋');
+      return `<div class="evo">🔮 進化素材 → ${esc(ev.name)}<br><small>${esc(need)}，再開寶箱即可進化</small></div>`;
+    };
+    const how = input === 'gesture' ? '按 1／2／3、點擊，或左手比 1／2／3 根手指停 1 秒' : '按 1／2／3 或點擊卡片';
     const el = this.mount(h(`<div class="screen levelup ui-block">
-      <div class="title">升級！選一張卡${pending > 0 ? `<span class="pending">還有 ${pending} 次升級</span>` : ''} <small>（按 1／2／3、點擊，或左手比 1／2／3 根手指停 1 秒）</small></div>
+      <div class="title">升級！選一張卡${pending > 0 ? `<span class="pending">還有 ${pending} 次升級</span>` : ''} <small>${how}</small></div>
       <div class="cards">${choice.options.map((o, i) => `
-        <button class="cardpick t-${o.card.type}" data-i="${i + 1}">
+        <button class="cardpick t-${o.card.type} locked" data-i="${i + 1}">
           <div class="num">${i + 1}</div><div class="ic">${o.card.icon || '✦'}</div>
           <div class="nm">${esc(o.card.name)}</div>
           <div class="ty">${TYPE_LABEL[o.card.type] || ''}${o.card.maxLevel > 1 ? `　Lv ${o.level}/${o.card.maxLevel}` : ''}${o.level === 1 && o.card.type !== 'fallback' ? '　<b class="new">NEW</b>' : ''}</div>
           <div class="ds">${esc(levelDesc(o))}</div>
-          <div class="hold"><i></i></div>
+          ${numbers(o) ? `<div class="nums">${esc(numbers(o))}</div>` : ''}
+          ${evoHint(o)}
+          <div class="hold"><i style="animation-duration:${lockMs}ms"></i></div>
         </button>`).join('')}</div>
       <div class="owned">${(owned || []).map((c) => `<span title="${esc(c.card?.name)} Lv ${c.level}">${c.card?.icon || '✦'}<sub>${c.level}</sub></span>`).join('')}</div>
     </div>`));
-    // 短暫防誤觸：出現後 0.35 秒內不接受點擊（指令層另有 0.45 秒鎖）
+    // 防誤觸：出現後 lockMs 內不接受選擇；卡片底部的條跑滿才能選（看得到鎖定期）
     const t0 = performance.now();
-    el.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b && performance.now() - t0 > 350) onPick(Number(b.dataset.i)); });
+    setTimeout(() => el.querySelectorAll('.cardpick').forEach((b) => b.classList.remove('locked')), lockMs);
+    el.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b && performance.now() - t0 > lockMs) onPick(Number(b.dataset.i)); });
     return el;
   }
   // 手勢「停 1 秒」的進度條（手勢部呼叫 / 由 charge 指令驅動）
   setChooseProgress(index, k) { this.layer?.querySelectorAll('.cardpick').forEach((b) => { const on = Number(b.dataset.i) === index; b.classList.toggle('hover', on); b.querySelector('.hold i').style.width = on ? `${k * 100}%` : '0'; }); }
 
-  showPause(onResume, onQuit) {
+  // 舒適度設定（暫停畫面與城鎮共用）：改了立即存檔、下一幀生效
+  settingsHtml() {
+    const st = this.store.get().settings;
+    const rng = (k, label, min, max, step, fmt = (v) => v) => `<label class="set"><span>${label}</span><input type="range" data-set="${k}" min="${min}" max="${max}" step="${step}" value="${st[k]}"><b>${fmt(st[k])}</b></label>`;
+    const chk = (k, label) => `<label class="set"><span>${label}</span><input type="checkbox" data-set="${k}" ${st[k] !== false ? 'checked' : ''}></label>`;
+    return `<div class="settings">${chk('viewBob', '走路晃動')}${chk('screenShake', '畫面震動')}${chk('showRadar', '小地圖')}
+      ${rng('turnSpeed', 'Q/E 轉向速度', 0.5, 2, 0.1, (v) => `×${v}`)}${rng('mouseSensitivity', '右鍵拖曳靈敏度', 0.5, 2.5, 0.1, (v) => `×${v}`)}${rng('fov', '視野（FOV）', 60, 90, 1, (v) => `${v}°`)}</div>`;
+  }
+  bindSettings(el) {
+    el.querySelectorAll('[data-set]').forEach((inp) => inp.addEventListener('input', () => {
+      const k = inp.dataset.set, v = inp.type === 'checkbox' ? inp.checked : Number(inp.value);
+      this.store.update((sv) => { sv.settings[k] = v; });
+      const b = inp.parentElement.querySelector('b'); if (b) b.textContent = k === 'fov' ? `${v}°` : `×${v}`;
+    }));
+  }
+  showPause({ input = 'keyboard' } = {}, onResume, onQuit) {
     const el = this.mount(h(`<div class="screen pause ui-block"><div class="card"><h2>暫停</h2>
-      <div class="sub">雙手離開畫面 2 秒也會自動暫停</div>
+      ${input === 'gesture' ? '<div class="sub">雙手離開畫面 2 秒也會自動暫停</div>' : '<div class="sub">X 或 R：快速轉身 180°　Shift：閃避</div>'}
+      ${this.settingsHtml()}
       <div class="row"><button class="primary" data-r>繼續（Esc）</button><button data-q>放棄這局回城</button></div></div></div>`));
+    this.bindSettings(el);
     el.querySelector('[data-r]').onclick = onResume; el.querySelector('[data-q]').onclick = onQuit;
   }
 
@@ -137,6 +175,12 @@ export class Screens {
     const unlockNames = (meta.newUnlocks || []).map((u) => D.classes.get(u)?.name || D.stages.get(u)?.name || u);
     const el = this.mount(h(`<div class="screen result ui-block"><div class="card">
       <h2 class="${result.victory ? 'win' : 'lose'}">${result.victory ? '🏆 通關！' : '💀 倒下了…'}</h2>
+      ${result.victory && result.outro?.length ? `<div class="outro">${result.outro.map(esc).join('<br>')}</div>` : ''}
+      ${!result.victory && result.bossTime ? (() => {
+        const k = Math.min(1, result.time / result.bossTime), left = Math.max(0, Math.round(result.bossTime - result.time));
+        return `<div class="prog"><div class="bar"><i style="width:${k * 100}%"></i><span class="boss" title="魔王">👑</span></div>
+          <div class="sub">${left > 0 ? `再撐 <b>${left}</b> 秒魔王就出現了` : '已經打到魔王了，差一點！'}${meta.best ? `　·　這關最佳：${Math.floor(meta.best / 60)}:${String(Math.floor(meta.best % 60)).padStart(2, '0')}` : ''}</div></div>`;
+      })() : ''}
       <div class="grid">
         <div><b>${Math.floor(result.time / 60)}:${String(Math.floor(result.time % 60)).padStart(2, '0')}</b><small>時間</small></div>
         <div><b>${result.kills}</b><small>擊倒</small></div>
@@ -146,7 +190,7 @@ export class Screens {
       </div>
       ${meta.firstClearGold ? `<div class="gain">⭐ 首次通關獎勵 +${meta.firstClearGold} 金幣</div>` : ''}
       ${meta.levelsGained ? `<div class="gain">冒險者等級 +${meta.levelsGained}！獲得天賦點</div>` : ''}
-      ${items.length ? `<div class="gain">🎁 裝備：${items.map(esc).join('、')}</div>` : ''}
+      ${items.length ? `<div class="gain">🎁 裝備：${items.map(esc).join('、')}${meta.autoEquipped?.length ? `（已自動裝上：${meta.autoEquipped.map(esc).join('、')}）` : ''}</div>` : ''}
       ${unlockNames.length ? `<div class="gain">🔓 解鎖：${unlockNames.map(esc).join('、')}</div>` : ''}
       ${result.victory ? '' : '<div class="sub">死亡也保留全部金幣與已開寶箱的裝備</div>'}
       <div class="row">${nextSt ? `<button class="primary" data-next>下一關：${esc(nextSt.name)}（N）</button>` : ''}<button class="${nextSt ? '' : 'primary'}" data-c>回城（Enter）</button><button data-again>再來一局（R）</button></div>

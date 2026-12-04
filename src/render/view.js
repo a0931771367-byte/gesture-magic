@@ -7,6 +7,7 @@ import { Effects } from './fx.js';
 
 const SKILL_COLOR = { fire: 0xff8a3a, lightning: 0xcfe3ff, wind: 0x9fffd0, ice: 0x9fe6ff, meteor: 0xff7a20, rift: 0xd8b4ff, booger: 0x9be15d, arrow: 0xffe27a, orbit_orbs: 0xc89bff, wisp: 0x9fffe8, holy_aura: 0xfff0a0, thundercloud: 0xcfe3ff, enemy_shot: 0xff4a6a, boss_shot: 0xff3aa0 };
 export const EYE_HEIGHT = 1.65;
+const hashStr = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 100000; };
 const GEM_COLOR = { xp: new THREE.Color(0x5ae0ff), big: new THREE.Color(0xc58bff), gold: new THREE.Color(0xffd34a), heal: new THREE.Color(0x6aff8a) };
 
 export class GameView {
@@ -33,10 +34,10 @@ export class GameView {
 
   async attach(sim, data) {
     this.detach();
-    this.ready = false; this.sim = sim; this.data = data;
+    this.ready = false; this.sim = sim; this.data = data; this.townWorld = null;
     const scene = this.scene;
     scene.clear();
-    this.world = buildWorld(scene, { arena: sim.arena, theme: sim.stage.theme });
+    this.world = buildWorld(scene, { arena: sim.arena, theme: sim.stage.theme, seed: hashStr(sim.stageId || 'x'), variant: sim.stage.id });
     this.atlas = this.atlas || await buildEnemyAtlas(data.enemies);
     if (this.sim !== sim) return;   // 等圖集時已換局
     this.enemyBatch = new BillboardBatch(scene, this.atlas, sim.maxEnemies + 120, scene.fog);
@@ -66,8 +67,8 @@ export class GameView {
       b.on('fx:rift', (e) => { this.fx.rift(e.points); if (e.hits) this.addShake(0.12); }),
       b.on('fx:meteor_warn', (e) => this.fx.meteorWarn(e.x, e.z, e.r, e.delay)),
       b.on('fx:nova', (e) => this.fx.nova(e.x, e.z, e.r)),
-      b.on('zone:spawn', (z) => { if (z.kind === 'hazard') this.fx.hazard(z.x, z.z, z.r, Math.max(0.2, z.delay || 0.8)); }),
-      b.on('zone:end', (z) => { if (z.kind === 'hazard') { this.fx.explode(z.x, 0.3, z.z, z.r, 0xff4a3a, Math.hypot(z.x - sim.player.x, z.z - sim.player.z)); this.addShake(0.2); } }),
+      b.on('zone:spawn', (z) => { if (z.kind === 'hazard') this.fx.hazard(z.x, z.z, z.r, Math.max(0.2, z.delay || 0.8)); else if (z.kind === 'fire') this.fx.fireZone(z.x, z.z, z.r, z.life); }),
+      b.on('zone:end', (z) => { if (z.kind === 'hazard' && z.r > 3) this.addShake(0.15); }),
       b.on('boss:defeated', (e) => { this.addShake(0.9); this.fx.particles.burst(e.x, 2, e.z, 0xffd36b, 80, 12, 1.4, 1.2); this.fx.nova(e.x, e.z, 14, 0xffd36b); }),
       b.on('enemy:hit', (e) => {
         this.fx.particles.burst(e.x, (e.y || 0) + 0.9, e.z, e.crit ? 0xffe066 : 0xffffff, e.crit ? 6 : 3, 4, 0.35, 0.4);
@@ -88,9 +89,25 @@ export class GameView {
   }
   detach() { (this.offs || []).forEach((f) => f()); this.offs = []; }
   addShake(v) { this.shake = Math.max(this.shake, v); }
+  // 城鎮背景：白天的小村莊（序章之前的家），鏡頭緩慢環繞
+  showTownScene() {
+    this.scene.clear();
+    this.townWorld = buildWorld(this.scene, { arena: 10, theme: 'hamlet', seed: 11 });
+    this.townT = 0;
+  }
+  renderIdle(dt) {
+    if (!this.townWorld) return;
+    this.townT += dt;
+    const a = this.townT * 0.05, cam = this.camera;
+    cam.position.set(Math.cos(a) * 16, 4.5, Math.sin(a) * 16);
+    cam.lookAt(0, 2.5, 0);
+    this.townWorld.sky.position.copy(cam.position);
+    this.townWorld.update?.(this.townT);
+    this.renderer.render(this.scene, cam);
+  }
   // 回城：把戰場整個清掉，城鎮畫面後面不會殘留怪物與特效
   clearScene() {
-    this.detach(); this.sim = null;
+    this.detach(); this.sim = null; this.townWorld = null;
     this.scene.clear(); this.scene.fog = null; this.scene.background = new THREE.Color(0x0d0f22);
     this.corpses.length = 0; this.damageTexts.length = 0; this.shake = 0;
     this.renderer.render(this.scene, this.camera);
@@ -130,7 +147,9 @@ export class GameView {
     this.shakeT = (this.shakeT || 0) + dt;
     const sh = settings.screenShake === false ? 0 : this.shake * this.shake * 0.35, T = this.shakeT;
     const nx = Math.sin(T * 31) * 0.6 + Math.sin(T * 17.3 + 1) * 0.4, ny = Math.sin(T * 27.1 + 2) * 0.6 + Math.sin(T * 13.7) * 0.4;
-    cam.position.set(p.x + nx * sh * 0.5, EYE_HEIGHT + Math.sin(this.bob) * 0.05 * moving + ny * sh * 0.3, p.z);
+    const bobAmp = settings.viewBob === false ? 0 : 0.012;   // 走路晃動 ±1.2cm（可在設定關閉）
+    cam.position.set(p.x + nx * sh * 0.5, EYE_HEIGHT + Math.sin(this.bob) * bobAmp * moving + ny * sh * 0.3, p.z);
+    const fov = settings.fov || 70; if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
     cam.rotation.set(-0.06 + ny * sh * 0.04, p.yaw + nx * sh * 0.04, 0, 'YXZ');
     this.world.sky.position.copy(cam.position);
     this.world.update?.(sim.time);
@@ -156,7 +175,7 @@ export class GameView {
       const warn = e.state === 'windup' || e.state === 'aim' || e.state === 'fuse';
       const windup = warn ? 1 + Math.sin(t * (e.state === 'fuse' ? 60 : 40)) * 0.08 : 1;
       const tint = e.frozen > 0 ? [0.6, 0.85, 1.3] : warn ? (Math.sin(t * 24) > 0 ? [1.7, 0.6, 0.5] : [1.2, 0.8, 0.7]) : null;
-      eb.push(e.x, (e.y || 0) + bounce, e.z, size * windup, size * (e.state === 'dash' ? 0.9 : 1), frame, e.flash > 0 ? 0.7 : 0, 1, tint);
+      eb.push(e.x, (e.y || 0) + bounce, e.z, size * windup, size * (e.state === 'dash' ? 0.9 : 1), frame, e.flash > 0 ? (e.boss ? 0.3 : 0.6) : 0, 1, tint);
       m4.makeScale(size * 0.45, 1, size * 0.45); m4.setPosition(e.x, 0.04, e.z); this.shadows.setMatrixAt(si++, m4);
     }
     for (let i = this.corpses.length - 1; i >= 0; i--) {
@@ -185,7 +204,8 @@ export class GameView {
     const gm = this.gemMesh; let gi = 0; this.chests.length = 0;
     for (const gem of sim.gems.active) {
       if (gem.kind === 'chest') { this.chests.push(gem); continue; }
-      const s = 0.8 + Math.min(1.5, gem.value * 0.15);
+      const gd = Math.hypot(gem.x - p.x, gem.z - p.z);
+      const s = (0.8 + Math.min(1.5, gem.value * 0.15)) * Math.min(1, Math.max(0.25, (gd - 0.6) / 1.6));   // 快吸到身上時縮小，不擋視線
       m4.makeRotationY(t * 3 + gem.id); m4.scale(new THREE.Vector3(s, s * 1.3, s)); m4.setPosition(gem.x, 0.45 + Math.sin(t * 4 + gem.id) * 0.12, gem.z);
       gm.setMatrixAt(gi, m4); gm.setColorAt(gi++, GEM_COLOR[gem.kind] || (gem.value >= 10 ? GEM_COLOR.big : GEM_COLOR.xp));
     }

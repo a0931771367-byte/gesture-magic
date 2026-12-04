@@ -45,7 +45,7 @@
 | `chest_choices` | 寶箱一次給 1/3/5 個升級的機率 |
 | `max_active_slots` / `max_passive_slots` / `card_max_level` / `choices_per_level` / `reroll_per_run` | 選卡規則 |
 | `full_build_fallback` | 卡全滿時給的替代選項 |
-| `no_downtime_rules` | 防冷場：30 秒沒獎勵就保底掉大寶石；場上怪少於 12 隻立即補怪 |
+| `no_downtime_rules` | 防冷場：30 秒沒獎勵就保底掉大寶石；`min_enemies_curve` [[秒, 最少在場數],…] 線性內插（取代固定 min_enemies_on_field）；`levelup_min_interval` 連續升級的選卡畫面間隔，多的經驗排隊不連跳 |
 
 ### classes.json
 `classes[]`：`id`、`name`、`unlock`（`start` 或通關的副本 id）、`difficulty`(1–3)、`stats`（`max_hp` `move_speed` `armor` `crit` `regen`）、`skills[]`。
@@ -81,10 +81,11 @@
 | type | 欄位 | 說明 |
 |---|---|---|
 | （省略）＝spawn | `t:[開始,結束]` `enemy` `rate`（隻/秒）`rate_end`（可省略，線性漸增）`hpMul` `pattern` `wave` | 持續生怪 |
+| spawn（突襲） | 同上加 `surge: true` | 10–15 秒高壓窗口，UI 可顯示「怪潮來襲」 |
 | spawn（一次） | `t:[秒,秒]` `enemy` `count` `hpMul` `pattern` | 一次湧出 |
 | `elite` | `t`（單一秒數）`enemy` `hpMul` `drops` | 精英出場 |
 | `boss` | `t` `enemy` `hpMul` | 魔王/守關者出場 |
-| `event` | `t` `kind`（`altar`/`merchant`）`duration` | 地圖事件 |
+| `event` | `t` `kind` `duration` 或 `params`、`name`、`desc`、`fallback` | 地圖事件。kind：通用 `altar`/`merchant`，以及每主題 3 個章節專屬事件（見 waves 內 name/desc/params）。**程式還沒實作的 kind，請改用 `fallback`（enemy/count/hpMul/pattern）在 t 時一次生出**，確保不冷場 |
 | `chest` | `t` `reason` `evolution_priority` | 直接掉寶箱（3:28 魔王前） |
 | `clear_field` | `t` `keep` | 只保留最近 keep 隻怪，其餘淡出（魔王登場清場） |
 

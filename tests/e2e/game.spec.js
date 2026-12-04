@@ -20,10 +20,14 @@ test('城鎮 → 鍵盤開局：WASD 移動、左鍵施法、升級用數字鍵�
   await expect(page.locator('#hud')).toHaveClass(/choosing/);          // 選卡時戰鬥資訊收起來
   await page.keyboard.press('1');                                         // 剛出現就按：被防誤觸鎖擋下
   expect(await page.evaluate(() => window.__game.sim.cards.owned.size)).toBe(0);
-  await page.waitForTimeout(500);
+  await expect(page.locator('.cardpick.locked').first()).toBeVisible();   // 鎖定期看得到
+  await page.waitForTimeout(700);
   await page.keyboard.press('1');
   await expect.poll(() => page.evaluate(() => window.__game.sim.cards.owned.size)).toBeGreaterThan(0);
-  while (await page.evaluate(() => window.__game.sim.state === 'levelup')) { await page.waitForTimeout(400); await page.keyboard.press('1'); }
+  while (await page.evaluate(() => window.__game.sim.state === 'levelup')) { await page.waitForTimeout(700); await page.keyboard.press('1'); }
+  await page.evaluate(() => { window.__game.sim.player.xp = 0; });   // 排隊中的升級清掉，避免連發測試途中又跳選卡
+  await page.waitForTimeout(1600);
+  while (await page.evaluate(() => window.__game.sim.state === 'levelup')) { await page.waitForTimeout(700); await page.keyboard.press('1'); }
   // 按住左鍵連續施法
   const c0 = await page.evaluate(() => window.__game.sim.stats.casts);
   await page.mouse.move(640, 330); await page.mouse.down(); await page.waitForTimeout(2500); await page.mouse.up();
@@ -71,6 +75,10 @@ test('城鎮：沒通關前只看得到序章，鎖住的職業顯示解鎖條�
   await expect(page.getByText('空白關卡')).toHaveCount(0);
   await expect(page.getByText('舊版原型')).toHaveCount(0);
   await expect(page.getByText('飾品一')).toBeVisible();
+  await expect(page.locator('.narr')).toContainText('燃燒的村莊');            // 老巫師旁白
+  await page.getByText('舒適度設定').click();
+  await page.locator('[data-set="viewBob"]').uncheck();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('okokok.save')).settings.viewBob)).toBe(false);
 });
 
 test('效能：150 隻怪同時在場', async ({ page }) => {

@@ -14,6 +14,26 @@ import { updateEnemyAI } from './enemyAI.js';
 export const PLAYER_RADIUS = 0.5;
 const TAU = Math.PI * 2;
 
+// 章節專屬事件（設計部 waves.json type:"event"）。沒列在這裡的 kind 走 fallback。
+const EVENT_KINDS = {
+  // 天降怪物：先出預警圈，落地時生怪並造成傷害（史萊姆雨、蝙蝠群…都可以共用）
+  slime_rain(sim, ev) {
+    const P = ev.params || {}, fb = ev.fallback || {}, p = sim.player, n = Math.min(P.count ?? 20, 40);
+    for (let i = 0; i < n; i++) {
+      const a = sim.rng.range(0, Math.PI * 2), r = sim.rng.range(4, 16), d = (P.telegraph ?? 1) + (i / n) * (P.duration ?? 8);
+      sim.spawnZone({ kind: 'hazard', x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r, r: 1.6, delay: d, damage: 6, life: d + 0.05, spawn: fb.enemy || 'slime', spawnHp: fb.hpMul ?? 1 });
+    }
+  },
+  // 起火區：一段時間內站在裡面每秒受傷，怪物也會被燒
+  burning_houses(sim, ev) {
+    const P = ev.params || {}, p = sim.player;
+    for (let i = 0; i < (P.zones ?? 3); i++) {
+      const a = sim.rng.range(0, Math.PI * 2), r = sim.rng.range(7, 15);
+      sim.spawnZone({ kind: 'fire', x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r, r: P.radius ?? 4, life: P.duration ?? 15, tick: 1, dps: P.dps ?? 4, enemyDps: (P.dps ?? 4) * 6 });
+    }
+  },
+};
+
 export class Sim {
   /**
    * @param {object} o
@@ -24,7 +44,7 @@ export class Sim {
    * @param {number} o.seed
    * @param {EventBus} o.bus
    */
-  constructor({ data, classId = 'mage', stageId = 'prologue', metaMods = [], seed, bus } = {}) {
+  constructor({ data, classId = 'mage', stageId = 'p_1', metaMods = [], seed, bus } = {}) {
     this.data = data; this.cfg = data.config;
     this.bus = bus || new EventBus();
     this.rng = createRng(seed);
@@ -136,11 +156,12 @@ export class Sim {
     const gap = this.time - this.stats.lastActionT; if (gap > this.stats.maxGap) this.stats.maxGap = gap;
 
     if (!this.director.hasBoss && this.time >= this.duration) this.end(true);
+    this.tryLevelUp();
     if (this.pendingLevels > 0 && !this.choice && this.state === 'playing') this.openChoice();
   }
 
   // ---------- 怪物 ----------
-  spawnEnemy(type, { hpMul = 1, pattern = 'front_arc', angle, dist, x, z, force = false } = {}) {
+  spawnEnemy(type, { hpMul = 1, xpMul = 1, pattern = 'front_arc', angle, dist, x, z, force = false } = {}) {
     const def = this.data.enemies.get(type);
     if (!def) return null;
     if (!force && this.enemies.count >= this.maxEnemies) return null;
@@ -163,7 +184,7 @@ export class Sim {
     Object.assign(e, {
       id: this.nextId++, type, def, x, z, y: def.fly ? (typeof def.fly === 'number' ? def.fly : 1.8) : 0, vx: 0, vz: 0, kx: 0, kz: 0,
       hp, maxHp: hp, r: def.r ?? def.radius ?? 0.6, speed: def.speed ?? 2.5, dmg: Math.round((def.damage ?? 5) * (this.stage.damageMul ?? 1)),
-      phase: 0, skillT: {}, usedOnce: {}, enraged: false, drops: def.drops, fuseT: 0,
+      phase: 0, skillT: {}, usedOnce: {}, enraged: false, drops: def.drops, fuseT: 0, xpMul,
       frozen: 0, slow: 0, slowT: 0, flash: 0, state: 'walk', timer: rng.range(0, 1), shotT: rng.range(0.5, def.shot_cooldown || 2),
       summonT: 6, dirX: 0, dirZ: 0, age: 0, frozenAmp: 0, dashSpeed: 0, anim: rng.range(0, 10), dying: 0, elite: !!def.elite, boss: !!def.boss,
     });
@@ -191,7 +212,8 @@ export class Sim {
     p.kills++;
     p.energy = Math.min(this.energyMax(), p.energy + 1);
     this.stats.lastActionT = this.time;
-    const xp = e.def.xp ?? 1, cfg = this.cfg;
+    const xp = (e.def.xp ?? 1) * (e.xpMul ?? 1), cfg = this.cfg;   // 設計部 xpMul：怪多的波次經驗打折
+    this.stats.xpDropped = (this.stats.xpDropped || 0) + xp;
     this.dropGem(e.x, e.z, xp);
     if ((e.drops?.chest || (e.elite && !e.drops)) && !e.boss) this.dropGem(e.x + 0.8, e.z, 0, 'chest', { source: e.def.guardian ? 'guardian' : 'elite' });
     if (e.drops?.gold) this.player.chestGold += Math.round(this.rng.range(e.drops.gold[0], e.drops.gold[1]));
@@ -378,7 +400,7 @@ export class Sim {
     const z = this.zones.acquire();
     if (!z) return null;
     z.hitT.clear();
-    Object.assign(z, { id: this.nextId++, t: 0, life: 5, tick: 0.5, fired: false, moveBoss: null, acc: 0, delay: 0 }, o);
+    Object.assign(z, { id: this.nextId++, t: 0, life: 5, tick: 0.5, fired: false, moveBoss: null, acc: 0, delay: 0, spawn: null, spawnHp: 1, dps: 0, enemyDps: 0 }, o);
     this.bus.emit('zone:spawn', z);
     return z;
   }
@@ -392,8 +414,14 @@ export class Sim {
   spawnEvent(kind, ev) {
     const p = this.player;
     const x = p.x - Math.sin(p.yaw) * 12, z = p.z - Math.cos(p.yaw) * 12;
-    if (kind === 'altar') { this.spawnZone({ kind: 'altar', x, z, r: 2.2, life: 40 }); this.bus.emit('event:spawn', { kind, x, z }); }
-    else this.bus.emit('event:spawn', { kind, x, z, ...ev });
+    const info = { kind, x, z, name: ev.name, desc: ev.desc };
+    if (kind === 'altar') { this.spawnZone({ kind: 'altar', x, z, r: 2.2, life: ev.duration ?? 40 }); this.bus.emit('event:spawn', info); return; }
+    const handler = EVENT_KINDS[kind];
+    if (handler) { handler(this, ev, info); this.bus.emit('event:spawn', info); return; }
+    // 還沒實作的事件：照設計部的 fallback 一次生怪，至少不冷場
+    const fb = ev.fallback;
+    if (fb?.enemy) for (let i = 0; i < (fb.count ?? 10); i++) this.spawnEnemy(fb.enemy, { hpMul: (fb.hpMul ?? 1) * (this.stage.hpMul ?? 1), pattern: fb.pattern || 'ring', force: true });
+    this.bus.emit('event:spawn', { ...info, fallback: true });
   }
 
   // 經驗寶石與寶箱
@@ -428,8 +456,14 @@ export class Sim {
     if (g.kind === 'heal') { p.hp = Math.min(p.maxHp, p.hp + g.value); this.bus.emit('heal:pickup', { value: g.value }); return; }
     p.xp += g.value * (p.stats.xp_gain || 1);
     this.bus.emit('gem:pickup', { id: g.id, value: g.value });
+    this.tryLevelUp();
+  }
+  // 升級：設計部 levelup_min_interval——連續升級時多的經驗先排隊，間隔到了才升下一級（避免一次跳兩級）
+  tryLevelUp() {
+    const p = this.player, gap = this.cfg.no_downtime_rules?.levelup_min_interval ?? 0;
     while (p.xp >= p.xpNext) {
-      p.xp -= p.xpNext; p.level++; this.pendingLevels++;
+      if (gap && this.time - (this.lastLevelT ?? -99) < gap) return;
+      p.xp -= p.xpNext; p.level++; this.pendingLevels++; this.lastLevelT = this.time;
       p.xpNext = xpForLevel(this.data.progression.xp_curve, p.level);
       this.stats.levelTimes.push(this.time);
       this.lastRewardT = this.time;
@@ -530,7 +564,7 @@ export class Sim {
     const gold = Math.round(p.chestGold + (victory ? rw.clear_gold ?? num(R.gold_victory, 0) : 0) + p.kills * num(R.gold_per_kill, 0) + minutes * num(R.gold_per_minute, 0));
     const accountXp = Math.round(p.kills * num(R.account_xp_per_kill, 0.15) + this.time * num(R.account_xp_per_second, 0.2) + (victory ? rw.account_xp_clear ?? num(R.account_xp_victory, 60) : 0));
     this.result = {
-      victory, stage: this.stageId, classId: this.classId, firstClearGold: victory ? rw.first_clear_gold ?? 0 : 0, nextStage: this.stage.next, time: this.time, kills: p.kills, level: p.level, gold, accountXp,
+      victory, stage: this.stageId, classId: this.classId, firstClearGold: victory ? rw.first_clear_gold ?? 0 : 0, nextStage: this.stage.next, bossTime: Number.isFinite(this.director.bossTime) ? this.director.bossTime : null, time: this.time, kills: p.kills, level: p.level, gold, accountXp,
       loot: [...this.loot], cards: this.cards.summary().map((c) => ({ id: c.id, level: c.level })), evolved: [...this.cards.evolved],
       damage: this.stats.damage, casts: this.stats.casts, maxGap: this.stats.maxGap, levelTimes: this.stats.levelTimes, peakEnemies: this.stats.peakEnemies,
     };
@@ -577,6 +611,13 @@ const ZONE_UPDATE = {
     const p = sim.player;
     if (Math.hypot(p.x - z.x, p.z - z.z) < z.r + PLAYER_RADIUS) sim.hurtPlayer(z.damage, { x: z.x, z: z.z });
     sim.bus.emit('fx:explode', { x: z.x, y: 0.3, z: z.z, r: z.r, skill: 'boss_slam' });
+    if (z.spawn) sim.spawnEnemy(z.spawn, { x: z.x, z: z.z, hpMul: (z.spawnHp ?? 1) * (sim.stage.hpMul ?? 1), force: true });
+  },
+  fire(sim, z, dt) {   // 起火區：玩家與怪物站在裡面都會持續受傷
+    z.acc += dt; if (z.acc < z.tick) return; z.acc -= z.tick;
+    const p = sim.player;
+    if (Math.hypot(p.x - z.x, p.z - z.z) < z.r + PLAYER_RADIUS) sim.hurtPlayer(z.dps * z.tick, { x: z.x, z: z.z });
+    for (const e of sim.enemies.active) if (!e.boss && Math.hypot(e.x - z.x, e.z - z.z) < z.r) sim.damageEnemy(e, z.enemyDps * z.tick, { skill: 'fire_zone' });
   },
   altar(sim, z, dt) {
     const p = sim.player;

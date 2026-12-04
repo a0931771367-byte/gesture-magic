@@ -42,7 +42,20 @@ export function applyRunResult(save, result, data) {
     save.accountXp -= xpForLevel(curve, save.accountLevel);
     save.accountLevel++; save.talentPoints += data.progression.talent_points_per_level ?? 1; out.levelsGained++;
   }
-  for (const it of result.loot || []) save.inventory.push(typeof it === 'string' ? { uid: newUid(), id: it } : { uid: newUid(), ...it });
+  out.autoEquipped = [];
+  for (const it of result.loot || []) {
+    const inv = typeof it === 'string' ? { uid: newUid(), id: it, new: true } : { uid: newUid(), ...it, new: true };
+    save.inventory.push(inv);
+    // 對應欄位是空的、而且是這個職業能用的 → 自動裝上
+    const item = itemOf(inv, data);
+    if (item && (!item.class || item.class === result.classId)) {
+      const free = (data.equipment.slots || []).find((sl) => slotFits(sl, item, data) && !save.equipped[sl]);
+      if (free) { save.equipped[free] = inv.uid; out.autoEquipped.push(item.name); }
+    }
+  }
+  save.best = save.best || {};
+  out.best = save.best[result.stage] || 0;
+  if (!result.victory && result.time > out.best) save.best[result.stage] = Math.round(result.time);
   out.firstClear = false;
   save.stats.runs++; save.stats.kills += result.kills; save.stats.playSeconds += Math.round(result.time);
   if (result.victory) {

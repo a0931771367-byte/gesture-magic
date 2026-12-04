@@ -7,8 +7,10 @@ import { createRng } from '../core/rng.js';
 export const THEMES = {
   village: { sky: [0x24163e, 0xd4583a, 0xffb36a], fog: 0x7a3e34, fogNear: 18, fogFar: 58, ground: [0.13, 0.32, 0.26], tree: [0x3a4a2a, 0x4a4a28, 0x5a3a20], rock: 0x6a5a52, tuft: 0x6a6a30,
     hemi: [0xffb08a, 0x2a1a18, 0.85], sun: [0xff8a40, 1.5, [-40, 18, -30]], houses: 14, fires: true, embers: 0xff8a3a, pillar: 0x6a5a5a, mtn: [0x3a1e2a, 0x2a1020] },
-  forest: { sky: [0x2a5a4a, 0x8ac0a0, 0xd8f0d0], fog: 0x6a9a80, fogNear: 14, fogFar: 50, ground: [0.3, 0.45, 0.3], tree: [0x1f5a34, 0x2a6a3a, 0x3a7a3a], rock: 0x7a8a7a, tuft: 0x4a8a3a,
-    hemi: [0xcfffe0, 0x2a4a2a, 1.0], sun: [0xe8ffd8, 1.1, [20, 60, 30]], trees: 260, embers: 0xc8ffb0 },
+  hamlet: { sky: [0x4a7ad0, 0xf0c890, 0xffe0b0], fog: 0xe0c8a8, fogNear: 20, fogFar: 70, ground: [0.24, 0.42, 0.42], tree: [0x3a7a4a, 0x4a8a50, 0x5a9a48], rock: 0x9a9088, tuft: 0x6aa040,
+    hemi: [0xfff0d8, 0x5a6a3a, 1.05], sun: [0xffd8a0, 1.4, [-40, 30, -20]], houses: 10, trees: 90, embers: 0xffe8a0, pillar: 0x9a8a7a },
+  forest: { sky: [0x2a4a40, 0x7a9a8a, 0xb8d0c0], fog: 0x8aa89a, fogNear: 6, fogFar: 40, ground: [0.3, 0.32, 0.18], tree: [0x1f5a34, 0x2a6a3a, 0x3a7a3a], rock: 0x7a8a7a, tuft: 0x4a8a3a,
+    hemi: [0xcfffe0, 0x2a4a2a, 1.0], sun: [0xe8ffd8, 1.1, [20, 60, 30]], trees: 260, embers: 0xc8ffb0, mtn: [0x2a3a34, 0x1a2a24] },
   desert: { sky: [0x3a8ad0, 0xf0d0a0, 0xffe8c0], fog: 0xe8c898, fogNear: 24, fogFar: 66, ground: [0.1, 0.5, 0.62], tree: [0x6a8a3a, 0x7a9a40, 0x5a7a30], rock: 0xc09a6a, tuft: 0xb09a50,
     hemi: [0xfff0d0, 0x8a6a3a, 1.1], sun: [0xfff0c0, 1.7, [30, 70, 10]], trees: 30 },
   frost: { sky: [0x4a6aa0, 0xc0d8f0, 0xf0f8ff], fog: 0xd0e0f0, fogNear: 16, fogFar: 56, ground: [0.58, 0.25, 0.82], tree: [0xd8e8f0, 0x9ab8c8, 0x7a98a8], rock: 0xa0b0c0, tuft: 0xc0d8e8,
@@ -19,8 +21,13 @@ export const THEMES = {
 
 const flat = (c, o = {}) => new THREE.MeshLambertMaterial({ color: c, flatShading: true, ...o });
 
-export function buildWorld(scene, { arena = 46, theme = 'village', seed = 7 } = {}) {
-  const T = THEMES[theme] || THEMES.village, rng = createRng(seed);
+export function buildWorld(scene, { arena = 46, theme = 'village', seed = 7, variant = '' } = {}) {
+  const base = THEMES[theme] || THEMES.village, rng = createRng(seed);
+  // 同章節的後段關卡更深、更暗：深處 / 魔王關霧更濃、光更弱、樹更多
+  const depth = /_s3|boss/.test(variant) ? 2 : /_s2/.test(variant) ? 1 : 0;
+  const dark = (c, k) => new THREE.Color(c).multiplyScalar(1 - k).getHex();
+  const T = depth ? { ...base, fog: dark(base.fog, depth * 0.18), sky: base.sky.map((c) => dark(c, depth * 0.2)), fogNear: (base.fogNear ?? 22) * (1 - depth * 0.2), fogFar: (base.fogFar ?? 62) * (1 - depth * 0.12),
+    hemi: base.hemi && [base.hemi[0], base.hemi[1], base.hemi[2] * (1 - depth * 0.15)], trees: Math.round((base.trees ?? 140) * (1 + depth * 0.35)) } : base;
   scene.background = new THREE.Color(T.fog);
   scene.fog = new THREE.Fog(T.fog, T.fogNear ?? 22, T.fogFar ?? 62);   // 企劃書：60 公尺外淡出
   // 天空漸層
@@ -101,7 +108,7 @@ export function buildWorld(scene, { arena = 46, theme = 'village', seed = 7 } = 
       const a = rng.range(0, Math.PI * 2), r = inside ? rng.range(16, arena - 8) : rng.range(arena + 2, arena + 14);
       const x = Math.cos(a) * r, z = Math.sin(a) * r, w = rng.range(3.5, 5.5), h = rng.range(2.6, 3.6), d = rng.range(3.5, 5);
       o.position.set(x, 0, z); o.rotation.set(0, rng.range(0, 3.14), 0); o.scale.set(w, h, d); o.updateMatrix();
-      const burning = rng.chance(0.55);
+      const burning = !!T.fires && rng.chance(0.55);
       (burning ? burnt : walls).setMatrixAt(burning ? bi++ : wi++, o.matrix);
       if (!burning) roofs.setMatrixAt(wi - 1, o.matrix);
       if (inside) obstacles.push({ x, z, r: Math.max(w, d) * 0.5 });

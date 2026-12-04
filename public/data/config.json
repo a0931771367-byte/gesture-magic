@@ -24,9 +24,9 @@
  "heal_drop_amount": 25,
  "gold_drop_chance": 0.04,
  "chest_choices": {
-  "1": 0.75,
-  "3": 0.2,
-  "5": 0.05
+  "1": 0.3,
+  "3": 0.55,
+  "5": 0.15
  },
  "max_active_slots": 6,
  "max_passive_slots": 6,
@@ -54,6 +54,42 @@
  "no_downtime_rules": {
   "max_seconds_without_reward": 30,
   "min_enemies_on_field": 25,
+  "min_enemies_curve": [
+   [
+    0,
+    12
+   ],
+   [
+    30,
+    25
+   ],
+   [
+    60,
+    40
+   ],
+   [
+    120,
+    60
+   ],
+   [
+    150,
+    70
+   ],
+   [
+    180,
+    100
+   ],
+   [
+    210,
+    30
+   ],
+   [
+    330,
+    40
+   ]
+  ],
+  "topup_per_second": 8,
+  "levelup_min_interval": 1.5,
   "boss_min_enemies": 15
  }
 }

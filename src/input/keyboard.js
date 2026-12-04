@@ -5,7 +5,7 @@
 //   升級選卡時 1／2／3 選卡（畫面出現後才按下的鍵才算）；Esc 暫停；Shift 閃避
 export function createKeyboardInput({ bus, element = window, getContext }) {
   const keys = new Set();
-  let selected = 0, dragging = null, mouse = { x: 0.5, y: 0.5 }, charge = null, riftPath = null, holdFire = false, repeatT = 0;
+  let turnLeft = 0, selected = 0, dragging = null, mouse = { x: 0.5, y: 0.5 }, charge = null, riftPath = null, holdFire = false, repeatT = 0;
   const ctx = () => getContext?.() || {};
   const norm = (e) => ({ x: e.clientX / innerWidth, y: e.clientY / innerHeight });
   const skillIds = () => ctx().skills || [];
@@ -31,7 +31,7 @@ export function createKeyboardInput({ bus, element = window, getContext }) {
     if (k === ' ') { e.preventDefault(); const ult = skillIds().find((s) => s.ultimate); if (ult) cast(ult.id); return; }
     if (k === 'Shift') bus.emit({ type: 'dodge', source: 'keyboard' });
     if (k === 'f') bus.emit({ type: 'interact', source: 'keyboard' });
-    if (k === 'x') bus.emit({ type: 'look', dyaw: Math.PI, source: 'keyboard' });   // 快速轉身 180°
+    if (k === 'x' || k === 'r') turnLeft = Math.PI;   // 快速轉身 180°：0.25 秒內平滑轉完（瞬間轉身容易暈）
     keys.add(k);
   }
   const kd = (e) => onKey(e, true), ku = (e) => onKey(e, false);
@@ -81,6 +81,7 @@ export function createKeyboardInput({ bus, element = window, getContext }) {
       const s = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0);
       const turn = (keys.has('e') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('q') || keys.has('ArrowLeft') ? 1 : 0);
       bus.emit({ type: 'move', forward: f, strafe: s, turn: turn * (ctx().turnSpeed ?? 1), source: 'keyboard' });
+      if (turnLeft > 0) { const d = Math.min(turnLeft, dt * Math.PI / 0.25); turnLeft -= d; bus.emit({ type: 'look', dyaw: d, source: 'keyboard' }); }
       if (holdFire && ctx().state === 'playing') { repeatT += dt; if (repeatT >= 0.1) { repeatT = 0; cast(primary(), { repeat: true }); } }
       if (charge) { const ct = ctx().chargeTime || 1.2; bus.emit({ type: 'charge', skill: charge.id, power: Math.min(1, (performance.now() - charge.t0) / 1000 / ct), source: 'keyboard' }); }
     },

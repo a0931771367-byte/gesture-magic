@@ -160,7 +160,7 @@ export class Effects {
     this.balls = new InstancedFX(scene, new THREE.IcosahedronGeometry(1, 1), 24);
     this.bolts = new LightningBatch(scene);
     // 冰牆：一排冰塊（實例化 12 塊）
-    this.walls = new MeshPool(scene, 4, () => new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xbfefff, emissive: 0x2a7aa0, emissiveIntensity: 0.6, transparent: true, opacity: 0.85, flatShading: true }), 24));
+    this.walls = new MeshPool(scene, 4, () => new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xbfefff, emissive: 0x2a7aa0, emissiveIntensity: 0.6, transparent: true, opacity: 0.55, depthWrite: false, flatShading: true }), 24));
     // 裂縫：地上發光的帶狀折線
     this.rifts = new MeshPool(scene, 4, () => { const m = new THREE.Mesh(new THREE.BufferGeometry(), addMat(0xd8b4ff, 1)); m.frustumCulled = false; return m; });
     this.meteorRock = new MeshPool(scene, 2, () => new THREE.Mesh(new THREE.DodecahedronGeometry(3, 0), new THREE.MeshLambertMaterial({ color: 0x3a2a22, emissive: 0xff4a10, emissiveIntensity: 0.8, flatShading: true })));
@@ -201,12 +201,17 @@ export class Effects {
     this.rings.take(delay, x, 0.09, z, 0xff3030, (it, k) => { it.s = r; it.a = 0.55 + 0.35 * Math.abs(Math.sin(k * 10)); });
     this.discs.take(delay, x, 0.07, z, 0xff2020, (it, k) => { it.s = r * k; it.a = 0.18 + 0.2 * k; });
   }
+  // 起火區：橘紅地面圈＋持續往上冒的火星
+  fireZone(x, z, r, life) {
+    this.discs.take(life, x, 0.06, z, 0xff5a1a, (it, k) => { it.s = r; it.a = (0.35 + 0.1 * Math.sin(it.t * 9)) * Math.min(1, (1 - k) * 8); if (Math.random() < 0.5) this.particles.burst(x + (Math.random() - 0.5) * r * 1.6, 0.3, z + (Math.random() - 0.5) * r * 1.6, 0xff7a2a, 1, 1.2, 1.0, 0.8, -2); });
+    this.rings.take(life, x, 0.08, z, 0xff3a10, (it, k) => { it.s = r; it.a = 0.7 * Math.min(1, (1 - k) * 8); });
+  }
   nova(x, z, r, color = 0xbfe8ff) { this.ring(x, z, r, color, 0.45); this.discs.take(0.3, x, 0.06, z, color, (it, k) => { it.s = r * (0.4 + 0.6 * k); it.a = 0.35 * (1 - k); }); }
   iceWall(x, z, w, angle, life) {
     const cs0 = Math.cos(angle), sn0 = Math.sin(angle);
     const m = this.walls.take(life, (mm, k, dt) => {
       const grow = Math.min(1, (k * life) / 0.25), fade = k > 0.9 ? (1 - k) / 0.1 : 1;
-      mm.scale.set(1, grow * fade, 1); mm.material.opacity = 0.85 * fade;
+      mm.scale.set(1, grow * fade, 1); mm.material.opacity = 0.55 * fade;
     });
     const n = Math.min(24, Math.round(w)), cs = Math.cos(angle), sn = Math.sin(angle);
     for (let i = 0; i < n; i++) {

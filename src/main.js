@@ -18,7 +18,7 @@ import { PerfMonitor } from './debug/perf.js';
 const Q = new URLSearchParams(location.search);
 const qn = (k, d) => (Q.has(k) ? Number(Q.get(k)) : d);
 const STEP = 1 / 60;
-const CHOOSE_LOCK_MS = 450;
+const CHOOSE_LOCK_MS = 600;   // 選卡畫面出現後 0.6 秒內不接受選擇（卡片下方有進度條）
 const gestureModules = import.meta.glob('./gesture/index.js');   // 手勢部的模組；不存在就是空物件
 
 const game = {
@@ -53,6 +53,7 @@ async function boot() {
 function showTown() {
   game.hud.root.hidden = true;
   game.view.clearScene();
+  game.view.showTownScene();   // 城鎮背景：白天的小村莊，鏡頭緩慢環繞
   game.screens.showTown({ gestureAvailable: Object.keys(gestureModules).length > 0, devUnlock: Q.has('unlockall'), dev: Q.has('dev') || Q.has('unlockall') });
 }
 
@@ -72,13 +73,18 @@ async function startRun({ classId, stageId, input }) {
   sim.bus.on('choice:open', (c) => {
     game.choiceOpenedAt = performance.now();   // 防誤觸：開啟後 450ms 內、或開啟前就按下的鍵不算
     game.hud.setChoosing(true);
-    game.screens.showLevelUp(c, (i) => game.bus.emit({ type: 'choose', index: i, source: 'mouse', at: performance.now() }), sim.cards.summary(), sim.pendingLevels);
+    game.screens.showLevelUp(c, (i) => game.bus.emit({ type: 'choose', index: i, source: 'mouse', at: performance.now() }), sim.cards.summary(), sim.pendingLevels, { lockMs: CHOOSE_LOCK_MS, input: game.inputMode, data });
   });
   sim.bus.on('choice:made', () => { if (sim.state === 'playing') { game.screens.clear(); game.hud.setChoosing(false); } });
   sim.bus.on('run:end', (r) => setTimeout(() => endRun(r), r.victory ? 1600 : 1100));
-  const intro = data.story?.stages?.[stageId]?.intro || data.story?.stages?.[stageId]?.pre || [];
+  const st = data.story?.stages?.[stageId] || {};
+  const line = (l) => (typeof l === 'string' ? l : l[input] || l.keyboard || l.gesture || '');
   game.hud.splash(sim.stage.name || stageId, '#ffd36b');
-  game.hud.storyLines(intro, 1.6);   // 標題淡出後逐句出現
+  game.hud.storyLines((st.intro || st.pre || []).map(line), 1.6);   // 標題淡出後逐句出現（鍵盤／手勢用不同文案）
+  sim.bus.on('boss:defeated', () => {
+    game.slowmo = 0.8;                                             // 魔王倒下：0.8 秒慢動作
+    game.hud.storyLines((st.outro || []).map(line), 1.3, 0.6);
+  });
   if (input === 'gesture') await startGesture(classId);
   else stopGesture();
 }
@@ -89,7 +95,7 @@ function endRun(result) {
   if (!Q.has('stress')) game.store.update((s) => { metaOut = applyRunResult(s, result, game.data); });
   window.__lastResult = { ...result, perf: game.perf.report() };
   game.hud.setChoosing(false);
-  game.screens.showResult(result, metaOut, (again) => {
+  game.screens.showResult({ ...result, outro: (game.data.story?.stages?.[result.stage]?.outro || []).filter((l) => typeof l === 'string') }, metaOut, (again) => {
     if (again === 'next' && result.nextStage) startRun({ ...game.runConfig, stageId: result.nextStage });
     else if (again) startRun(game.runConfig);
     else { game.sim = null; game.view.detach(); showTown(); }
@@ -99,7 +105,7 @@ function endRun(result) {
 function pauseGame(reason) {
   const sim = game.sim; if (!sim || sim.state !== 'playing') return;
   sim.pause(reason);
-  game.screens.showPause(() => game.bus.emit({ type: 'resume', source: 'mouse' }), () => { sim.end(false); });
+  game.screens.showPause({ input: game.inputMode }, () => game.bus.emit({ type: 'resume', source: 'mouse' }), () => { sim.end(false); });
 }
 
 // ---------- 指令處理（輸入層 → 遊戲層的唯一入口） ----------
@@ -126,7 +132,9 @@ function wireCommands() {
     if (game.sim?.state !== 'levelup') return;
     const at = c.at ?? performance.now();
     if (at - game.choiceOpenedAt < CHOOSE_LOCK_MS) return;          // 所有來源（鍵盤、滑鼠、手勢）都受保護
+    const picked = game.sim.choice?.options?.[c.index - 1];
     game.sim.choose(c.index);
+    if (picked) game.hud.picked(picked.card, picked.level);
   });
   b.on('look', (c) => game.sim?.look(c.dyaw || 0));
   b.on('pause', (c) => pauseGame(c.reason || c.source));
@@ -165,8 +173,10 @@ function frame(now) {
   game.keyboard.update(dt);
   game.gesture?.update?.(now);
   const sim = game.sim;
+  if (!sim) game.view.renderIdle(dt);
   if (sim && game.view.ready && game.hud.sim === sim) {   // 等場景與 HUD 都接上這一局才開始跑
-    game.acc += dt * game.timeScale;
+    if (game.slowmo > 0) game.slowmo -= dt;
+    game.acc += dt * game.timeScale * (game.slowmo > 0 ? 0.3 : 1);
     const maxSteps = Math.ceil(game.timeScale) * 2 + 3;
     let steps = 0;
     while (game.acc >= STEP && steps < maxSteps) {

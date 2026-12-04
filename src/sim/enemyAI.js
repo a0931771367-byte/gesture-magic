@@ -36,7 +36,7 @@ const BEHAVIOR = {
       e.timer -= dt;
       if (e.timer <= 0) {
         e.state = 'walk'; const sp = e.def.shot_speed ?? 10;
-        sim.spawnProjectile({ owner: 'enemy', x: e.x, z: e.z, y: 1.2, vx: nx * sp, vz: nz * sp, damage: e.def.shot_damage ?? e.dmg, size: 0.45, life: 4, skill: 'enemy_shot' });
+        sim.spawnProjectile({ owner: 'enemy', x: e.x, z: e.z, y: 1.2, vx: nx * sp, vz: nz * sp, damage: Math.round((e.def.shot_damage ?? e.dmg) * (sim.stage.damageMul ?? 1)), size: 0.45, life: 4, skill: 'enemy_shot' });
         sim.bus.emit('enemy:shoot', { id: e.id, x: e.x, z: e.z });
       }
       return { mx: 0, mz: 0, sp: 0 };
@@ -72,6 +72,12 @@ const BEHAVIOR = {
     if (d < (e.def.blast_radius ?? 2.5) * 0.7) { e.state = 'fuse'; e.timer = e.def.fuse ?? 0.7; sim.bus.emit('enemy:windup', { id: e.id, x: e.x, z: e.z, kind: 'fuse' }); }
     return null;
   },
+  // 迷路的寶藏小鬼：慢慢亂走、不逃跑
+  wander(sim, e, dt) {
+    e.timer -= dt;
+    if (e.timer <= 0) { e.timer = sim.rng.range(1.2, 2.5); const a = sim.rng.range(0, Math.PI * 2); e.dirX = Math.cos(a); e.dirZ = Math.sin(a); }
+    return { mx: e.dirX, mz: e.dirZ, sp: e.speed, noContact: true };
+  },
   flee(sim, e, dt, d, nx, nz) { return { mx: -nx * 0.9 + -nz * 0.4, mz: -nz * 0.9 + nx * 0.4, sp: e.speed }; },
   boss(sim, e, dt, d, nx, nz) {
     const def = e.def, phases = def.phases || [{ until_hp: 0, skills: Object.keys(def.skills || {}) }];
@@ -103,7 +109,9 @@ function bossSkill(sim, e, key, sk, nx, nz) {
     const n = sk.count || 6;
     for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; sim.spawnEnemy(sk.spawn || 'slime', { x: e.x + Math.cos(a) * (e.r + 2), z: e.z + Math.sin(a) * (e.r + 2), force: true }); }
   } else if (k.includes('slam')) {
-    const tx = k.includes('jump') ? p.x : e.x, tz = k.includes('jump') ? p.z : e.z;
+    // 跳砸：落在玩家「面前」3.5m（朝魔王的方向），不壓在玩家身上——落地後魔王仍在視野內
+    let tx = e.x, tz = e.z;
+    if (k.includes('jump')) { const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz) || 1; tx = p.x + dx / d * 3.5; tz = p.z + dz / d * 3.5; }
     sim.spawnZone({ kind: 'hazard', x: tx, z: tz, r: sk.radius ?? 5, delay: telegraph, damage: sk.damage ?? 20, life: telegraph + 0.05, moveBoss: k.includes('jump') ? e : null });
   } else if (k.includes('rain')) {
     for (let i = 0; i < (sk.count || 6); i++) sim.spawnZone({ kind: 'hazard', x: p.x + sim.rng.range(-7, 7), z: p.z + sim.rng.range(-7, 7), r: sk.radius ?? 2.5, delay: telegraph + i * 0.08, damage: sk.damage ?? 10, life: telegraph + i * 0.08 + 0.05 });

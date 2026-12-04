@@ -92,7 +92,7 @@ button.mini { padding: 3px 10px; font-size: .85rem; }
 .talents .branch { margin-bottom: 8px; } .talents .bname { font-weight: 700; margin: 4px 0; }
 .tal.cap { border-left: 3px solid var(--gold); padding-left: 6px; }
 .item.wrong { opacity: .45; }
-#hud .story { position: absolute; top: 30%; width: 100%; text-align: center; font-size: 1.5rem; font-weight: 600; line-height: 2.2; text-shadow: 0 2px 8px #000; pointer-events: none; }
+#hud .story { position: absolute; top: 15%; width: 100%; text-align: center; font-size: 1.15rem; font-weight: 600; line-height: 1.9; opacity: .82; text-shadow: 0 2px 8px #000; pointer-events: none; }
 #hud .story div { animation: storyin .6s ease-out; }
 @keyframes storyin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 #hud.choosing .boss, #hud.choosing .toast, #hud.choosing .story, #hud.choosing .splash, #hud.choosing .crosshair, #hud.choosing .overlay { visibility: hidden; }
@@ -102,3 +102,23 @@ button.mini { padding: 3px 10px; font-size: .85rem; }
 .town .talents { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
 .town .talents .branch { display: grid; gap: 4px; align-content: start; }
 .town .tal { padding: 4px 8px; font-size: .85rem; } .town .tal small.dim { font-size: .72rem; }
+.cardpick.locked { filter: saturate(.55) brightness(.8); cursor: wait; }
+.cardpick.locked .hold i { animation: lockfill linear forwards; background: rgba(255,255,255,.6); }
+@keyframes lockfill { from { width: 0; } to { width: 100%; } }
+.cardpick .nums { font-size: .85rem; color: #ffe08a; text-align: center; }
+.cardpick .evo { margin-top: auto; font-size: .82rem; color: #d8b4ff; text-align: center; line-height: 1.35; padding: 4px 6px; border-radius: 8px; background: rgba(180,120,255,.15); }
+#hud .picked { position: absolute; top: 22%; width: 100%; text-align: center; font-size: 1.4rem; font-weight: 800; color: #ffe08a; text-shadow: 0 2px 8px #000; opacity: 0; pointer-events: none; }
+#hud .picked.go { animation: pickedin 1.1s ease-out; }
+@keyframes pickedin { 0% { opacity: 0; transform: translateY(10px); } 15% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; } }
+.town .narr { margin: 10px 0 4px; padding: 10px 14px; border-left: 3px solid var(--gold); background: rgba(255,211,107,.08); border-radius: 8px; font-size: .98rem; line-height: 1.6; }
+.town .narr b { color: var(--gold); margin-right: 6px; }
+.newtag { color: #7dff8a; font-size: .72rem; }
+.town .card.wide { background: rgba(14,14,30,.86); backdrop-filter: blur(3px); }
+.result .outro { margin: 6px 0 10px; font-style: italic; opacity: .9; line-height: 1.7; }
+.result .prog { margin: 6px 0 12px; } .result .prog .bar { position: relative; height: 12px; border-radius: 6px; background: rgba(255,255,255,.12); }
+.result .prog .bar i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #ff6a6a, #ffd36b); }
+.result .prog .bar .boss { position: absolute; right: -6px; top: -12px; font-size: 1.3rem; }
+.settings { display: grid; gap: 8px; margin: 14px 0; text-align: left; min-width: 340px; }
+.settings .set { display: grid; grid-template-columns: 1fr 140px 44px; align-items: center; gap: 10px; font-size: .9rem; }
+.settings .set input[type=checkbox] { justify-self: start; width: 18px; height: 18px; }
+.setbox { margin-top: 12px; } .setbox summary { cursor: pointer; opacity: .85; } .setbox .settings { min-width: 0; }

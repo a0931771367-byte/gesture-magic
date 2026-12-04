@@ -10,7 +10,9 @@ export function createBot(sim, { prefer = [] } = {}) {
       const cmds = [];
       if (sim.state === 'levelup' && sim.choice) {
         const opts = sim.choice.options;
-        let idx = opts.findIndex((o) => prefer.includes(o.id));
+        // 像真人一樣：優先拿「進化素材」，其次偏好清單
+        let idx = opts.findIndex((o) => sim.cards.evoPath?.().has(o.id));
+        if (idx < 0) idx = opts.findIndex((o) => prefer.includes(o.id));
         cmds.push({ type: 'choose', index: idx >= 0 ? idx + 1 : 1, source: 'bot' });
         return { move: { forward: 0, strafe: 0, turn: 0 }, cmds };
       }
@@ -29,7 +31,12 @@ export function createBot(sim, { prefer = [] } = {}) {
       // 祭壇
       for (const z of sim.zones.active) if (z.kind === 'altar' && p.hp < p.maxHp * 0.7) { const d = Math.hypot(z.x - p.x, z.z - p.z) || 1; ax += (z.x - p.x) / d * 2; az += (z.z - p.z) / d * 2; }
       // 面向最近的怪（轉向），移動用世界向量換算成 forward/strafe
-      const tgt = sim.nearestEnemy(p.x, p.z, 40);
+      // 遠程怪會在 18m 外放風箏，只打最近的怪會被慢慢射死 → 每隔一招優先點掉 22m 內的遠程怪（像真人一樣）
+      let tgt = sim.nearestEnemy(p.x, p.z, 40);
+      if (castIdx % 2 === 0) {
+        let rd = 22;
+        for (const e of sim.enemies.active) if (e.def.behavior === 'ranged') { const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < rd) { rd = d; tgt = e; } }
+      }
       let turn = 0;
       if (tgt) {
         const want = Math.atan2(-(tgt.x - p.x), -(tgt.z - p.z));

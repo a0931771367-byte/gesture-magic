@@ -23,10 +23,14 @@ varying vec2 vUv; varying float vFlash; varying float vAlpha; varying float vDep
 void main(){
   vec4 t = texture2D(uMap, vUv);
   if (t.a < 0.4) discard;
+  // 透明度用網點遮罩（不需排序）：死亡淡出＋貼近鏡頭時變透明，近身的怪不會把整個畫面擋住
+  float a = vAlpha * clamp((vDepth - 1.0) / 2.6, 0.18, 1.0);
+  float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  if (a < 0.999 && a < ign) discard;
   vec3 col = t.rgb * vTint;
   col = mix(col, vec3(1.0), vFlash);
   float fog = smoothstep(uFogNear, uFogFar, vDepth);
-  gl_FragColor = vec4(mix(col, uFogColor, fog), vAlpha);
+  gl_FragColor = vec4(mix(col, uFogColor, fog), 1.0);
   #include <colorspace_fragment>
 }`;
 
@@ -70,21 +74,23 @@ export class BillboardBatch {
 
 // 加亮混合的光點（投射物、光球、寶石光暈）：實例化 Sprite 風格
 const GLOW_VERT = /* glsl */`
-attribute vec3 aColor; varying vec3 vColor; varying vec2 vUv;
+attribute vec3 aColor; varying vec3 vColor; varying vec2 vUv; varying float vNear;
 void main(){
   vec3 c = instanceMatrix[3].xyz; float s = length(instanceMatrix[0].xyz);
   vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
   vec3 u = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
   vec3 wp = c + (r * position.x + u * position.y) * s;
-  gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+  vec4 mv = viewMatrix * vec4(wp, 1.0);
+  gl_Position = projectionMatrix * mv;
+  vNear = clamp((-(viewMatrix * vec4(c, 1.0)).z - 1.5) / 4.0, 0.12, 1.0);   // 離鏡頭 1.5～5.5m 逐漸變暗，避免近距離洗白
   vColor = aColor; vUv = uv;
 }`;
 const GLOW_FRAG = /* glsl */`
-varying vec3 vColor; varying vec2 vUv;
+varying vec3 vColor; varying vec2 vUv; varying float vNear;
 void main(){
   float d = length(vUv - 0.5) * 2.0;
   float a = smoothstep(1.0, 0.0, d); float core = smoothstep(0.35, 0.0, d);
-  gl_FragColor = vec4(vColor * a + vec3(core), a);
+  gl_FragColor = vec4((vColor * a + mix(vColor, vec3(1.0), 0.6) * core * 0.8) * vNear, a);
 }`;
 export class GlowBatch {
   constructor(scene, capacity) {

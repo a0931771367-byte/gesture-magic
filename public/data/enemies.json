@@ -102,11 +102,11 @@
    "behavior": "keep_distance",
    "attack": {
     "type": "projectile",
-    "damage": 8,
-    "range": 18,
-    "cooldown": 2.5,
-    "speed": 10,
-    "telegraph": 0.6
+    "damage": 7,
+    "range": 13,
+    "cooldown": 3.5,
+    "speed": 8,
+    "telegraph": 0.8
    },
    "sprite": "enemies/spit_slime.png"
   },
@@ -221,11 +221,11 @@
    "behavior": "keep_distance",
    "attack": {
     "type": "projectile",
-    "damage": 8,
-    "range": 18,
-    "cooldown": 2.5,
-    "speed": 10,
-    "telegraph": 0.6
+    "damage": 7,
+    "range": 13,
+    "cooldown": 3.5,
+    "speed": 8,
+    "telegraph": 0.8
    },
    "sprite": "enemies/thorn_shooter.png"
   },
@@ -340,11 +340,11 @@
    "behavior": "keep_distance",
    "attack": {
     "type": "projectile",
-    "damage": 8,
-    "range": 18,
-    "cooldown": 2.5,
-    "speed": 10,
-    "telegraph": 0.6
+    "damage": 7,
+    "range": 13,
+    "cooldown": 3.5,
+    "speed": 8,
+    "telegraph": 0.8
    },
    "sprite": "enemies/scorpion_archer.png"
   },
@@ -459,11 +459,11 @@
    "behavior": "keep_distance",
    "attack": {
     "type": "projectile",
-    "damage": 8,
-    "range": 18,
-    "cooldown": 2.5,
-    "speed": 10,
-    "telegraph": 0.6
+    "damage": 7,
+    "range": 13,
+    "cooldown": 3.5,
+    "speed": 8,
+    "telegraph": 0.8
    },
    "sprite": "enemies/ice_mage.png"
   },
@@ -578,11 +578,11 @@
    "behavior": "keep_distance",
    "attack": {
     "type": "projectile",
-    "damage": 8,
-    "range": 18,
-    "cooldown": 2.5,
-    "speed": 10,
-    "telegraph": 0.6
+    "damage": 7,
+    "range": 13,
+    "cooldown": 3.5,
+    "speed": 8,
+    "telegraph": 0.8
    },
    "sprite": "enemies/void_caster.png"
   },
@@ -919,7 +919,7 @@
    "theme": "village",
    "boss": true,
    "guardian": true,
-   "hp": 2160,
+   "hp": 12000,
    "contact_damage": 22,
    "speed": 1.8,
    "radius": 3.84,
@@ -954,7 +954,7 @@
    "theme": "forest",
    "boss": true,
    "guardian": true,
-   "hp": 2160,
+   "hp": 12000,
    "contact_damage": 22,
    "speed": 1.8,
    "radius": 3.84,
@@ -989,7 +989,7 @@
    "theme": "desert",
    "boss": true,
    "guardian": true,
-   "hp": 2160,
+   "hp": 12000,
    "contact_damage": 22,
    "speed": 1.8,
    "radius": 3.84,
@@ -1024,7 +1024,7 @@
    "theme": "frost",
    "boss": true,
    "guardian": true,
-   "hp": 2160,
+   "hp": 12000,
    "contact_damage": 22,
    "speed": 1.8,
    "radius": 3.84,
@@ -1059,7 +1059,7 @@
    "theme": "void",
    "boss": true,
    "guardian": true,
-   "hp": 2160,
+   "hp": 12000,
    "contact_damage": 22,
    "speed": 1.8,
    "radius": 3.84,
@@ -1093,7 +1093,7 @@
    "name": "史萊姆王",
    "theme": "village",
    "boss": true,
-   "hp": 2200,
+   "hp": 21600,
    "contact_damage": 14,
    "speed": 1.6,
    "radius": 3.5,
@@ -1149,7 +1149,7 @@
    "name": "古樹巨人",
    "theme": "forest",
    "boss": true,
-   "hp": 2800,
+   "hp": 10000,
    "contact_damage": 18,
    "speed": 1.2,
    "radius": 4.5,
@@ -1206,7 +1206,7 @@
    "name": "沙蝙女王",
    "theme": "desert",
    "boss": true,
-   "hp": 3200,
+   "hp": 11500,
    "contact_damage": 20,
    "speed": 3.0,
    "radius": 3.5,
@@ -1267,7 +1267,7 @@
    "name": "墮落騎士",
    "theme": "frost",
    "boss": true,
-   "hp": 3600,
+   "hp": 13000,
    "contact_damage": 19,
    "speed": 2.4,
    "radius": 2.5,
@@ -1328,7 +1328,7 @@
    "name": "虛無魔王",
    "theme": "void",
    "boss": true,
-   "hp": 4000,
+   "hp": 14400,
    "contact_damage": 18,
    "speed": 2.0,
    "radius": 4.0,
@@ -1412,11 +1412,11 @@
    "elite": true,
    "hp": 260,
    "contact_damage": 0,
-   "speed": 5.0,
+   "speed": 3.6,
    "radius": 1.0,
    "xp": 15,
    "behavior": "flee",
-   "despawn_after": 15,
+   "despawn_after": 20,
    "knockback_resist": 0.5,
    "drops": {
     "chest": 1,
@@ -1427,7 +1427,31 @@
    },
    "sprite": "enemies/treasure_imp.png",
    "scale": 1.2,
-   "desc": "出現時有音效提示，往遠離玩家的方向逃，15 秒內沒打倒就鑽地消失"
+   "desc": "出現時有音效提示，往遠離玩家的方向逃，20 秒內沒打倒就鑽地消失"
+  },
+  {
+   "id": "treasure_imp_easy",
+   "name": "迷路的寶藏小鬼",
+   "theme": "any",
+   "archetype": "treasure",
+   "elite": true,
+   "hp": 120,
+   "contact_damage": 0,
+   "speed": 1.5,
+   "radius": 1.0,
+   "xp": 10,
+   "behavior": "wander",
+   "knockback_resist": 0.5,
+   "drops": {
+    "chest": 1,
+    "gold": [
+     8,
+     12
+    ]
+   },
+   "sprite": "enemies/treasure_imp.png",
+   "scale": 1.2,
+   "desc": "0:40 固定出現在玩家前方 12 公尺，慢慢亂走、不逃跑、不消失，必定拿得到第一個寶箱"
   }
  ]
 }

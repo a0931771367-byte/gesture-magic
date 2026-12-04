@@ -16,6 +16,7 @@ export class Hud {
       <div class="splash"></div>
       <div class="toast"></div>
       <div class="story"></div>
+      <div class="picked"></div>
       <div class="hurt"></div>
       <canvas class="overlay"></canvas>
       <div class="crosshair"></div>`;
@@ -42,7 +43,12 @@ export class Hud {
     b.on('boss:spawn', (e) => this.splash(`${e.name} 出現了！`, '#ff6a6a'));
     b.on('elite:spawn', (e) => this.toast(`⚠️ 精英：${e.name}`));
     b.on('chest:open', (e) => this.toast(e.evolution ? `${e.evolution.icon} 進化！${e.evolution.name}` : e.item ? `🎁 獲得裝備：${e.item.name}（+${e.gold} 金幣）` : `💰 +${e.gold} 金幣`, 3));
-    b.on('event:spawn', (e) => e.kind === 'altar' && this.toast('✨ 前方出現回復祭壇'));
+    b.on('event:spawn', (e) => {
+      if (e.kind === 'altar') this.toast('✨ 前方出現回復祭壇');
+      else if (e.name) this.toast(`❗ ${e.name}${e.desc && !e.fallback ? `：${e.desc}` : ''}`, 3.2);
+    });
+    b.on('wave:surge', () => this.toast('⚠️ 怪物大舉湧來！', 2.5));
+    b.on('event:chest', (e) => e.reason === 'pre_boss' && this.toast('🎁 前方出現寶箱——魔王就要來了', 3));
     b.on('event:altar', (e) => this.toast(`💚 祭壇回復 ${e.heal} 生命`));
     b.on('skill:notready', (e) => { const s = this.skillEls.get(e.skill); if (s) { s.root.classList.remove('deny'); void s.root.offsetWidth; s.root.classList.add('deny'); } });
     b.on('skill:cast', (e) => { const s = this.skillEls.get(e.skill); if (s) { s.root.classList.remove('fire'); void s.root.offsetWidth; s.root.classList.add('fire'); } });
@@ -55,6 +61,12 @@ export class Hud {
   setChoosing(on) {
     this.choosing = !!on; this.root.classList.toggle('choosing', this.choosing);
     if (on) { this.el.toast.classList.remove('show'); this.toastT = 0; }
+  }
+  // 選完卡的回饋：「已選：XXX Lv2」
+  picked(card, level) {
+    const el = this.root.querySelector('.picked'); if (!el) return;
+    el.textContent = `已選：${card.icon || ''} ${card.name}${card.maxLevel > 1 ? ` Lv ${level}` : ''}`;
+    el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
   }
   // 開場劇情：一句一句淡入（用遊戲時間計，選卡／暫停時會停住）
   storyLines(lines = [], gap = 1.6, start = 1.2) {
@@ -102,33 +114,59 @@ export class Hud {
     if (this.choosing) return;
     // 傷害數字
     g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.7)';
-    for (const d of view.damageTexts) {
+    const dts = view.damageTexts.length > 28 ? view.damageTexts.slice(-28) : view.damageTexts;   // 太多就只畫最新的，避免糊成一片
+    for (const d of dts) {
       const s = view.worldToScreen(d.x, d.y, d.z); if (!s.front) continue;
       const a = 1 - d.t / 0.7; g.globalAlpha = a;
       g.font = `800 ${d.crit ? 30 : 20}px system-ui, sans-serif`; g.fillStyle = d.crit ? '#ffe066' : '#fff';
       g.strokeText(d.v, s.x, s.y); g.fillText(d.v, s.x, s.y);
     }
     g.globalAlpha = 1;
-    // 背後／側面來襲箭頭（12 公尺內、不在視野內的怪）
+    // 畫面外來襲提示：貼著安全區邊緣（避開下方技能列），只畫最危險的 4 個；
+    // 近身（<4m）或正在蓄力的怪會脈動，精英橘色、魔王用大型粉紅提示
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
-    const arrows = [];
+    const threats = [];
+    let boss = null;
     for (const e of sim.enemies.active) {
-      const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz);
-      if (d > 12) continue;
-      const dot = (dx * fx + dz * fz) / d;
-      if (dot > 0.55) continue;
+      const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz) || 0.01;
       const rel = Math.atan2(dx * -fz + dz * fx, dx * fx + dz * fz);    // 0 = 正前方，正值＝右邊
-      arrows.push({ rel, k: 1 - d / 12, boss: e.boss || e.elite });
+      const inView = Math.abs(rel) < 0.62 && d > 2.2;                  // 約 70° 視野內、且不是貼臉
+      if (e.boss) { boss = { rel, d, inView }; continue; }
+      if (inView || d > 14) continue;
+      const warn = e.state === 'windup' || e.state === 'aim' || e.state === 'fuse';
+      threats.push({ rel, d, warn, elite: e.elite, score: (14 - d) + (warn ? 8 : 0) + (e.elite ? 6 : 0) });
     }
-    arrows.sort((a, b) => b.k - a.k);
-    for (const a of arrows.slice(0, 10)) {
-      const cx = W / 2 + Math.sin(a.rel) * (W / 2 - 50), cy = H / 2 - Math.cos(a.rel) * (H / 2 - 50);
-      g.save(); g.translate(cx, cy); g.rotate(a.rel);
-      g.globalAlpha = 0.35 + a.k * 0.65; g.fillStyle = a.boss ? '#ff3aa0' : '#ff4a4a';
-      const s = 14 + a.k * 14; g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.7, s * 0.5); g.lineTo(-s * 0.7, s * 0.5); g.closePath(); g.fill();
+    threats.sort((a, b) => b.score - a.score);
+    const mL = 40, mT = 70, mR = 40, mB = 150;    // 安全區邊界
+    const edge = (rel) => {   // 從畫面中心沿方向射出，交在安全區矩形上
+      const sx = Math.sin(rel), sy = -Math.cos(rel), cx = W / 2, cy = H / 2;
+      const kx = sx > 0 ? (W - mR - cx) / sx : sx < 0 ? (mL - cx) / sx : Infinity;
+      const ky = sy > 0 ? (H - mB - cy) / sy : sy < 0 ? (mT - cy) / sy : Infinity;
+      const k = Math.min(kx, ky); return [cx + sx * k, cy + sy * k];
+    };
+    const now = performance.now() / 1000;
+    for (const a of threats.slice(0, 4)) {
+      const [x, y] = edge(a.rel), near = a.d < 4, pulse = near || a.warn ? 0.75 + 0.25 * Math.sin(now * 14) : 1;
+      const s = (12 + Math.max(0, 14 - a.d) * 1.3) * pulse;
+      g.save(); g.translate(x, y); g.rotate(a.rel);
+      g.globalAlpha = Math.min(1, 0.45 + (14 - a.d) / 14 * 0.55);
+      g.fillStyle = a.warn ? '#ffe14a' : a.elite ? '#ffa03a' : '#ff4a4a'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.75, s * 0.45); g.lineTo(0, s * 0.15); g.lineTo(-s * 0.75, s * 0.45); g.closePath(); g.fill(); g.stroke();
       g.restore();
     }
     g.globalAlpha = 1;
+    // 魔王不在視野內（或貼身）：畫面邊緣大片粉紅光暈＋👑 圖示＋距離
+    if (boss && !boss.inView) {
+      const [x, y] = edge(boss.rel), k = 0.55 + 0.25 * Math.sin(now * 6);
+      const gr = g.createRadialGradient(x, y, 0, x, y, 260);
+      gr.addColorStop(0, `rgba(255,40,140,${0.55 * k})`); gr.addColorStop(1, 'rgba(255,40,140,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      g.font = '800 34px system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff';
+      g.fillText('👑', x, y + 12);
+      g.font = '700 15px system-ui, sans-serif'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.7)';
+      const label = boss.d < 3 ? '魔王就在身邊！' : `魔王 ${Math.round(boss.d)}m`;
+      g.strokeText(label, x, y + 38); g.fillText(label, x, y + 38);
+    }
     // 受擊方向紅光
     if (this.hurtA > 0 && this.hurtFrom) {
       const dx = this.hurtFrom.x - p.x, dz = this.hurtFrom.z - p.z, rel = Math.atan2(dx * -fz + dz * fx, dx * fx + dz * fz);
