@@ -221,7 +221,7 @@ function loop(now) {
   hint.update(s);
   drawArena(dt);
   if (now - hzT > 1000) {
-    $("s-hz").textContent = `${g.stats.frames - lastFrames} 次／秒`;
+    $("s-hz").textContent = camera ? `${g.stats.frames - lastFrames} 次／秒（上限 ${g.state.hz}）` : "—（重播）";
     lastFrames = g.stats.frames; hzT = now;
     $("s-det").textContent = g.stats.detectMs ? `${g.stats.detectMs.toFixed(1)} ms` : "—（重播）";
     $("s-casts").textContent = g.stats.casts;
