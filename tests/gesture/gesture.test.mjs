@@ -1012,3 +1012,19 @@ test("牧師（第11輪）：卡片把合十時間縮到 0.12 秒時，合十 0.
   for (const f of timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.2 }, { R: "open", L: "open", Rpos: ramp(0), Lpos: ramp(0.015), secs: 0.4 }, { R: "open", L: "open", secs: 0.4 }])) g.feed(f);
   assert.deepEqual(ev.filter(e => e.type === "cast").map(e => e.skill), ["lance"]);
 });
+
+test("牧師（第11輪複審）：每手 2% 大小雜訊下，站著合十＝聖光環、慢推＝聖光矛、推到 1.2 倍不放；手勢調正 7% 不會被當成推", () => {
+  const gauss = r => { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); };
+  const trial = (seed, sizeAt, secs) => {
+    const r = rng(seed * 31 + 5), ev = [], n = Math.round(secs * 30); let iR = 0, iL = 0;
+    const g = createGestureInput({ onCommand: c => ev.push(c), storage: memStore(), classId: "priest" });
+    const Rp = () => ({ cx: 0.5, cy: 0.5, s: 0.18 * sizeAt(iR++ / 30) * (1 + 0.02 * gauss(r)) }), Lp = () => ({ cx: 0.515, cy: 0.5, s: 0.18 * sizeAt(iL++ / 30) * (1 + 0.02 * gauss(r)) });
+    for (const f of timeline([{ R: "open", L: "open", Rpos: Rp, Lpos: Lp, secs }, { R: "open", L: "open", secs: 0.4 }], { seed })) g.feed(f);
+    return ev.filter(e => e.type === "cast").map(e => e.skill)[0] || "none";
+  };
+  const count = (fn, secs) => { const c = {}; for (let s = 1; s <= 40; s++) { const k = trial(s, fn, secs); c[k] = (c[k] || 0) + 1; } return c; };
+  assert.equal(count(() => 1, 1.2).holy, 40, "站著");
+  assert.ok((count(t => 1 + 0.3 * Math.min(1, Math.max(0, (t - 0.2) / 0.6)), 1.2).lance || 0) >= 39, "慢推 1.3 倍");
+  assert.ok((count(t => 1 + 0.2 * Math.min(1, Math.max(0, (t - 0.2) / 0.3)), 1.2).lance || 0) <= 1, "推到 1.2 倍停住");
+  assert.equal(count(t => 1 - 0.07 * Math.max(0, 1 - t / 0.2), 1.2).holy, 40, "手勢調正");
+});
