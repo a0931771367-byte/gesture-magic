@@ -267,6 +267,7 @@ export class GameView {
         else if (pr.skill === 'rift_wave') sf.push(pr.x, pr.y, pr.z, pr.size * 3.4, pr.size * 3.4, FX_CELL.rift);
         else if (pr.skill === 'meteor') sf.push(pr.x, pr.y, pr.z, 7, 7, FX_CELL.meteor);
         else if (pr.skill === 'booger') sf.push(pr.x, pr.y, pr.z, pr.size * 2.6, pr.size * 2.6, FX_CELL.booger, t * 4);
+        else if (pr.skill === 'lance') { sf.push(pr.x, pr.y, pr.z, 1.8, 3.0, FX_CELL.lance); sf.push(pr.x - pr.vx * 0.025, pr.y, pr.z - pr.vz * 0.025, 1.4, 2.4, FX_CELL.lance, 0, 0.5); }   // 聖光矛：矛尖朝上（往遠方飛）＋殘影
       }
       if (pr.skill === 'wind' || pr.skill === 'rift_wave') { const w = pr.size * 2, n = 5; const px = -pr.vz, pz = pr.vx, L = Math.hypot(px, pz) || 1; for (let i = 0; i < n; i++) { const o = (i / (n - 1) - 0.5) * w; g.push(pr.x + px / L * o, pr.y, pr.z + pz / L * o, 1.2, col); } }
       else if (pr.skill === 'lance') { for (let i = 0; i < 6; i++) g.push(pr.x - pr.vx * 0.008 * i, pr.y, pr.z - pr.vz * 0.008 * i, 1.4 - i * 0.15, col); }   // 聖光矛：一道金白光束
