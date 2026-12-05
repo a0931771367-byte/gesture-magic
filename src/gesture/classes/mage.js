@@ -1,18 +1,19 @@
-// 法師：右手 ✌️ 預備 → 結印 → ✋ 施放。
-//   火球 ✊、落雷 ☝️、風刃 👍、冰牆 👌 在空中畫三角形、隕石 ✊→☝️→👍（能量在遊戲層檢查）
+// 忍者（原法師，職業 id 仍是 mage）：右手 ✌️ 預備 → 結印 → ✋ 施放。
+//   火球 ✊、冰牆 👌 畫三角形、風刃 👌 畫橫線、落雷 👌 畫直線、隕石＝✊ 握住 METEOR_HOLD 秒自動施放（能量在遊戲層檢查）
+//   （罐子 12/5：法師改忍者，☝️／👍 不再當印，避免和移動的 👍 閃避衝突）
 // 印結成後可以握著等時機（ARMED_LIFE 秒內），右手跟丟超過 LOST_CLEAR 秒印就散掉。
 // （第 2 輪審查拿掉了「放完招直接接印」的連段：放鬆時自然握拳會默默結成火球的印，造成誤放。）
-import { triangleCenter, pushTrail } from "../shapes.js";
+import { triangleCenter, lineShape, pushTrail } from "../shapes.js";
 import { fingerRatios, strictTwo } from "../classify.js";
 
 export const MAGE_SPELLS = [
   { id: "fire", seals: ["fist"] },
-  { id: "lightning", seals: ["point"] },
-  { id: "wind", seals: ["thumbup"] },
+  { id: "lightning", seals: ["vline"] },
+  { id: "wind", seals: ["hline"] },
   { id: "ice", seals: ["tri"] },
-  { id: "meteor", seals: ["fist", "point", "thumbup"] },
 ];
-const SEAL_TOKENS = new Set(["fist", "point", "thumbup"]);
+const SEAL_TOKENS = new Set(["fist"]);
+export const METEOR_HOLD = 2.5;   // ✊ 握住這麼久（從看到拳頭開始算）＝隕石
 const READY = "two", CAST = "open";
 // READY_HOLD：嚴格 ✌️ 要「穩穩停住」多久才進入預備（慢慢握拳時經過的 ✌️ 手指還在動，不算）
 // SEAL_HOLD：印在去抖動之外再等的時間（第 3 輪從 0.1 降到 0.03，換手勢快也接得上）
@@ -24,7 +25,7 @@ export const TIMEOUT = 4, ARMED_LIFE = 8, LOST_CLEAR = 0.7, TOO_SHORT_WIN = 400;
 // OPEN_CANCEL：預備後還沒結印、張手超過這麼久＝其實不是要出招（例如慢慢張手經過 ✌️），安靜取消預備
 export const LAX_HOLD = 0.2, ARMED_SWITCH = 0.25, UNDO_WIN = 250, OPEN_CANCEL = 0.4;
 const NAME = { fire: "火球", lightning: "落雷", wind: "風刃", ice: "冰牆", meteor: "隕石" };
-export const TOKEN_ICON = { fist: "✊", point: "☝️", thumbup: "👍", tri: "🔺" };
+export const TOKEN_ICON = { fist: "✊", point: "☝️", thumbup: "👍", tri: "🔺", hline: "➖", vline: "｜" };
 const icons = arr => arr.map(t => TOKEN_ICON[t]).join("");
 
 const startsWith = (arr, pre) => pre.length <= arr.length && pre.every((v, i) => arr[i] === v);
@@ -38,9 +39,9 @@ function missingFrom(seals, seq) {
 /** 法師下一步的提示句。mage.js（事件提示）和 gesture-hint（HUD）共用，同一個狀態只有一種說法。 */
 export function mageStepText(c) {
   const next = (c.next || []).map(t => TOKEN_ICON[t]).join("／");
-  if (c.armed) return `${NAME[c.armed]}的印結成了！✋ 張手放出去${next ? `，或再比 ${next} 變隕石` : ""}`;
-  if (c.seq?.length) return `${icons(c.seq)} 結好了！再比 ${next}，隕石就來了！`;
-  return "預備！比出招式的印：✊ 火球　☝️ 落雷　👍 風刃　👌 畫三角形＝冰牆";
+  if (c.armed === "fire") return c.meteorProgress > 0.15 ? `握緊！隕石 ${Math.round(c.meteorProgress * 100)}%……` : "火球的印結成了！✋ 張手放出去，繼續握拳 2.5 秒＝隕石";
+  if (c.armed) return `${NAME[c.armed]}的印結成了！✋ 張手放出去`;
+  return "預備！✊ 火球（握住＝隕石）　👌 畫橫線＝風刃　畫直線＝落雷　畫三角形＝冰牆";
 }
 
 export function createMage(spells = MAGE_SPELLS) {
@@ -155,8 +156,11 @@ export function createMage(spells = MAGE_SPELLS) {
     if (s.trail.length) {
       const pts = s.trail; s.trail = [];
       const c = triangleCenter(pts);
-      if (!c) { if (pts.length > 6) fail(ctx, "bad_shape", "看不出是三角形，捏住再畫一次（三個角要明顯）", true); return; }
-      s.icePt = { x: c.x, y: c.y }; add(ctx, "tri");
+      if (!c) {
+        const ln = lineShape(pts);
+        if (ln) { add(ctx, ln.dir === "h" ? "hline" : "vline"); if (g !== CAST) return; }
+        else { if (pts.length > 4) fail(ctx, "bad_shape", "看不出形狀：橫線＝風刃、直線＝落雷、三角形＝冰牆，捏住再畫一次", true); return; }
+      } else { s.icePt = { x: c.x, y: c.y }; add(ctx, "tri"); }
       // 放開捏合的這一幀已經是 ✋：直接往下做出招判定，冰牆不會比別的招慢一幀
       if (g !== CAST) return;
     }
@@ -205,6 +209,12 @@ export function createMage(spells = MAGE_SPELLS) {
         } else if (s.holdT >= SEAL_HOLD) add(ctx, g);
       }
     } else if (g !== "none") { s.holdTok = null; s.holdT = 0; }
+    // 隕石：火球的印結成後繼續握拳，從看到拳頭起滿 METEOR_HOLD 秒自動施放
+    if (armed()?.id === "fire" && g === "fist" && s.holdTok === "fist" && s.holdT >= METEOR_HOLD) {
+      ctx.cast("meteor", { aim: R.palm, latencyMs: ctx.now - R.rawT });
+      clear("idle");
+      return;
+    }
     if (s.stage !== "idle" && !armed() && s.t > TIMEOUT) {
       if (s.seq.length) fail(ctx, "timeout", "太久沒比下一個印，印散掉了！再比 ✌️ 重新預備");
       else clear("idle");   // 還沒結任何印：安靜回到待機，不送失敗
@@ -220,8 +230,8 @@ export function createMage(spells = MAGE_SPELLS) {
     fast: () => {
       if (s.stage !== "ready") return null;
       const pinch = { ms: 90, n: 3 };
-      if (armed()) return { open: 2, point: 2, thumbup: 2, pinch };
-      if (s.seq.length) return { fist: 2, point: 2, thumbup: 2, pinch };
+      if (armed()) return { open: 2, pinch };
+      if (s.seq.length) return { fist: 2, pinch };
       return { pinch };
     },
     state: () => ({
@@ -230,6 +240,7 @@ export function createMage(spells = MAGE_SPELLS) {
       next: s.stage === "ready" ? nextTokens() : [],
       readyProgress: s.run ? Math.min(1, s.run.t / READY_HOLD) : 0,
       sealProgress: Math.min(1, s.holdT / SEAL_HOLD), holdTok: s.holdTok,
+      meteorProgress: armed()?.id === "fire" && s.holdTok === "fist" ? Math.min(1, s.holdT / METEOR_HOLD) : 0,
       timeLeft: s.stage === "ready" && !armed() ? Math.max(0, TIMEOUT - s.t) : null,
       armedLeft: armed() ? Math.max(0, ARMED_LIFE - s.armedT) : null,
       drawing: s.trail.length > 0,

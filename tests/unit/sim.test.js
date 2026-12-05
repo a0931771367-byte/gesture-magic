@@ -82,12 +82,20 @@ describe('升級與技能卡', async () => {
   it('魔王倒下後有 2.5 秒勝利演出才結算，期間不再生怪', () => {
     const sim = new Sim({ data, classId: 'mage', stageId: 'p_1', seed: 1 });
     const boss = sim.spawnEnemy(sim.stage.boss, { x: 0, z: -10, force: true }); boss.boss = true;
-    sim.damageEnemy(boss, 1e9);
+    sim.damageEnemy(boss, 1e9, { ignoreCap: true });
     expect(sim.state).toBe('playing');
     for (let i = 0; i < 60; i++) sim.update(1 / 60);
     expect(sim.enemies.active.filter((e) => !e.boss).length).toBe(0);
     for (let i = 0; i < 120; i++) sim.update(1 / 60);
     expect(sim.state).toBe('ended'); expect(sim.result.victory).toBe(true);
+  });
+  it('魔王每秒最多掉 max_hp_loss_per_sec 比例的血（v3.9）', () => {
+    const sim = new Sim({ data, classId: 'mage', stageId: 'p_1', seed: 1 });
+    const boss = sim.spawnEnemy(sim.stage.boss, { x: 0, z: -10, force: true }); boss.boss = true;
+    const cap = boss.def.max_hp_loss_per_sec; if (!cap) return;
+    sim.damageEnemy(boss, 1e9); sim.damageEnemy(boss, 1e9);
+    expect(boss.maxHp - boss.hp).toBeLessThanOrEqual(Math.round(boss.maxHp * cap) + 1);
+    expect(boss.hp).toBeGreaterThan(0);
   });
   it('保底補怪有速度上限（強力流派秒清也不會無限刷經驗）', () => {
     const sim = new Sim({ data, classId: 'mage', stageId: 'p_1', seed: 1 });

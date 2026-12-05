@@ -20,8 +20,19 @@
  "gem_merge_over": 80,
  "gem_magnet_level_up": true,
  "pre_boss_heal": 0.3,
- "heal_drop_chance": 0.006,
- "heal_drop_amount": 25,
+ "heal_drop_chance": 0.025,
+ "heal_drop_amount": 20,
+ "heal_drops": {
+  "elite_heal": 50,
+  "tank_heal_chance": 0.1,
+  "low_hp_pity": {
+   "hp_below": 0.4,
+   "seconds": 12
+  },
+  "heal_pickup_despawn": 30
+ },
+ "levelup_heal_pct": 0.1,
+ "kill_heal_cap_per_sec": 6,
  "gold_drop_chance": 0.04,
  "chest_choices": {
   "1": 0.3,
@@ -149,7 +160,10 @@
    ]
   ],
   "topup_per_second": 8,
-  "levelup_min_interval": 8,
+  "levelup_min_interval": 10,
+  "pick_screen_shared_interval": true,
+  "chest_queue_merge": 2,
+  "boss_reward_max_gap": 20,
   "boss_min_enemies": 15
  }
 }

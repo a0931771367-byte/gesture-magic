@@ -18,10 +18,12 @@ export function createBot(sim, opts = {}) {
         return { move: { forward: 0, strafe: 0, turn: 0 }, cmds };
       }
       // 威脅向量
+      // 近身職業（牧師聖光環以自己為中心）：讓怪靠近到招式範圍內，只閃魔王和真的貼身的怪
+      const holy = sim.skills.get('holy'), keep = holy ? Math.max(2.5, (holy.stats.radius || 6) * 0.55) : 9;
       let ax = 0, az = 0;
       for (const e of sim.enemies.active) {
-        const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz);
-        if (d < 9) { const w = (9 - d) / 9 * (e.boss ? 3 : 1); ax += dx / (d || 1) * w; az += dz / (d || 1) * w; }
+        const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz), R = e.boss ? 9 : keep;
+        if (d < R) { const w = (R - d) / R * (e.boss ? 3 : 1); ax += dx / (d || 1) * w; az += dz / (d || 1) * w; }
       }
       // 寶石吸引
       let g = null, gd = 22;
@@ -59,6 +61,7 @@ export function createBot(sim, opts = {}) {
         if (s.cd > 0) continue;
         if (s.stats.energy && p.energy < s.stats.energy) continue;
         if (!tgt) break;
+        if (id === 'holy') { const near = sim.nearestEnemy(p.x, p.z, (s.stats.radius || 6) * 0.9); if (!near) break; }
         // 蓄力招（弓箭手）：要真的「拉」滿 charge_time 才放，不能每 0.25 秒射一發金箭
         // opts.partialCharge = [lo, hi]：模擬真人半蓄就放（蓄到 lo–hi 隨機）
         let power = 1;

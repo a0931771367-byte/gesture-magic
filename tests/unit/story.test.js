@@ -30,12 +30,12 @@ describe('story.json 完整性', () => {
 });
 
 describe('開場與教學', () => {
-  it('第一次：劇情最多 2 句（最重要的在第 1 句），教學 2 句另外接', () => {
+  it('第一次：先教攻擊再教移動；劇情最多 2 句（最重要的在第 1 句）', () => {
     const tut = pendingTutorial(story, { classId: 'mage', input: 'gesture' });
-    expect(tut.map((t) => t.key)).toEqual(['all:gesture:move:proto', 'mage:gesture:0']);
+    expect(tut.map((t) => t.key)).toEqual(['mage:gesture:0', 'all:gesture:move:proto']);
     const intro = introLines(story, 'p_1', { input: 'gesture', classId: 'mage', withTutorial: true });
     expect(intro).toHaveLength(2); expect(intro[0].text).toContain('手心');
-    expect(tutorialLines(tut)[1]).toMatchObject({ hold: 3.5, key: 'mage:gesture:0' });
+    expect(tutorialLines(tut)[0]).toMatchObject({ hold: 3.5, key: 'mage:gesture:0' });
     expect(pendingTutorial(story, { classId: 'mage', input: 'keyboard' })[1].text).toContain('Shift');   // 法師第 2 步就是閃避
   });
   it('新職業第一次上場，就算副本看過也教得到', () => {
@@ -108,7 +108,7 @@ describe('提示佇列', () => {
     expect(out[0].text).toContain('艾德'); expect(out[0].t).toBeLessThanOrEqual(2.2 + 0.5);
     expect(out.some((x) => x.text.includes('金寶箱'))).toBe(true);
   });
-  it('已看 1.5 秒的一般提示被打斷不補播；同一句 30 秒內只出一次', () => {
+  it('已看 1.5 秒的一般提示被打斷不補播；同一句 40 秒內只出一次', () => {
     const q = new ToastQueue(); q.push({ text: '升級球出現了', priority: 2 }); run(q, 1.8); q.suspend();
     expect(run(q, 5)).toHaveLength(0);
     q.push({ text: '召喚', dedupe: 'summon' }); q.push({ text: '召喚', dedupe: 'summon' });
@@ -117,6 +117,23 @@ describe('提示佇列', () => {
   it('開場字幕播放中只出存活警告', () => {
     const q = new ToastQueue(); q.push({ text: '寶箱', priority: 2 }); q.push({ text: '❗ 流沙', priority: 3 });
     expect(run(q, 1, { onlyDanger: true }).map((x) => x.text)).toEqual(['❗ 流沙']);
+  });
+  it('合併的提示帶上兩則的 tag：drop 任一個都拿掉，noResume 也帶過去', () => {
+    const q = new ToastQueue(); q.push({ text: '寶箱', priority: 2 }); q.push({ text: '魔王就要來了', priority: 2, tag: 'preboss', noResume: true });
+    const out = run(q, 0.2); expect(out[0].text).toContain('魔王就要來了'); expect(q.showing.noResume).toBe(true);
+    q.drop('preboss'); expect(q.showing).toBe(null); q.suspend();
+    expect(run(q, 10)).toHaveLength(0);
+  });
+  it('town 句支援 byClass：選雷恩時不講「雷恩快撐不住了」', () => {
+    const a = townLines(story, { lastCleared: 'c3_s3', seenTown: [], classId: 'sword' }).lines[0];
+    const b = townLines(story, { lastCleared: 'c3_s3', seenTown: [], classId: 'mage' }).lines[0];
+    expect(a).not.toContain('雷恩快撐不住'); expect(b).toContain('雷恩');
+  });
+  it('教學提示被打斷會補播，完整播完才回報', () => {
+    const q = new ToastQueue(); const done = []; q.onDone = (it) => it.key && done.push(it.key);
+    q.push({ text: '能量夠了！按空白鍵放隕石！', sec: 4.5, priority: 2.5, keep: true, key: 'mage:keyboard:meteor' });
+    run(q, 2); q.suspend(); expect(done).toEqual([]);
+    expect(run(q, 6).some((x) => x.text.includes('隕石'))).toBe(true); expect(done).toEqual(['mage:keyboard:meteor']);
   });
   it('魔王出場後不再出「魔王就要來了」', () => {
     const q = new ToastQueue(); q.push({ text: '🎁 前方出現寶箱——魔王就要來了', sec: 3, tag: 'preboss', noResume: true });

@@ -36,7 +36,8 @@ export class Hud {
   }
   resize() { this.el.overlay.width = innerWidth; this.el.overlay.height = innerHeight; }
   setup(sim, settings = {}) {
-    this.tq = new ToastQueue(); this.surgeUntil = 0; this.triggers = []; this.wasFrozen = false;   // 每局重建提示佇列
+    this.tq = new ToastQueue(); this.tq.onDone = (it) => it.key && this.onStoryDone?.(it.key); this.surgeUntil = 0; this.triggers = [];   // 條件教學：完整顯示完才記成教過（被打斷會補播）
+    this.wasFrozen = false;   // 每局重建提示佇列
     this.sim = sim; this.settings = settings;
     const skills = sim.classDef.skills;
     this.el.skills.innerHTML = skills.map((s, i) => `<div class="sk" data-id="${s.id}"><div class="ic">${s.icon || '✦'}</div><div class="key">${s.key === 'space' ? '␣' : s.key && s.key.length === 1 ? s.key : ['click', 'hold', 'drag'].includes(s.key) ? '🖱' : ''}</div><div class="cd"></div><div class="nm">${s.name}</div></div>`).join('');
@@ -47,19 +48,21 @@ export class Hud {
     b.on('player:hurt', (e) => { this.hurtA = 0.8 * (this.settings.hurtVignette ?? 1); this.hurtFrom = e.fromX != null ? { x: e.fromX, z: e.fromZ } : null; });
     const story = sim.data?.story;
     b.on('boss:spawn', (e) => { this.tq.drop('preboss'); this.tq.suspend(); const bt = bossToast(story, e.enemy, 'spawn'); if (bt) this.tq.push({ ...bt, delay: 2.2 }); });   // 大字「XXX 出現了！」演完再出台詞（遊戲時間）
-    // 狂暴：只出一則大字，有劇情台詞就用台詞取代「魔王狂暴了！」
+    b.on('boss:defeated', () => { this.dropToast('enrage'); this.dropToast('half'); });   // 第 7 輪：擊敗畫面不再掛著狂暴／半血台詞
     b.on('boss:half', (e) => { const bt = bossToast(story, e.enemy, 'half'); if (bt) this.tq.push({ ...bt, tag: 'half', boss: e.id }); });   // 第 6 輪：魔王半血台詞
-    b.on('boss:enrage', (e) => { const en = sim.enemies?.active?.find?.((x) => x.id === e.id); const bt = en && bossToast(story, en.type || en.def?.id, 'enrage'); this.splash(bt ? `${bt.speaker ? `${bt.speaker}：` : ''}${bt.text}` : '魔王狂暴了！', '#ff4a4a'); });
+    // 狂暴：大字固定「魔王狂暴了！」（短、一眼看懂），劇情台詞 1.2 秒後走提示佇列（優先度 2.7、不丟）
+    b.on('boss:enrage', (e) => { this.splash('魔王狂暴了！', '#ff4a4a'); const en = sim.enemies?.active?.find?.((x) => x.id === e.id); const bt = en && bossToast(story, en.type || en.def?.id, 'enrage'); if (bt) this.tq.push({ ...bt, delay: 1.2, tag: 'enrage', boss: e.id }); });
     b.on('boss:spawn', (e) => { this.el.toast.classList.remove('show'); this.toastT = 0; this.splash(`${e.name} 出現了！`, '#ff6a6a', 'boss'); this.root.classList.add('boss-intro'); setTimeout(() => this.root.classList.remove('boss-intro'), 2600); });
-    b.on('elite:spawn', (e) => (/^treasure_imp/.test(e.enemy) ? this.tq.push({ text: `💰 ${e.name}！打倒它掉寶箱`, life: 15 }) : this.toast(`⚠️ 精英：${e.name}`, undefined, 3)));
+    b.on('elite:spawn', (e) => (/^treasure_imp/.test(e.enemy) ? this.tq.push({ text: `💰 ${e.name}！打倒它掉寶箱`, life: 15 }) : this.toast(`⚠️ 精英：${String(e.name).replace(/^精英[·・]/, '')}`, undefined, 3)));
     b.on('chest:open', (e) => {
       // 同一張卡連升多級合併成「Lv1→4」
       const byId = new Map(); for (const u of e.upgrades || []) { const o = byId.get(u.id); if (o) o.to = u.level; else byId.set(u.id, { u, from: u.level - 1, to: u.level }); }
       const ups = [...byId.values()].map(({ u, from, to }) => `${u.card?.icon || ''}${u.card?.name || u.id} Lv${from}→${to}`).join('、');
-      const head = { bronze: '🟫 銅寶箱', silver: '⬜ 銀寶箱', gold: '🟨 金寶箱', boss: '👑 魔王大寶箱' }[e.quality] || '🎁 寶箱';
+      const head = { bronze: '🟫 銅寶箱', silver: '⬜ 銀寶箱', gold: '🟨 金寶箱', boss: '👑 魔王大寶箱' }[e.quality] || '🎁 寶箱'; const headN = e.merged > 1 ? `${head} ×${e.merged}` : head;
       const body = [e.evolution ? `${e.evolution.icon} 進化！${e.evolution.name}` : '', ups ? `升級 ${ups}` : '', e.item ? `裝備：${e.item.name}` : '', `+${e.gold} 金幣`].filter(Boolean).join('　');
-      if (e.quality === 'boss') { setTimeout(() => this.chestBanner(head, body), 1800); return; }   // 先讓「擊敗 XXX！」大字出完
-      this.toast(`${head}｜${body}`, e.quality === 'gold' ? 4 : 3, e.evolution ? 2.6 : 2, true);   // 有進化的排在魔王台詞前
+      if (e.quality === 'boss') { setTimeout(() => this.chestBanner(headN, body), 1800); return; }   // 先讓「擊敗 XXX！」大字出完
+      if (!e.evolution && !ups && !e.item) { this.tq.push({ text: `${head}｜+${e.gold} 金幣`, sec: 1.2, priority: 1.5, life: 3, noResume: true }); return; }   // 只有金幣：一閃而過、不補播
+      this.toast(`${headN}｜${body}`, e.quality === 'gold' ? 4 : 3, e.evolution ? 2.6 : 2, true);   // 有進化的排在魔王台詞前
     });
     b.on('event:cleared', (e) => this.tq.push({ text: `✅ ${e.name || '事件'}完成！掉落${{ bronze: '銅', silver: '銀', gold: '金' }[e.quality] || ''}寶箱`, sec: 3, life: 20 }));
     b.on('reward:guarantee', () => this.toast('✨ 升級球出現了！', 2));
@@ -78,6 +81,8 @@ export class Hud {
     b.on('event:chest', (e) => e.reason === 'pre_boss' && this.tq.push({ text: '🎁 前方出現寶箱——魔王就要來了', sec: 3, tag: 'preboss', noResume: true }));
     b.on('event:altar', (e) => this.tq.push({ text: `💚 祭壇回復 ${e.heal} 生命`, life: 12 }));
     b.on('skill:notready', (e) => { const s = this.skillEls.get(e.skill); if (s) { s.root.classList.remove('deny'); void s.root.offsetWidth; s.root.classList.add('deny'); } });
+    b.on('skill:cast', (e) => { if (e.skill === 'meteor' && this.meteorKey) { this.tq.drop('tut_meteor'); this.triggers = (this.triggers || []).filter((t) => t.key !== this.meteorKey); this.onStoryDone?.(this.meteorKey); this.meteorKey = null; } });   // 自己放出隕石了：隕石教學不用再出
+    b.on('game:resume', () => this.extendStory());   // 暫停回來：正在顯示的字幕補足 1.5 秒
     b.on('skill:cast', (e) => { const s = this.skillEls.get(e.skill); if (s) { s.root.classList.remove('fire'); void s.root.offsetWidth; s.root.classList.add('fire'); } });
     b.on('boss:defeated', (e) => this.splash(`擊敗 ${e.name || '魔王'}！`, '#ffd36b'));
     b.on('player:revive', () => this.splash('不死鳥！復活', '#ffb84a'));
@@ -111,6 +116,7 @@ export class Hud {
     this.appendStory(lines, gap, start);
   }
   appendStory(lines = [], gap = 2.4, start = null) {
+    if (!lines.length) return;   // 空的不建佇列（否則 storyQ 永遠是 [] → onlyDanger 卡住整局）
     const q = this.storyQ || (this.storyQ = []);
     const last = q[q.length - 1];
     if (last) last.until -= last.tail || 0, last.tail = 0;               // 前一批的最後一句不用再多停
@@ -118,7 +124,8 @@ export class Hud {
     lines.forEach((l, i) => { const t = typeof l === 'string' ? l : l.text, g = typeof l === 'string' ? gap : l.hold ?? gap, tail = i === lines.length - 1 ? 1.2 : 0; q.push({ t, at, until: at + g - 0.15 + tail, tail, key: l?.key, onStart: l?.onStart }); at += g; });
   }
   tickStory(dt) {
-    if (!this.storyQ?.length) return;
+    if (!this.storyQ) return;
+    if (!this.storyQ.length) { this.storyQ = null; return; }
     this.storyT += dt;
     let html = '';
     for (const l of this.storyQ) {
@@ -138,22 +145,26 @@ export class Hud {
     if (d > 0) for (let j = i; j < q.length; j++) { if (j > i) q[j].at += d; q[j].until += d; }
   }
   /** 條件教學（例如第一次能量夠放隕石）：[{key, when, text}] */
-  setTriggers(list = []) { this.triggers = list; }
+  setTriggers(list = []) { this.triggers = list; this.meteorKey = list.find((t) => t.when === 'energy_ready')?.key || null; }
   // 淡出淡入轉身：黑幕眨一下（0.18 秒）
   blink() { const b = this.root.querySelector('.blink'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
-  // 劇情部建議：所有 toast 進同一個佇列，一次一則、間隔 2.5 秒、選卡／開場字幕時延後、過時的丟掉
+  // 劇情部建議：所有 toast 進同一個佇列，一次一則、間隔 0.7 秒、選卡／開場字幕時延後、過時的丟掉
   toast(text, sec, priority = 2, keep = false) { this.tq?.push({ text, sec, priority, keep }); }
+  /** 拿掉某個 tag 的提示；正在顯示的也一起收起來 */
+  dropToast(tag) { if (this.tq?.drop(tag)) { this.el.toast.classList.remove('show'); this.toastT = 0; } }
+  /** 一定要讓玩家看到的系統提示（攝影機失敗等）：存活警告等級、不丟 */
+  notice(text, sec = 4) { this.tq?.push({ text, sec, priority: 3, keep: true }); }
   showToastItem(it) { const e = (t) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); this.el.toast.innerHTML = (it.speaker ? `<small class="spk">${e(it.speaker)}</small>` : '') + e(it.text); this.el.toast.classList.add('show'); this.toastT = it.left; }
 
-  update(dt, view, aim) {
+  update(dt, view, aim, gdt = dt) {
     const s = this.sim.snapshot(), L = this.last, el = this.el;
     const set = (k, v, fn) => { if (L[k] !== v) { L[k] = v; fn(v); } };
     set('xp', Math.round(s.xp / s.xpNext * 200), (v) => (el.xp.style.width = `${v / 2}%`));
     set('lv', s.level, (v) => (el.lv.textContent = `Lv ${v}`));
     set('time', Math.floor(s.time), () => (el.timer.textContent = fmt(s.time)));
     set('kills', s.kills, (v) => (el.kills.textContent = `💀 ${v}`));
-    set('hp', Math.ceil(s.hp), (v) => { el.hp.style.width = `${Math.max(0, v / s.maxHp * 100)}%`; el.hpTxt.textContent = `${Math.max(0, v)} / ${s.maxHp}`; el.hp.parentElement.classList.toggle('low', v < s.maxHp * 0.3); });
-    set('energy', s.energy, (v) => { el.energyBar.style.width = `${v / s.energyMax * 100}%`; el.energyTxt.textContent = v >= s.energyMax ? '空白鍵施放！' : `${v}/${s.energyMax}`; el.energy.classList.toggle('full', v >= s.energyMax); });
+    set('hp', Math.ceil(s.hp) * 1000 + Math.ceil(s.shield || 0), () => { const v = Math.ceil(s.hp), sh = Math.ceil(s.shield || 0); el.hp.style.width = `${Math.max(0, v / s.maxHp * 100)}%`; el.hpTxt.textContent = `${Math.max(0, v)} / ${s.maxHp}${sh > 0 ? `  🛡${sh}` : ''}`; el.hp.parentElement.classList.toggle('low', v < s.maxHp * 0.3); });
+    set('energy', `${s.energy}|${this.getInput?.()}`, () => { const v = s.energy; { el.energyBar.style.width = `${v / s.energyMax * 100}%`; el.energyTxt.textContent = v >= s.energyMax ? (this.getInput?.() === 'gesture' ? '✌️→✊ 握 2.5 秒＝隕石！' : '空白鍵施放！') : `${v}/${s.energyMax}`; el.energy.classList.toggle('full', v >= s.energyMax); } });
     for (const [id, c] of Object.entries(s.cooldowns)) {
       const e = this.skillEls.get(id); if (!e) continue;
       const k = c.max ? Math.min(1, c.cd / c.max) : 0;
@@ -174,21 +185,18 @@ export class Hud {
     });
     this.hurtA = Math.max(0, this.hurtA - dt * 1.6); el.hurt.style.opacity = this.hurtA.toFixed(2);
     const frozenNow = this.choosing || this.sim?.state !== 'playing';
-    this.tickStory(frozenNow ? 0 : dt);   // 劇情部：字幕用遊戲時間，選卡、暫停時停住
+    this.tickStory(frozenNow ? 0 : gdt);   // 劇情部：字幕用遊戲時間，選卡、暫停時停住
     if (this.triggers?.length && !frozenNow) {
       const need = this.sim.skills?.get?.('meteor')?.stats?.energy;
       this.triggers = this.triggers.filter((tr) => {
-        if (tr.when === 'energy_ready' && need && this.sim.player.energy >= need) { this.tq.push({ text: tr.text, priority: 2.5, keep: true, key: tr.key }); return false; }
+        if (tr.when === 'energy_ready' && need && this.sim.player.energy >= need) { this.tq.push({ text: tr.text, sec: 4.5, priority: 2.5, keep: true, key: tr.key, tag: 'tut_meteor' }); return false; }
         return true;
       });
     }
     set('shield', !!this.sim.player.shield, (v) => this.root.classList.toggle('shielded', v));
-    if (this.toastT > 0) { this.toastT -= frozenNow ? 0 : dt; if (this.toastT <= 0) el.toast.classList.remove('show'); }   // 暫停時提示和佇列一起停住
+    if (this.toastT > 0) { this.toastT -= frozenNow ? 0 : gdt; if (this.toastT <= 0) el.toast.classList.remove('show'); }   // 暫停時提示和佇列一起停住
     const frozen = this.choosing || this.sim?.state !== 'playing';   // 選卡、暫停：佇列時間停住
-    const it = this.tq?.update(frozen ? 0 : dt, { blocked: frozen || this.sim?.introHold > this.sim?.time, surge: (this.sim?.time || 0) < this.surgeUntil, onlyDanger: !!this.lastStory });
-    const sh = this.tq?.showing;   // 條件教學：真的顯示滿 1.5 秒才記成教過
-    if (sh?.key && !sh.marked && this.tq.t - sh.shownAt >= 1.5) { sh.marked = true; this.onStoryDone?.(sh.key); }
-    document.body.classList.toggle('story-teaching', !!this.storyQ?.some((l) => l.key && this.storyT >= l.at && this.storyT < l.until));
+    const it = this.tq?.update(frozen ? 0 : gdt, { blocked: frozen || this.sim?.introHold > this.sim?.time, surge: (this.sim?.time || 0) < this.surgeUntil, onlyDanger: !!this.storyQ });   // 開場字幕整段（含句間空檔）都只讓存活警告插進來
     if (it) this.showToastItem(it);
     if (aim) { el.cross.style.left = `${aim.x * 100}%`; el.cross.style.top = `${aim.y * 100}%`; }
     this.drawOverlay(view);

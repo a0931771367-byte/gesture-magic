@@ -14,14 +14,14 @@ export const taughtKey = (classId, input, step) => `${classId}:${input}:${step}`
 
 /**
  * 這局要教的操作：該職業×輸入方式還沒教過的前 max 步（跟副本無關，換職業第一次上場一定教得到）。
- * 手勢模式先教左手移動（所有職業共用一步，依移動模式 proto／joystick）。
+ * 先教這個職業的攻擊；手勢模式第二步教左手移動（所有職業共用一步，依移動模式 proto／joystick）。
  * 回傳 [{key, text}]；請在那句「完整播完」後才把 key 記進存檔 taught[]。
  */
 export function pendingTutorial(story, { classId, input, taught = [], max = 2, moveMode = 'proto' }) {
   const T = story?.tutorials || {};
   const steps = [];
-  if (input === 'gesture' && T._move?.[moveMode]) steps.push({ key: `all:gesture:move:${moveMode}`, line: T._move[moveMode] });
   (T[classId] || []).forEach((l, i) => steps.push({ key: taughtKey(classId, input, i), line: l }));
+  if (input === 'gesture' && T._move?.[moveMode]) steps.splice(Math.min(1, steps.length), 0, { key: `all:gesture:move:${moveMode}`, line: T._move[moveMode] });   // 先教攻擊，再教移動（站著不動也打得到怪）
   return steps.filter((x) => !taught.includes(x.key)).slice(0, max).map((x) => ({ key: x.key, text: pickLine(x.line, input, classId) })).filter((x) => x.text);
 }
 
@@ -54,9 +54,9 @@ export function endingLines(story, { stageId, firstClear }) {
 }
 
 /** 城鎮旁白：解鎖職業那次＝unlock 句＋town 句都給；同一句看過就換 repeat 隨機句 */
-export function townLines(story, { lastCleared, newClass, seenTown = [], rand = Math.random }) {
+export function townLines(story, { lastCleared, newClass, seenTown = [], rand = Math.random, classId = 'mage' }) {
   const key = lastCleared || '_start';
-  const main = story?.town?.[key];
+  const main = pickLine(story?.town?.[key], 'keyboard', classId);   // town 句也支援 byClass（例如選雷恩時不講「雷恩快撐不住了」）
   const out = [];
   if (newClass && story?.classes?.[newClass]?.unlock) out.push(story.classes[newClass].unlock);
   if (main && (!seenTown.includes(key) || out.length)) out.push(main);
@@ -129,7 +129,8 @@ export function eventToast(story, kind, { duration } = {}) {
  * - suspend()：畫面被別的東西蓋住（選卡、暫停、魔王登場大字）時，把正在顯示的放回佇列（已看 1.5 秒的一般提示算看過）。
  * - 排序：優先度 → 補播 → 先來；魔王台詞 1 秒內就要出時不開始一般提示。
  * - dedupe：同一個 key 40 秒內只出一次（例如「魔王召喚了手下」）。
- * - onlyDanger：開場字幕播放中只出存活警告。
+ * - onlyDanger：開場字幕整段播放中（含句間空檔）只出存活警告。
+ * - 合併的兩則：tag2 帶另一則的 tag（drop 兩個都比對），noResume 任一則有就帶。
  */
 export class ToastQueue {
   constructor({ gap = 0.7, wait = { 1: 8, 2: 5, 2.5: 99, 2.6: 99, 2.7: 99, 3: 4 }, mergeMax = 24 } = {}) {
@@ -138,23 +139,23 @@ export class ToastQueue {
   static dwell(it) { const len = [...it.text].length + (it.speaker ? [...it.speaker].length : 0); return Math.min(it.sec ? 4.5 : 4, Math.max(it.sec || 0, 1.8, 0.16 * len)); }
   push(item) {
     if (!item?.text) return;
-    if (item.dedupe) { const last = this.recent.get(item.dedupe); if (last != null && this.t - last < (item.dedupeWindow ?? 40)) return; this.recent.set(item.dedupe, this.t); }
+    if (item.dedupe) { const last = this.recent.get(item.dedupe); if ((last != null && this.t - last < (item.dedupeWindow ?? 40)) || this.q.some((x) => x.dedupe === item.dedupe)) return; }   // 從上次「顯示」起算；還在排隊的也不重複排
     if (item.tag === 'enrage') this.q = this.q.filter((x) => !(x.tag === 'half' && x.boss === item.boss));
     this.q.push({ priority: 2, ...item, at: this.t + (item.delay || 0) });
   }
   suspend() {
     if (!this.showing) return;
     const s = this.showing; this.showing = null;
-    const seen = s.priority < 3 && this.t - s.shownAt >= 1.5;   // 已經看了 1.5 秒的一般提示算看過，不補播
+    const seen = s.priority < 3 && !s.key && this.t - s.shownAt >= 1.5;   // 已經看了 1.5 秒的一般提示算看過，不補播（教學提示例外：沒播完就補播）
     if (s.left > 0.6 && !s.noResume && !seen) this.q.unshift({ ...s, at: this.t, resumed: true });
   }
   /** 拿掉某個 tag 的提示（例如魔王出場後「魔王就要來了」就不該再出） */
-  drop(tag) { this.q = this.q.filter((x) => x.tag !== tag); if (this.showing?.tag === tag) this.showing = null; }
+  drop(tag) { const m = (x) => x.tag === tag || x.tag2 === tag; this.q = this.q.filter((x) => !m(x)); if (this.showing && m(this.showing)) { this.showing = null; return true; } return false; }   // 回傳 true＝正在顯示的被拿掉了（呼叫端要收起畫面）
   expired(x) { if (x.keep) return false; const w = x.life ?? this.wait[x.priority] ?? 5; return this.t - x.at > w; }
   /** 回傳這一 frame 要開始顯示的提示（或 null）。顯示由呼叫端負責；回傳物件的 left＝要停幾秒 */
   update(dt, { blocked = false, surge = false, onlyDanger = false } = {}) {
     this.t += dt;
-    if (this.showing) { this.showing.left -= dt; if (this.showing.left <= 0) { this.showing = null; this.cooldown = this.gap; } }
+    if (this.showing) { this.showing.left -= dt; if (this.showing.left <= 0) { this.onDone?.(this.showing); this.showing = null; this.cooldown = this.gap; } }
     if (this.cooldown > 0) this.cooldown -= dt;
     this.q = this.q.filter((x) => !this.expired(x));
     if (blocked) return null;
@@ -177,9 +178,10 @@ export class ToastQueue {
     this.q.splice(this.q.indexOf(cand), 1);
     if (cand.priority <= 2 && !cand.resumed) {        // 同時進來的一般提示合併
       const mate = this.q.find((x) => x.priority <= 2 && !x.speaker && !x.resumed && x.at <= this.t && Math.abs(x.at - cand.at) < 0.4 && [...x.text].length + [...cand.text].length <= this.mergeMax);
-      if (mate) { this.q.splice(this.q.indexOf(mate), 1); cand = { ...cand, text: `${cand.text}　${mate.text}`, sec: Math.max(cand.sec || 0, mate.sec || 0) || undefined, _k2: mate._k }; }
+      if (mate) { this.q.splice(this.q.indexOf(mate), 1); cand = { ...cand, text: `${cand.text}　${mate.text}`, sec: Math.max(cand.sec || 0, mate.sec || 0) || undefined, _k2: mate._k, tag2: mate.tag, noResume: cand.noResume || mate.noResume }; }
     }
     this.showing = { ...cand, shownAt: this.t, left: cand.resumed ? cand.left : ToastQueue.dwell(cand) };
+    if (cand.dedupe && !cand.resumed) this.recent.set(cand.dedupe, this.t);
     this.cooldown = 0;
     return this.showing;
   }

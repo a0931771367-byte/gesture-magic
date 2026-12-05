@@ -16,6 +16,19 @@ export class Screens {
   clear() { this.layer?.remove(); this.layer = null; }
   mount(el) { this.clear(); this.layer = el; this.root.appendChild(el); return el; }
 
+  // 劇情部 v8：結局全螢幕逐句淡入（每句 2.2 秒），任何鍵／點擊跳過；播完自動進結算
+  showEnding(lines, done) {
+    const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    const el = this.mount(h(`<div class="screen ending ui-block"><div class="lines">${lines.map((l, i) => `<p style="animation-delay:${(i * 1.8).toFixed(1)}s">${esc(l)}</p>`).join('')}</div><div class="skip">按任意鍵或點一下顯示全部（也會自動繼續）</div></div>`));
+    let over = false, all = false;
+    const finish = () => { if (over) return; over = true; clearTimeout(t); removeEventListener('keydown', onKey); el.removeEventListener('pointerdown', skip); done(); };
+    // 第一下：所有句子立刻顯示；第二下才進結算。按住不放的自動連發（e.repeat）不算，打完魔王還按著 W 也不會跳掉
+    const skip = () => { if (over) return; if (!all) { all = true; el.classList.add('all'); clearTimeout(t); t = setTimeout(finish, 6000); el.querySelector('.skip').textContent = '再按一下繼續'; } else finish(); };
+    const onKey = (e) => { if (!e.repeat) skip(); };
+    let t = setTimeout(finish, lines.length * 1800 + 2500);
+    setTimeout(() => { if (!over) { addEventListener('keydown', onKey); el.addEventListener('pointerdown', skip); } }, 800);
+  }
+
   // ---------- 標題／城鎮 ----------
   showTown(opts = {}) {
     this.townOpts = opts;
@@ -33,7 +46,9 @@ export class Screens {
     }
     const sel = D.classes.get(s.selectedClass);
     const lastCleared = [...(D.stageOrder || [])].reverse().find((id) => s.clearedStages.includes(id));
-    const narr = opts.townLines?.length ? opts.townLines.join('　') : D.story?.town?.[lastCleared || '_start'];
+    // 第 7 輪：本身帶「」的句子（例如新夥伴加入句）是第三人稱旁白，另起一行、不包進艾德的引號
+    const tls = opts.townLines || [], said = tls.filter((t) => !/「/.test(t)), told = tls.filter((t) => /「/.test(t));
+    const narr = tls.length ? said.join('　') : D.story?.town?.[lastCleared || '_start'];
     const branches = D.branches?.length ? D.branches : [{ id: '_', name: '天賦', nodes: [...D.talents.values()] }];
     const capNeed = D.talentRules?.capstone_requires_points_in_branch ?? 15;
     const rarity = (id) => (D.equipment.rarities || []).find((x) => x.id === id);
@@ -43,8 +58,8 @@ export class Screens {
     const campNew = opts.campItems?.length > 1 ? opts.campItems[opts.campItems.length - 1] : null;
     const el = this.mount(h(`<div class="screen town ui-block">
       <div class="edbox">
-        <div class="edname">🧙 ${esc(D.story?.narrator || '老巫師・艾德')}</div>
-        <div class="edline">「${esc(narr || '孩子，先暖暖身子吧。')}」</div>
+        <div class="edname">🥷 ${esc(D.story?.narrator || '老忍者・艾德')}</div>
+        ${narr || !told.length ? `<div class="edline">「${esc(narr || '孩子，先暖暖身子吧。')}」</div>` : ''}${told.map((t) => `<div class="edline told">${esc(t)}</div>`).join('')}
         ${campNew ? `<div class="campnew">🏕️ 營地多了：${esc(campNew)}</div>` : ''}
       </div>
       <div class="townpanel">

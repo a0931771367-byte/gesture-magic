@@ -14,7 +14,7 @@ import { Screens } from './ui/screens.js';
 import { createSaveStore } from './meta/save.js';
 import { metaMods, applyRunResult } from './meta/meta.js';
 import { PerfMonitor } from './debug/perf.js';
-import { introLines, outroLines, endingLines, townLines, defeatLine, pendingTutorial, tutorialLines, triggerTutorials } from './story/storyRuntime.js';
+import { introLines, outroLines, endingLines, townLines, defeatLine, pendingTutorial, tutorialLines, triggerTutorials, pickLine } from './story/storyRuntime.js';
 
 const Q = new URLSearchParams(location.search);
 const qn = (k, d) => (Q.has(k) ? Number(Q.get(k)) : d);
@@ -37,6 +37,7 @@ async function boot() {
   game.store = createSaveStore();
   game.view = new GameView(document.getElementById('three'));
   game.hud = new Hud(document.getElementById('hud'));
+  game.hud.getInput = () => game.inputMode;
   game.screens = new Screens(ui, { data: game.data, store: game.store, onStart: startRun });
   addEventListener('keydown', () => game.gesture?.keyboardActivity?.());   // 手勢部：按鍵盤時停掉手勢的定速前進
   game.keyboard = createKeyboardInput({ bus: game.bus, getContext: () => ({
@@ -57,9 +58,11 @@ function showTown() {
   game.hud.root.hidden = true;
   game.view.clearScene();
   const camp = game.view.showTownScene(game.store.get().clearedStages.length);   // 城鎮：村莊廢墟旁的營地，每通關一關多一樣東西
+  // 舊存檔：已經通關某關，但那關解鎖的職業是後來才加的（例：v3.7 牧師＝p_1）→ 補解鎖
+  { const s0 = game.store.get(), add = [...game.data.classes.values()].filter((c) => c.unlock && s0.clearedStages.includes(c.unlock) && !s0.unlockedClasses.includes(c.id)).map((c) => c.id); if (add.length) game.store.update((s) => { s.unlockedClasses = [...s.unlockedClasses, ...add]; }); }
   const sv = game.store.get(), story = game.data.story;
   const lastCleared = [...(game.data.stageOrder || [])].reverse().find((id) => sv.clearedStages.includes(id));
-  const tl = townLines(story, { lastCleared, newClass: game.pendingClassUnlock, seenTown: sv.storySeenTown || [] });
+  const tl = townLines(story, { lastCleared, newClass: game.pendingClassUnlock, seenTown: sv.storySeenTown || [], classId: game.runConfig?.classId });
   game.pendingClassUnlock = null;
   game.store.update((s) => { s.storySeenTown = [...new Set([...(s.storySeenTown || []), tl.markSeen])]; });
   game.screens.showTown({ townLines: tl.lines, campItems: camp?.unlocked || [], gestureAvailable: Object.keys(gestureModules).length > 0, devUnlock: Q.has('unlockall'), dev: Q.has('dev') || Q.has('unlockall') });
@@ -67,7 +70,7 @@ function showTown() {
 
 async function startRun({ classId, stageId, input }) {
   const { data, store } = game;
-  game.runConfig = { classId, stageId, input }; game.bossFocus = null; game.slowmo = 0;
+  game.runConfig = { classId, stageId, input }; game.camWait = false; clearTimeout(game.camT);   // 上一局等攝影機的計時不帶到這局 game.bossFocus = null; game.slowmo = 0;
   game.screens.clear();
   const save = store.get();
   const sim = new Sim({ data, classId, stageId, metaMods: metaMods(save, data, classId), seed: Q.has('seed') ? qn('seed') : undefined });
@@ -85,6 +88,9 @@ async function startRun({ classId, stageId, input }) {
   });
   sim.bus.on('choice:made', () => { if (sim.state === 'playing') { game.screens.clear(); game.hud.setChoosing(false); game.gesture?.setMenu?.(false); } });
   sim.bus.on('run:end', (r) => setTimeout(() => endRun(r), r.victory ? 1600 : 1100));
+  // 牧師：卡片縮短合十時間 → 告訴手勢模組
+  const tuneGesture = () => { const h = sim.skillStats('holy')?.seal_hold_time; if (h) game.gesture?.tune?.({ holdTime: h }); };
+  sim.bus.on('player:stats', tuneGesture); tuneGesture();
   // 劇情部 v5：開場劇情先播（看過這關就只播 introShort）；教學等輸入方式確定（手勢＝攝影機好了）才接在後面，完整播完才記成教過
   const taught = save.taught || [], moveMode = save.settings?.moveMode || 'proto';
   const seen = (save.storySeenIntro || []).includes(stageId);
@@ -95,22 +101,25 @@ async function startRun({ classId, stageId, input }) {
   const chap = data.story?.chapters?.[String(sim.stage.chapter ?? '')];
   const chapFirst = chap && [...data.stages.values()].find((s2) => s2.chapter === sim.stage.chapter)?.id === stageId;
   game.hud.splash(chapFirst ? `${chap.title}・${chap.subtitle}` : sim.stage.name || stageId, '#ffd36b');
-  if (chapFirst) setTimeout(() => game.sim === sim && game.hud.toast?.(`📍 ${sim.stage.name || stageId}`, 2.5), 1800);
+  if (chapFirst) setTimeout(() => game.sim === sim && game.hud.tq?.push({ text: `📍 ${sim.stage.name || stageId}`, sec: 2.5, life: 25 }), 1800);
   const fullIntro = introLines(data.story, stageId, { input, classId, seen });
-  const intro = fullIntro.slice(0, tutFor(input).length ? 2 : 3);   // 有教學要接：劇情先留 2 句
+  const tut0 = tutFor(input), firstTime = tut0.some((t) => /:0$/.test(t.key));
+  const intro = fullIntro.slice(0, firstTime ? 1 : tut0.length ? 2 : 3);   // 這個職業的攻擊還沒教：劇情只留 1 句、馬上教攻擊；其他教學留 2 句
   if (intro[0]) intro[0] = { ...intro[0], onStart: () => store.update((s) => { s.storySeenIntro = [...new Set([...(s.storySeenIntro || []), stageId])]; }) };   // 第 1 句真的出現才算看過開場
   game.hud.storyLines(intro, 2.4, 1.7);
   const startTutorial = () => {
     if (game.sim !== sim) return;
     const inp = game.inputMode, tut = tutFor(inp);
-    if (!tut.length && fullIntro.length > intro.length) game.hud.appendStory(fullIntro.slice(intro.length));   // 實際輸入方式已教完：補回第 3 句
     game.hud.appendStory(tutorialLines(tut));
+    const skip = tut.length ? data.story?.stages?.[stageId]?.preFight || [] : [];
+    const rest = introLines(data.story, stageId, { input: inp, classId, seen }).map((l, i) => ({ ...l, i })).slice(intro.length).filter((l) => !skip.includes(l.i));
+    game.hud.appendStory(rest);   // 教完補回剩下的劇情句；story.json 標 preFight 的「開打前才合理」句子（例如「快跑」）有教學時略過（依實際輸入方式重挑）
     game.hud.setTriggers(triggerTutorials(data.story, { classId, input: inp, taught }));
   };
   sim.bus.on('boss:defeated', (e) => {
     game.slowmo = 1.2;                                             // 魔王倒下：1.2 秒慢動作
     game.bossFocus = { x: e.x, z: e.z, t: 0 };                     // 鏡頭緩轉 0.45 秒對準倒下的魔王，保證看得到
-    game.hud.storyLines(outroLines(data.story, stageId, { input, classId, inGame: true, firstClear }), 2.2, 1.6);   // 遊戲內只在第一次通關播第 1 句（「擊敗」大字淡出後），完整的在結算畫面
+    // 劇情部 v7：遊戲內不播 outro（「擊敗」大字＋魔王大寶箱橫幅已經夠滿），兩句都在結算畫面
   });
   if (input === 'gesture') { await startGesture(classId); startTutorial(); }   // 手勢失敗退回鍵盤時，inputMode 已是 keyboard → 教鍵盤版
   else { stopGesture(); startTutorial(); }
@@ -130,12 +139,17 @@ function endRun(result) {
   const defeat = result.victory ? '' : defeatLine(story, { chapter: stInfo?.chapter ?? 0, vars: bossAlive ? { bossHp: Math.max(1, Math.round(bossAlive.hp / bossAlive.maxHp * 100)) } : {}, last: game.lastDefeat });
   if (defeat) game.lastDefeat = defeat;
   // 第 6 輪：按「下一關」直接走的人也看得到艾德的串場句與新夥伴加入句
-  const edLines = result.victory ? [...(metaOut.newUnlocks || []).map((u) => story?.classes?.[u]?.unlock).filter(Boolean), story?.town?.[result.stage]].filter(Boolean) : [];
-  game.screens.showResult({ ...result, edLines, outro: result.victory ? [...outroLines(story, result.stage, rc), ...endingLines(story, { stageId: result.stage, firstClear })] : [defeat].filter(Boolean) }, metaOut, (again) => {
+  const edLines = result.victory ? [...(metaOut.newUnlocks || []).map((u) => story?.classes?.[u]?.unlock).filter(Boolean), pickLine(story?.town?.[result.stage], 'keyboard', rc.classId)].filter(Boolean) : [];
+  const ending = result.victory ? endingLines(story, { stageId: result.stage, firstClear }) : [];
+  if (edLines.length && !ending.length) { game.store.update((s) => { s.storySeenTown = [...new Set([...(s.storySeenTown || []), result.stage])]; }); game.pendingClassUnlock = null; }   // 結算真的顯示了艾德句（和夥伴加入句）才記看過，回城不再整段重讀
+  const rcNow = { ...rc, input: game.inputMode || rc.input };   // 攝影機失敗退回鍵盤的人，看鍵盤版句子
+  const show = () => game.screens.showResult({ ...result, edLines: ending.length ? [] : edLines, outro: ending.length ? [] : result.victory ? outroLines(story, result.stage, rc) : [defeat].filter(Boolean) }, metaOut, (again) => {   // 播過全螢幕結局：結算只留數據，不再重讀
     if (again === 'next' && result.nextStage) startRun({ ...game.runConfig, stageId: result.nextStage });
     else if (again) startRun(game.runConfig);
     else { game.sim = null; game.view.detach(); showTown(); }
   });
+  if (ending.length) game.screens.showEnding([...outroLines(story, result.stage, rcNow), ...ending], show);   // 劇情部 v8：第一次打倒最終魔王＝全螢幕逐句結局，任何鍵／點擊跳過，播完才進結算
+  else show();
 }
 
 function pauseGame(reason) {
@@ -151,6 +165,10 @@ function wireCommands() {
     const sim = game.sim; if (!sim) return;
     const v = game.view;
     if (c.repeat && game.sim.canCast(c.skill, c.source) !== true) return;   // 按住連發：還不能放就安靜跳過
+    if (c.skill === 'meteor' && c.source === 'gesture' && sim.canCast('meteor') === 'energy' && sim.skills.get('fire')) {   // 劇情部 v9：能量沒滿卻握滿 2.5 秒＝改放火球，不讓印白白散掉
+      game.hud.tq?.push({ text: '☄️ 能量還沒滿，先放火球！', sec: 2, priority: 2, dedupe: 'meteor_energy', dedupeWindow: 20 });
+      c = { ...c, skill: 'fire' };
+    }
     const aimed = c.target ? c.target : c.aim ? v.screenToWorld(c.aim.x, c.aim.y) : null;
     const path = c.path ? c.path.map((q) => v.screenToWorld(q.x, q.y, { snapPx: 0 })) : null;
     sim.cast(c.skill, { target: aimed && { x: aimed.x, z: aimed.z }, enemyId: c.enemyId ?? aimed?.enemyId, power: c.power, path, source: c.source });
@@ -186,7 +204,11 @@ function wireCommands() {
 // ---------- 手勢（手勢互動部的模組） ----------
 async function startGesture(classId) {
   const loader = gestureModules['./gesture/index.js'];
-  if (!loader) { game.hud.toast('手勢模組還沒整合，先用鍵盤滑鼠玩'); return; }
+  if (!loader) { game.hud.notice('手勢模組還沒整合，先用鍵盤滑鼠玩'); return; }
+  // 等攝影機權限／模型：遊戲先停住（最多 15 秒），提示一直掛著，不讓站在遠處的手勢玩家白白挨打
+  clearTimeout(game.camT); game.camWait = true; const camT = game.camT = setTimeout(() => { if (game.camT === camT) { game.camWait = false; game.hud.notice('攝影機還在準備，先用鍵盤也可以'); } }, 15000);
+  game.hud.tq?.push({ text: '📷 正在開啟攝影機，請按「允許」…', sec: 4.5, priority: 3, keep: true, tag: 'cam' });
+  const camDone = () => { if (game.camT !== camT) return; clearTimeout(camT); game.camT = null; game.camWait = false; game.hud.dropToast('cam'); };   // 已經換局就不動新局的狀態
   try {
     const mod = await loader();
     const video = document.getElementById('video');
@@ -203,9 +225,11 @@ async function startGesture(classId) {
     game.gestureUi.host.hidden = false;
     document.getElementById('pip').hidden = false;
     game.inputMode = 'gesture';
+    camDone();
   } catch (e) {
     console.warn('[gesture] 啟動失敗，改用鍵盤', e);
-    game.hud.toast('攝影機無法啟動，已切換成鍵盤滑鼠');
+    camDone();
+    game.hud.notice('攝影機無法啟動，已切換成鍵盤滑鼠');
     game.inputMode = 'keyboard';
   }
 }
@@ -237,7 +261,7 @@ function frame(now) {
       ps.yaw += d * Math.min(1, dt / Math.max(0.05, 0.45 - bf.t + dt) );
       if (bf.t >= 0.6) game.bossFocus = null;
     }
-    game.acc += dt * game.timeScale * (game.slowmo > 0 ? 0.3 : 1);
+    game.acc += game.camWait ? 0 : dt * game.timeScale * (game.slowmo > 0 ? 0.3 : 1);   // 等攝影機時遊戲停住
     const maxSteps = Math.ceil(game.timeScale) * 2 + 3;
     let steps = 0;
     while (game.acc >= STEP && steps < maxSteps) {
@@ -255,7 +279,7 @@ function frame(now) {
     if (steps >= maxSteps) game.acc = 0;
     const m = game.lastMove, moving = sim.state === 'playing' ? Math.min(1, Math.hypot(m.forward, m.strafe)) : 0;
     game.view.render(dt, moving, game.store.get().settings);
-    game.hud.update(dt, game.view, game.aim);
+    game.hud.update(dt, game.view, game.aim, steps * STEP);   // 劇情部：字幕與提示用 sim 真正前進的時間（倍速、慢動作、掉幀都對得上）
   }
   if (Q.has('debug') && (debugT += dt) > 0.25) {
     debugT = 0;

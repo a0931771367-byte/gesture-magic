@@ -41,6 +41,7 @@ function nextStep(s) {
     case "archer": return c.power >= 1 ? "光之箭拉滿了！放手射穿一切" : c.drawing ? "拉弓中…放開就射出光之箭" : "右手 👌 捏住拉弓";
     case "sword": return c.rift ? "裂縫劃好了！✋ 手掌往前推，空間斬！" : c.drawing ? "劃出空間裂縫…放開就定住" : "右手 👌 捏住，在空中劃一條裂縫";
     case "rogue": return c.loaded ? "鼻屎炸彈上膛！手指一彈，轟出去！" : "拇指扣住食指，準備彈鼻屎炸彈！";
+    case "priest": return c.praying ? "合十中…停住，聖光就要擴散" : (!s.R.present || !s.L.present) ? "雙手都舉到鏡頭前，準備合十 🙏" : "🙏 雙手合十、指尖朝上，聖光環！";
   }
   return "";
 }
@@ -48,20 +49,22 @@ function nextStep(s) {
 function rightAction(s) {
   const c = s.cls || {};
   switch (s.classId) {
-    case "mage": return c.armed ? `${SKILL_NAME[c.armed]}就緒` : c.stage === "ready" ? (c.seq.length ? "結印中" : "預備") : "法師";
+    case "mage": return c.meteorProgress > 0.15 ? `隕石 ${Math.round(c.meteorProgress * 100)}%` : c.armed ? `${SKILL_NAME[c.armed]}就緒` : c.stage === "ready" ? (c.seq.length ? "結印中" : "預備") : "忍者";
     case "archer": return c.drawing ? `拉弓 ${Math.round(c.power * 100)}%` : "弓箭手";
     case "sword": return c.rift ? "空間斬就緒" : c.drawing ? "劃裂縫" : "魔劍士";
-    case "rogue": return c.loaded ? "鼻屎上膛" : "流氓";
+    case "rogue": return c.loaded ? "鼻屎上膛" : "飛賊";
+    case "priest": return c.praying ? `合十 ${Math.round((c.prayProgress || 0) * 100)}%` : "牧師";
   }
   return "";
 }
 function rightProgress(s) {
   const c = s.cls || {};
   switch (s.classId) {
-    case "mage": return c.stage === "idle" ? c.readyProgress : c.armed ? 1 : c.sealProgress;
+    case "mage": return c.stage === "idle" ? c.readyProgress : c.meteorProgress > 0 ? c.meteorProgress : c.armed ? 1 : c.sealProgress;
     case "archer": return c.power || 0;
     case "rogue": return c.loadProgress || 0;
     case "sword": return c.rift ? 1 : 0;
+    case "priest": return c.prayProgress || 0;
   }
   return 0;
 }

@@ -11,6 +11,7 @@ import { createMage, MAGE_SPELLS } from "./classes/mage.js";
 import { createSword } from "./classes/sword.js";
 import { createRogue } from "./classes/rogue.js";
 import { createArcher } from "./classes/archer.js";
+import { createPriest } from "./classes/priest.js";
 import { CameraSource, ReplaySource, Recorder, HandAssigner } from "./sources.js";
 import { countFingers } from "./classify.js";
 import { loadCalibration, saveCalibration } from "./calibration.js";
@@ -18,7 +19,7 @@ import { loadCalibration, saveCalibration } from "./calibration.js";
 export { CameraSource, ReplaySource, Recorder, HandAssigner, MAGE_SPELLS };
 export { LABEL, ICON } from "./classify.js";
 
-const FACTORIES = { mage: createMage, sword: createSword, rogue: createRogue, archer: createArcher };
+const FACTORIES = { mage: createMage, sword: createSword, rogue: createRogue, archer: createArcher, priest: createPriest };
 export const CLASS_IDS = Object.keys(FACTORIES);
 
 const PAUSE_AFTER = 2.0;     // 雙手離開幾秒自動暫停
@@ -66,6 +67,7 @@ export function createGestureInput({
   const listeners = new Set([onCommand]);
   const frameListeners = new Set();
   let suspended = false;
+  let tuned = null;
 
   const cal = loadCalibration(storage);
   if (cal) applyCalibration(cal, false);
@@ -113,7 +115,7 @@ export function createGestureInput({
     if (fatigueHint) { const k = fatigueHint; fatigueHint = null; hint = { text: FATIGUE_TEXT[k], level: "rest", t: now }; emit({ type: "hint", text: FATIGUE_TEXT[k], level: "rest" }); }
 
     const ctx = {
-      L: H.L, R: H.R, dt, now, menu, emit,
+      L: H.L, R: H.R, dt, now, menu, emit, twoHand: !!recog.state?.()?.joined,
       hint: (text, level = "info") => { hint = { text, level, t: now }; emit({ type: "hint", text, level }); },
       cast: (skill, { aim = null, power, path, latencyMs } = {}) => {
         const cmd = { type: "cast", skill, aim: toAim(aim), source: "gesture", t: now };
@@ -204,7 +206,9 @@ export function createGestureInput({
     setAutoPause(on) { autoPause = !!on; if (!on && paused) { paused = false; emit({ type: "resume", source: "gesture" }); } },
     setCruise(on) { if (!on) stopCruise(); movement.cruise = on; },
 
-    setClass(id) { if (!FACTORIES[id]) return false; recog = FACTORIES[id](); return true; },
+    setClass(id) { if (!FACTORIES[id]) return false; recog = FACTORIES[id](); if (tuned) recog.tune?.(tuned); return true; },
+    /** 職業參數（例：牧師合十時間會被卡片縮短） */
+    tune(p) { tuned = { ...tuned, ...p }; recog.tune?.(tuned); },
     get classId() { return recog.id; },
     setMoveMode(m) { movement.mode = m; },
     get moveMode() { return movement.mode; },

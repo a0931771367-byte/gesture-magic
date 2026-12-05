@@ -929,13 +929,18 @@
    "theme": "village",
    "boss": true,
    "guardian": true,
-   "hp": 24960,
+   "hp": 32640,
    "contact_damage": 22,
    "speed": 1.8,
    "radius": 3.84,
    "freeze_resist": 0.75,
    "knockback_resist": 1.0,
    "phase_rewards": [
+    {
+     "at_hp": 0.85,
+     "reward": "heal",
+     "amount": 50
+    },
     {
      "at_hp": 0.66,
      "reward": "level_orb"
@@ -948,6 +953,11 @@
     {
      "at_hp": 0.33,
      "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.15,
+     "reward": "heal",
+     "amount": 50
     }
    ],
    "phases": [
@@ -1027,11 +1037,16 @@
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
    },
    "fatigue": {
-    "start": 35,
-    "damage_taken_per_sec": 0.05,
-    "max_bonus": 2.5,
+    "start": 30,
+    "damage_taken_per_sec": 0.1,
+    "max_bonus": 3.5,
+    "bleed_start": 40,
+    "bleed_pct_per_sec": 0.025,
     "show_ui": "魔王露出破綻！"
-   }
+   },
+   "max_hp_loss_per_sec": 0.035,
+   "max_hp_loss_scales_with_fatigue": true,
+   "max_hp_loss_fatigue_mult": 1.4
   },
   {
    "id": "guardian_forest",
@@ -1039,13 +1054,18 @@
    "theme": "forest",
    "boss": true,
    "guardian": true,
-   "hp": 24960,
+   "hp": 32640,
    "contact_damage": 22,
    "speed": 1.8,
    "radius": 3.84,
    "freeze_resist": 0.75,
    "knockback_resist": 1.0,
    "phase_rewards": [
+    {
+     "at_hp": 0.85,
+     "reward": "heal",
+     "amount": 50
+    },
     {
      "at_hp": 0.66,
      "reward": "level_orb"
@@ -1058,6 +1078,11 @@
     {
      "at_hp": 0.33,
      "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.15,
+     "reward": "heal",
+     "amount": 50
     }
    ],
    "phases": [
@@ -1137,11 +1162,16 @@
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
    },
    "fatigue": {
-    "start": 35,
-    "damage_taken_per_sec": 0.05,
-    "max_bonus": 2.5,
+    "start": 30,
+    "damage_taken_per_sec": 0.1,
+    "max_bonus": 3.5,
+    "bleed_start": 40,
+    "bleed_pct_per_sec": 0.025,
     "show_ui": "魔王露出破綻！"
-   }
+   },
+   "max_hp_loss_per_sec": 0.035,
+   "max_hp_loss_scales_with_fatigue": true,
+   "max_hp_loss_fatigue_mult": 1.4
   },
   {
    "id": "guardian_desert",
@@ -1149,13 +1179,18 @@
    "theme": "desert",
    "boss": true,
    "guardian": true,
-   "hp": 24960,
+   "hp": 32640,
    "contact_damage": 22,
    "speed": 1.8,
    "radius": 3.84,
    "freeze_resist": 0.75,
    "knockback_resist": 1.0,
    "phase_rewards": [
+    {
+     "at_hp": 0.85,
+     "reward": "heal",
+     "amount": 50
+    },
     {
      "at_hp": 0.66,
      "reward": "level_orb"
@@ -1168,6 +1203,11 @@
     {
      "at_hp": 0.33,
      "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.15,
+     "reward": "heal",
+     "amount": 50
     }
    ],
    "phases": [
@@ -1247,11 +1287,16 @@
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
    },
    "fatigue": {
-    "start": 35,
-    "damage_taken_per_sec": 0.05,
-    "max_bonus": 2.5,
+    "start": 30,
+    "damage_taken_per_sec": 0.1,
+    "max_bonus": 3.5,
+    "bleed_start": 40,
+    "bleed_pct_per_sec": 0.025,
     "show_ui": "魔王露出破綻！"
-   }
+   },
+   "max_hp_loss_per_sec": 0.035,
+   "max_hp_loss_scales_with_fatigue": true,
+   "max_hp_loss_fatigue_mult": 1.4
   },
   {
    "id": "guardian_frost",
@@ -1259,13 +1304,18 @@
    "theme": "frost",
    "boss": true,
    "guardian": true,
-   "hp": 24960,
+   "hp": 32640,
    "contact_damage": 22,
    "speed": 1.8,
    "radius": 3.84,
    "freeze_resist": 0.75,
    "knockback_resist": 1.0,
    "phase_rewards": [
+    {
+     "at_hp": 0.85,
+     "reward": "heal",
+     "amount": 50
+    },
     {
      "at_hp": 0.66,
      "reward": "level_orb"
@@ -1278,6 +1328,11 @@
     {
      "at_hp": 0.33,
      "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.15,
+     "reward": "heal",
+     "amount": 50
     }
    ],
    "phases": [
@@ -1357,11 +1412,16 @@
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
    },
    "fatigue": {
-    "start": 35,
-    "damage_taken_per_sec": 0.05,
-    "max_bonus": 2.5,
+    "start": 30,
+    "damage_taken_per_sec": 0.1,
+    "max_bonus": 3.5,
+    "bleed_start": 40,
+    "bleed_pct_per_sec": 0.025,
     "show_ui": "魔王露出破綻！"
-   }
+   },
+   "max_hp_loss_per_sec": 0.035,
+   "max_hp_loss_scales_with_fatigue": true,
+   "max_hp_loss_fatigue_mult": 1.4
   },
   {
    "id": "guardian_void",
@@ -1369,13 +1429,18 @@
    "theme": "void",
    "boss": true,
    "guardian": true,
-   "hp": 24960,
+   "hp": 32640,
    "contact_damage": 22,
    "speed": 1.8,
    "radius": 3.84,
    "freeze_resist": 0.75,
    "knockback_resist": 1.0,
    "phase_rewards": [
+    {
+     "at_hp": 0.85,
+     "reward": "heal",
+     "amount": 50
+    },
     {
      "at_hp": 0.66,
      "reward": "level_orb"
@@ -1388,6 +1453,11 @@
     {
      "at_hp": 0.33,
      "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.15,
+     "reward": "heal",
+     "amount": 50
     }
    ],
    "phases": [
@@ -1467,18 +1537,23 @@
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
    },
    "fatigue": {
-    "start": 35,
-    "damage_taken_per_sec": 0.05,
-    "max_bonus": 2.5,
+    "start": 30,
+    "damage_taken_per_sec": 0.1,
+    "max_bonus": 3.5,
+    "bleed_start": 40,
+    "bleed_pct_per_sec": 0.025,
     "show_ui": "魔王露出破綻！"
-   }
+   },
+   "max_hp_loss_per_sec": 0.035,
+   "max_hp_loss_scales_with_fatigue": true,
+   "max_hp_loss_fatigue_mult": 1.4
   },
   {
    "id": "boss_slime_king",
    "name": "史萊姆王",
    "theme": "village",
    "boss": true,
-   "hp": 34000,
+   "hp": 44000,
    "contact_damage": 14,
    "speed": 1.6,
    "radius": 3.5,
@@ -1547,6 +1622,11 @@
    "enrage_after": 90,
    "phase_rewards": [
     {
+     "at_hp": 0.85,
+     "reward": "heal",
+     "amount": 50
+    },
+    {
      "at_hp": 0.66,
      "reward": "level_orb"
     },
@@ -1558,6 +1638,11 @@
     {
      "at_hp": 0.33,
      "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.15,
+     "reward": "heal",
+     "amount": 50
     }
    ],
    "sprite": "bosses/boss_slime_king.png",
@@ -1574,18 +1659,23 @@
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
    },
    "fatigue": {
-    "start": 35,
-    "damage_taken_per_sec": 0.05,
-    "max_bonus": 2.5,
+    "start": 30,
+    "damage_taken_per_sec": 0.1,
+    "max_bonus": 3.5,
+    "bleed_start": 40,
+    "bleed_pct_per_sec": 0.025,
     "show_ui": "魔王露出破綻！"
-   }
+   },
+   "max_hp_loss_per_sec": 0.035,
+   "max_hp_loss_scales_with_fatigue": true,
+   "max_hp_loss_fatigue_mult": 1.4
   },
   {
    "id": "boss_ancient_treant",
    "name": "古樹巨人",
    "theme": "forest",
    "boss": true,
-   "hp": 21000,
+   "hp": 28000,
    "contact_damage": 18,
    "speed": 1.2,
    "radius": 4.5,
@@ -1655,6 +1745,11 @@
    "enrage_after": 90,
    "phase_rewards": [
     {
+     "at_hp": 0.85,
+     "reward": "heal",
+     "amount": 50
+    },
+    {
      "at_hp": 0.66,
      "reward": "level_orb"
     },
@@ -1666,6 +1761,11 @@
     {
      "at_hp": 0.33,
      "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.15,
+     "reward": "heal",
+     "amount": 50
     }
    ],
    "sprite": "bosses/boss_ancient_treant.png",
@@ -1682,18 +1782,23 @@
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
    },
    "fatigue": {
-    "start": 35,
-    "damage_taken_per_sec": 0.05,
-    "max_bonus": 2.5,
+    "start": 30,
+    "damage_taken_per_sec": 0.1,
+    "max_bonus": 3.5,
+    "bleed_start": 40,
+    "bleed_pct_per_sec": 0.025,
     "show_ui": "魔王露出破綻！"
-   }
+   },
+   "max_hp_loss_per_sec": 0.035,
+   "max_hp_loss_scales_with_fatigue": true,
+   "max_hp_loss_fatigue_mult": 1.4
   },
   {
    "id": "boss_sand_bat_queen",
    "name": "沙蝙女王",
    "theme": "desert",
    "boss": true,
-   "hp": 15000,
+   "hp": 20000,
    "contact_damage": 20,
    "speed": 3.0,
    "radius": 3.5,
@@ -1767,6 +1872,11 @@
    "enrage_after": 90,
    "phase_rewards": [
     {
+     "at_hp": 0.85,
+     "reward": "heal",
+     "amount": 50
+    },
+    {
      "at_hp": 0.66,
      "reward": "level_orb"
     },
@@ -1778,6 +1888,11 @@
     {
      "at_hp": 0.33,
      "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.15,
+     "reward": "heal",
+     "amount": 50
     }
    ],
    "sprite": "bosses/boss_sand_bat_queen.png",
@@ -1794,18 +1909,23 @@
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
    },
    "fatigue": {
-    "start": 35,
-    "damage_taken_per_sec": 0.05,
-    "max_bonus": 2.5,
+    "start": 30,
+    "damage_taken_per_sec": 0.1,
+    "max_bonus": 3.5,
+    "bleed_start": 40,
+    "bleed_pct_per_sec": 0.025,
     "show_ui": "魔王露出破綻！"
-   }
+   },
+   "max_hp_loss_per_sec": 0.035,
+   "max_hp_loss_scales_with_fatigue": true,
+   "max_hp_loss_fatigue_mult": 1.4
   },
   {
    "id": "boss_fallen_knight",
    "name": "墮落騎士",
    "theme": "frost",
    "boss": true,
-   "hp": 17000,
+   "hp": 22000,
    "contact_damage": 19,
    "speed": 2.4,
    "radius": 2.5,
@@ -1879,6 +1999,11 @@
    "enrage_after": 90,
    "phase_rewards": [
     {
+     "at_hp": 0.85,
+     "reward": "heal",
+     "amount": 50
+    },
+    {
      "at_hp": 0.66,
      "reward": "level_orb"
     },
@@ -1890,6 +2015,11 @@
     {
      "at_hp": 0.33,
      "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.15,
+     "reward": "heal",
+     "amount": 50
     }
    ],
    "sprite": "bosses/boss_fallen_knight.png",
@@ -1906,18 +2036,23 @@
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
    },
    "fatigue": {
-    "start": 35,
-    "damage_taken_per_sec": 0.05,
-    "max_bonus": 2.5,
+    "start": 30,
+    "damage_taken_per_sec": 0.1,
+    "max_bonus": 3.5,
+    "bleed_start": 40,
+    "bleed_pct_per_sec": 0.025,
     "show_ui": "魔王露出破綻！"
-   }
+   },
+   "max_hp_loss_per_sec": 0.035,
+   "max_hp_loss_scales_with_fatigue": true,
+   "max_hp_loss_fatigue_mult": 1.4
   },
   {
    "id": "boss_void_lord",
    "name": "虛無魔王",
    "theme": "void",
    "boss": true,
-   "hp": 18700,
+   "hp": 24000,
    "contact_damage": 18,
    "speed": 2.0,
    "radius": 4.0,
@@ -2019,6 +2154,11 @@
    "enrage_after": 90,
    "phase_rewards": [
     {
+     "at_hp": 0.85,
+     "reward": "heal",
+     "amount": 50
+    },
+    {
      "at_hp": 0.66,
      "reward": "level_orb"
     },
@@ -2030,6 +2170,11 @@
     {
      "at_hp": 0.33,
      "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.15,
+     "reward": "heal",
+     "amount": 50
     }
    ],
    "sprite": "bosses/boss_void_lord.png",
@@ -2046,11 +2191,16 @@
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
    },
    "fatigue": {
-    "start": 35,
-    "damage_taken_per_sec": 0.05,
-    "max_bonus": 2.5,
+    "start": 30,
+    "damage_taken_per_sec": 0.1,
+    "max_bonus": 3.5,
+    "bleed_start": 40,
+    "bleed_pct_per_sec": 0.025,
     "show_ui": "魔王露出破綻！"
-   }
+   },
+   "max_hp_loss_per_sec": 0.035,
+   "max_hp_loss_scales_with_fatigue": true,
+   "max_hp_loss_fatigue_mult": 1.4
   },
   {
    "id": "treasure_imp",
