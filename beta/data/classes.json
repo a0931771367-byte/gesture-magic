@@ -1,0 +1,189 @@
+{
+ "schemaVersion": 1,
+ "classes": [
+  {
+   "id": "mage",
+   "name": "法師",
+   "unlock": "start",
+   "difficulty": 2,
+   "stats": {
+    "max_hp": 110,
+    "move_speed": 6.0,
+    "armor": 0,
+    "crit": 0.05,
+    "regen": 0
+   },
+   "skills": [
+    {
+     "id": "fire",
+     "name": "火球",
+     "seals": [
+      "fist"
+     ],
+     "key": "1",
+     "stats": {
+      "damage": 38,
+      "cooldown": 1.0,
+      "radius": 4.5,
+      "speed": 22,
+      "range": 32
+     },
+     "role": "最大範圍爆炸"
+    },
+    {
+     "id": "lightning",
+     "name": "落雷",
+     "seals": [
+      "point"
+     ],
+     "key": "2",
+     "stats": {
+      "damage": 90,
+      "cooldown": 1.2,
+      "radius": 0.6,
+      "range": 36
+     },
+     "role": "單體最高傷，自動鎖最近/準心敵人，瞬間命中"
+    },
+    {
+     "id": "wind",
+     "name": "風刃",
+     "seals": [
+      "thumbup"
+     ],
+     "key": "3",
+     "stats": {
+      "damage": 30,
+      "cooldown": 0.8,
+      "width": 1.6,
+      "speed": 30,
+      "range": 26,
+      "pierce": 99
+     },
+     "role": "直線貫穿"
+    },
+    {
+     "id": "ice",
+     "name": "冰牆",
+     "seals": [
+      "tri"
+     ],
+     "key": "4",
+     "stats": {
+      "damage": 8,
+      "cooldown": 6.0,
+      "length": 8,
+      "duration": 5.0,
+      "freeze": 4.0
+     },
+     "role": "畫三角形，冰牆阻擋並凍住怪 4 秒（魔王凍結時間 x0.25）"
+    },
+    {
+     "id": "meteor",
+     "name": "隕石",
+     "seals": [
+      "fist",
+      "point",
+      "thumbup"
+     ],
+     "key": "Space",
+     "ultimate": true,
+     "stats": {
+      "damage": 140,
+      "radius": 12,
+      "energy_cost": 60,
+      "delay": 0.8
+     },
+     "role": "大招，擊殺 1 隻 +1 能量"
+    }
+   ]
+  },
+  {
+   "id": "sword",
+   "name": "魔劍士",
+   "unlock": "c3_boss",
+   "difficulty": 2,
+   "stats": {
+    "max_hp": 120,
+    "move_speed": 5.8,
+    "armor": 1.5,
+    "crit": 0.05,
+    "regen": 0.1
+   },
+   "skills": [
+    {
+     "id": "rift",
+     "name": "空間斬",
+     "key": "RMB",
+     "stats": {
+      "damage": 40,
+      "cooldown": 0.9,
+      "max_length": 10,
+      "width": 1.4,
+      "draw_time_max": 1.5
+     },
+     "role": "畫一條線，線上全部斬斷"
+    }
+   ]
+  },
+  {
+   "id": "rogue",
+   "name": "流氓",
+   "unlock": "c1_boss",
+   "difficulty": 1,
+   "stats": {
+    "max_hp": 115,
+    "move_speed": 6.6,
+    "armor": 0,
+    "crit": 0.08,
+    "regen": 0
+   },
+   "skills": [
+    {
+     "id": "booger",
+     "name": "鼻屎炸彈",
+     "key": "LMB",
+     "stats": {
+      "damage": 13,
+      "cooldown": 0.3,
+      "radius": 2.2,
+      "speed": 24,
+      "range": 24
+     },
+     "role": "彈指連發，碰到就爆"
+    }
+   ]
+  },
+  {
+   "id": "archer",
+   "name": "弓箭手",
+   "unlock": "c2_boss",
+   "difficulty": 3,
+   "stats": {
+    "max_hp": 95,
+    "move_speed": 6.2,
+    "armor": 0,
+    "crit": 0.12,
+    "regen": 0
+   },
+   "skills": [
+    {
+     "id": "arrow",
+     "name": "光之箭",
+     "key": "LMB(hold)",
+     "stats": {
+      "damage": 12,
+      "damage_full": 62,
+      "charge_time": 1.1,
+      "cooldown": 0.25,
+      "speed": 60,
+      "range": 55,
+      "pierce": 0,
+      "pierce_full": 99
+     },
+     "role": "蓄力線性增傷，拉滿變貫穿金箭（傷害 x5）"
+    }
+   ]
+  }
+ ]
+}

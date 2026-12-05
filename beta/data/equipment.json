@@ -1,0 +1,533 @@
+{
+ "schemaVersion": 1,
+ "slots": [
+  {
+   "id": "weapon",
+   "name": "武器",
+   "count": 1
+  },
+  {
+   "id": "armor",
+   "name": "護甲",
+   "count": 1
+  },
+  {
+   "id": "accessory",
+   "name": "飾品",
+   "count": 2
+  }
+ ],
+ "rarities": [
+  {
+   "id": "common",
+   "name": "普通",
+   "color": "#cfcfcf",
+   "base_mult": 1.0,
+   "affixes": 0,
+   "drop_weight": 60,
+   "salvage": 1
+  },
+  {
+   "id": "rare",
+   "name": "稀有",
+   "color": "#4ea3ff",
+   "base_mult": 1.25,
+   "affixes": 1,
+   "drop_weight": 28,
+   "salvage": 3
+  },
+  {
+   "id": "epic",
+   "name": "史詩",
+   "color": "#b45cff",
+   "base_mult": 1.5,
+   "affixes": 2,
+   "drop_weight": 10,
+   "salvage": 8
+  },
+  {
+   "id": "legendary",
+   "name": "傳說",
+   "color": "#ffb02e",
+   "base_mult": 1.8,
+   "affixes": 2,
+   "legendary_affix": 1,
+   "drop_weight": 2,
+   "salvage": 20
+  }
+ ],
+ "item_level": "掉落時 = 副本章節；主屬性 = main.value × rarity.base_mult × (1 + 0.15×章節)",
+ "bases": [
+  {
+   "id": "w_staff",
+   "slot": "weapon",
+   "class": "mage",
+   "name": "學徒法杖",
+   "main": {
+    "stat": "damage",
+    "op": "mul",
+    "value": 0.05
+   }
+  },
+  {
+   "id": "w_staff_crystal",
+   "slot": "weapon",
+   "class": "mage",
+   "name": "水晶法杖",
+   "main": {
+    "stat": "cooldown",
+    "op": "mul",
+    "value": -0.04
+   },
+   "min_chapter": 2
+  },
+  {
+   "id": "w_sword",
+   "slot": "weapon",
+   "class": "sword",
+   "name": "魔劍",
+   "main": {
+    "stat": "damage",
+    "op": "mul",
+    "value": 0.05
+   }
+  },
+  {
+   "id": "w_sword_void",
+   "slot": "weapon",
+   "class": "sword",
+   "name": "虛刃",
+   "main": {
+    "stat": "max_length",
+    "op": "mul",
+    "value": 0.06,
+    "target": "rift"
+   },
+   "min_chapter": 3
+  },
+  {
+   "id": "w_slingshot",
+   "slot": "weapon",
+   "class": "rogue",
+   "name": "彈弓",
+   "main": {
+    "stat": "damage",
+    "op": "mul",
+    "value": 0.05
+   }
+  },
+  {
+   "id": "w_slingshot_gold",
+   "slot": "weapon",
+   "class": "rogue",
+   "name": "金彈弓",
+   "main": {
+    "stat": "cooldown",
+    "op": "mul",
+    "value": -0.04
+   },
+   "min_chapter": 2
+  },
+  {
+   "id": "w_bow",
+   "slot": "weapon",
+   "class": "archer",
+   "name": "長弓",
+   "main": {
+    "stat": "damage",
+    "op": "mul",
+    "value": 0.05
+   }
+  },
+  {
+   "id": "w_bow_elf",
+   "slot": "weapon",
+   "class": "archer",
+   "name": "精靈弓",
+   "main": {
+    "stat": "charge_time",
+    "op": "mul",
+    "value": -0.05,
+    "target": "arrow"
+   },
+   "min_chapter": 2
+  },
+  {
+   "id": "a_robe",
+   "slot": "armor",
+   "name": "布袍",
+   "main": {
+    "stat": "max_hp",
+    "op": "mul",
+    "value": 0.06
+   }
+  },
+  {
+   "id": "a_leather",
+   "slot": "armor",
+   "name": "皮甲",
+   "main": {
+    "stat": "armor",
+    "op": "add",
+    "value": 1.0
+   }
+  },
+  {
+   "id": "a_plate",
+   "slot": "armor",
+   "name": "鎧甲",
+   "main": {
+    "stat": "armor",
+    "op": "add",
+    "value": 1.5
+   },
+   "min_chapter": 2
+  },
+  {
+   "id": "r_ring",
+   "slot": "accessory",
+   "name": "戒指",
+   "main": {
+    "stat": "crit",
+    "op": "add",
+    "value": 0.03
+   }
+  },
+  {
+   "id": "r_amulet",
+   "slot": "accessory",
+   "name": "護符",
+   "main": {
+    "stat": "regen",
+    "op": "add",
+    "value": 0.2
+   }
+  },
+  {
+   "id": "r_boots_charm",
+   "slot": "accessory",
+   "name": "羽毛墜飾",
+   "main": {
+    "stat": "move_speed",
+    "op": "mul",
+    "value": 0.04
+   }
+  },
+  {
+   "id": "r_magnet_stone",
+   "slot": "accessory",
+   "name": "磁石",
+   "main": {
+    "stat": "pickup_radius",
+    "op": "mul",
+    "value": 0.15
+   }
+  }
+ ],
+ "affixes": [
+  {
+   "id": "af_damage",
+   "name": "鋒利",
+   "mod": {
+    "stat": "damage",
+    "op": "mul",
+    "value": null
+   },
+   "range": [
+    0.02,
+    0.05
+   ]
+  },
+  {
+   "id": "af_cooldown",
+   "name": "迅捷",
+   "mod": {
+    "stat": "cooldown",
+    "op": "mul",
+    "value": null
+   },
+   "range": [
+    -0.04,
+    -0.015
+   ]
+  },
+  {
+   "id": "af_crit",
+   "name": "銳眼",
+   "mod": {
+    "stat": "crit",
+    "op": "add",
+    "value": null
+   },
+   "range": [
+    0.01,
+    0.03
+   ]
+  },
+  {
+   "id": "af_crit_dmg",
+   "name": "致命",
+   "mod": {
+    "stat": "crit_damage",
+    "op": "add",
+    "value": null
+   },
+   "range": [
+    0.05,
+    0.15
+   ]
+  },
+  {
+   "id": "af_hp",
+   "name": "強壯",
+   "mod": {
+    "stat": "max_hp",
+    "op": "mul",
+    "value": null
+   },
+   "range": [
+    0.03,
+    0.08
+   ]
+  },
+  {
+   "id": "af_armor",
+   "name": "堅固",
+   "mod": {
+    "stat": "armor",
+    "op": "add",
+    "value": null
+   },
+   "range": [
+    0.3,
+    1.0
+   ]
+  },
+  {
+   "id": "af_regen",
+   "name": "再生",
+   "mod": {
+    "stat": "regen",
+    "op": "add",
+    "value": null
+   },
+   "range": [
+    0.1,
+    0.3
+   ]
+  },
+  {
+   "id": "af_area",
+   "name": "廣域",
+   "mod": {
+    "stat": "radius",
+    "op": "mul",
+    "value": null
+   },
+   "range": [
+    0.03,
+    0.06
+   ]
+  },
+  {
+   "id": "af_speed",
+   "name": "輕盈",
+   "mod": {
+    "stat": "move_speed",
+    "op": "mul",
+    "value": null
+   },
+   "range": [
+    0.02,
+    0.05
+   ]
+  },
+  {
+   "id": "af_pickup",
+   "name": "吸引",
+   "mod": {
+    "stat": "pickup_radius",
+    "op": "mul",
+    "value": null
+   },
+   "range": [
+    0.08,
+    0.2
+   ]
+  },
+  {
+   "id": "af_xp",
+   "name": "博學",
+   "mod": {
+    "stat": "xp_gain",
+    "op": "mul",
+    "value": null
+   },
+   "range": [
+    0.02,
+    0.05
+   ]
+  },
+  {
+   "id": "af_gold",
+   "name": "貪婪",
+   "mod": {
+    "stat": "gold_gain",
+    "op": "mul",
+    "value": null
+   },
+   "range": [
+    0.05,
+    0.15
+   ]
+  }
+ ],
+ "legendary_affixes": [
+  {
+   "id": "lg_ice_reflect",
+   "name": "寒鏡",
+   "class": "mage",
+   "desc": "風刃碰到冰牆會反彈並分裂成 2 道",
+   "mods": [
+    {
+     "stat": "wind_reflect_ice",
+     "op": "set",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "lg_fire_trail",
+   "name": "焦土",
+   "class": "mage",
+   "desc": "火球飛行路徑留下 2 秒火焰",
+   "mods": [
+    {
+     "stat": "fire_trail",
+     "op": "set",
+     "value": 1,
+     "target": "fire"
+    }
+   ]
+  },
+  {
+   "id": "lg_rift_mirror",
+   "name": "鏡像斬",
+   "class": "sword",
+   "desc": "每次空間斬同時在對稱位置斬一次",
+   "mods": [
+    {
+     "stat": "mirror_slash",
+     "op": "set",
+     "value": 1,
+     "target": "rift"
+    }
+   ]
+  },
+  {
+   "id": "lg_booger_magnet",
+   "name": "黏人精",
+   "class": "rogue",
+   "desc": "鼻屎炸彈會追蹤最近的怪",
+   "mods": [
+    {
+     "stat": "homing",
+     "op": "set",
+     "value": 1,
+     "target": "booger"
+    }
+   ]
+  },
+  {
+   "id": "lg_arrow_return",
+   "name": "迴旋箭",
+   "class": "archer",
+   "desc": "金箭飛到盡頭後飛回來再貫穿一次",
+   "mods": [
+    {
+     "stat": "return",
+     "op": "set",
+     "value": 1,
+     "target": "arrow"
+    }
+   ]
+  },
+  {
+   "id": "lg_vampire",
+   "name": "血之契約",
+   "desc": "擊殺回 1 生命（每秒上限 5）",
+   "mods": [
+    {
+     "stat": "heal_on_kill",
+     "op": "set",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "lg_gem_burst",
+   "name": "寶石爆裂",
+   "desc": "撿到經驗寶石時 10% 機率對周圍造成 30 傷害",
+   "mods": [
+    {
+     "stat": "gem_burst",
+     "op": "set",
+     "value": 30
+    }
+   ]
+  },
+  {
+   "id": "lg_second_wind",
+   "name": "不屈",
+   "desc": "生命第一次歸零時改為 1，並無敵 3 秒（每局 1 次）",
+   "mods": [
+    {
+     "stat": "cheat_death",
+     "op": "set",
+     "value": 1
+    }
+   ]
+  }
+ ],
+ "enhance": {
+  "max_level": 10,
+  "main_per_level": 0.06,
+  "cost_material": [
+   1,
+   1,
+   2,
+   2,
+   3,
+   4,
+   5,
+   6,
+   8,
+   10
+  ],
+  "cost_gold": [
+   20,
+   30,
+   45,
+   60,
+   80,
+   100,
+   130,
+   160,
+   200,
+   250
+  ],
+  "success_rate": 1.0,
+  "desc": "強化每級主屬性 +6%（乘在基礎值上），必定成功，不會失敗或掉級"
+ },
+ "shop": {
+  "refresh": "每次回城刷新 4 件",
+  "price_by_rarity": {
+   "common": 30,
+   "rare": 90,
+   "epic": 260,
+   "legendary": null
+  },
+  "legendary_note": "傳說只從魔王與守關者掉落，不在商店販售"
+ },
+ "power_cap_note": "四件史詩 +10 約 +20～25% 戰力；傳說詞綴改變玩法但不大幅加數值"
+}

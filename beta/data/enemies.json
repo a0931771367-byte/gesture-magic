@@ -1,0 +1,2057 @@
+{
+ "schemaVersion": 1,
+ "theme_map": {
+  "village": {
+   "swarm": "slime",
+   "runner": "bat",
+   "tank": "beast",
+   "ranged": "spit_slime",
+   "charger": "boar",
+   "exploder": "fire_imp",
+   "splitter": "big_slime"
+  },
+  "forest": {
+   "swarm": "mushroom",
+   "runner": "fog_wisp",
+   "tank": "treant_sapling",
+   "ranged": "thorn_shooter",
+   "charger": "fog_wolf",
+   "exploder": "spore_pod",
+   "splitter": "moss_blob"
+  },
+  "desert": {
+   "swarm": "sand_crab",
+   "runner": "sand_bat",
+   "tank": "stone_golem",
+   "ranged": "scorpion_archer",
+   "charger": "dune_lizard",
+   "exploder": "scarab_bomb",
+   "splitter": "mummy"
+  },
+  "frost": {
+   "swarm": "ice_soldier",
+   "runner": "frost_crow",
+   "tank": "frost_knight",
+   "ranged": "ice_mage",
+   "charger": "frost_hound",
+   "exploder": "ice_bomb",
+   "splitter": "snow_golem"
+  },
+  "void": {
+   "swarm": "void_spawn",
+   "runner": "void_eye",
+   "tank": "void_brute",
+   "ranged": "void_caster",
+   "charger": "void_hound",
+   "exploder": "void_mite",
+   "splitter": "void_ooze"
+  }
+ },
+ "enemies": [
+  {
+   "id": "slime",
+   "name": "史萊姆",
+   "theme": "village",
+   "archetype": "swarm",
+   "hp": 14,
+   "contact_damage": 6,
+   "speed": 2.6,
+   "radius": 1.1,
+   "xp": 1,
+   "behavior": "chase",
+   "sprite": "enemies/slime.png"
+  },
+  {
+   "id": "bat",
+   "name": "蝙蝠",
+   "theme": "village",
+   "archetype": "runner",
+   "hp": 8,
+   "contact_damage": 4,
+   "speed": 4.2,
+   "radius": 1.0,
+   "xp": 1,
+   "behavior": "chase",
+   "fly": true,
+   "sprite": "enemies/bat.png"
+  },
+  {
+   "id": "beast",
+   "name": "野豬獸",
+   "theme": "village",
+   "archetype": "tank",
+   "hp": 48,
+   "contact_damage": 12,
+   "speed": 1.8,
+   "radius": 1.6,
+   "xp": 3,
+   "behavior": "chase",
+   "knockback_resist": 0.6,
+   "sprite": "enemies/beast.png"
+  },
+  {
+   "id": "spit_slime",
+   "name": "吐酸史萊姆",
+   "theme": "village",
+   "archetype": "ranged",
+   "hp": 20,
+   "contact_damage": 5,
+   "speed": 2.0,
+   "radius": 1.1,
+   "xp": 2,
+   "behavior": "keep_distance",
+   "attack": {
+    "type": "projectile",
+    "damage": 7,
+    "range": 13,
+    "cooldown": 3.5,
+    "speed": 8,
+    "telegraph": 0.8
+   },
+   "sprite": "enemies/spit_slime.png"
+  },
+  {
+   "id": "boar",
+   "name": "衝撞豬",
+   "theme": "village",
+   "archetype": "charger",
+   "hp": 30,
+   "contact_damage": 15,
+   "speed": 2.2,
+   "radius": 1.3,
+   "xp": 2,
+   "behavior": "charge",
+   "attack": {
+    "type": "dash",
+    "damage": 15,
+    "windup": 0.8,
+    "dash_speed": 13,
+    "cooldown": 4,
+    "trigger_range": 12
+   },
+   "sprite": "enemies/boar.png"
+  },
+  {
+   "id": "fire_imp",
+   "name": "火藥小鬼",
+   "theme": "village",
+   "archetype": "exploder",
+   "hp": 10,
+   "contact_damage": 0,
+   "speed": 3.6,
+   "radius": 1.0,
+   "xp": 1,
+   "behavior": "suicide",
+   "attack": {
+    "type": "explode",
+    "damage": 18,
+    "radius": 2.5,
+    "fuse": 0.7
+   },
+   "sprite": "enemies/fire_imp.png"
+  },
+  {
+   "id": "big_slime",
+   "name": "大史萊姆",
+   "theme": "village",
+   "archetype": "splitter",
+   "hp": 40,
+   "contact_damage": 8,
+   "speed": 2.0,
+   "radius": 1.5,
+   "xp": 2,
+   "behavior": "chase",
+   "on_death": {
+    "spawn": "slime",
+    "count": 2
+   },
+   "sprite": "enemies/big_slime.png"
+  },
+  {
+   "id": "mushroom",
+   "name": "毒菇怪",
+   "theme": "forest",
+   "archetype": "swarm",
+   "hp": 14,
+   "contact_damage": 6,
+   "speed": 2.6,
+   "radius": 1.1,
+   "xp": 1,
+   "behavior": "chase",
+   "sprite": "enemies/mushroom.png"
+  },
+  {
+   "id": "fog_wisp",
+   "name": "霧精",
+   "theme": "forest",
+   "archetype": "runner",
+   "hp": 8,
+   "contact_damage": 4,
+   "speed": 4.2,
+   "radius": 1.0,
+   "xp": 1,
+   "behavior": "chase",
+   "fly": true,
+   "sprite": "enemies/fog_wisp.png"
+  },
+  {
+   "id": "treant_sapling",
+   "name": "樹人幼苗",
+   "theme": "forest",
+   "archetype": "tank",
+   "hp": 48,
+   "contact_damage": 12,
+   "speed": 1.8,
+   "radius": 1.6,
+   "xp": 3,
+   "behavior": "chase",
+   "knockback_resist": 0.6,
+   "sprite": "enemies/treant_sapling.png"
+  },
+  {
+   "id": "thorn_shooter",
+   "name": "棘刺花",
+   "theme": "forest",
+   "archetype": "ranged",
+   "hp": 20,
+   "contact_damage": 5,
+   "speed": 2.0,
+   "radius": 1.1,
+   "xp": 2,
+   "behavior": "keep_distance",
+   "attack": {
+    "type": "projectile",
+    "damage": 7,
+    "range": 13,
+    "cooldown": 3.5,
+    "speed": 8,
+    "telegraph": 0.8
+   },
+   "sprite": "enemies/thorn_shooter.png"
+  },
+  {
+   "id": "fog_wolf",
+   "name": "霧狼",
+   "theme": "forest",
+   "archetype": "charger",
+   "hp": 30,
+   "contact_damage": 15,
+   "speed": 2.2,
+   "radius": 1.3,
+   "xp": 2,
+   "behavior": "charge",
+   "attack": {
+    "type": "dash",
+    "damage": 15,
+    "windup": 0.8,
+    "dash_speed": 13,
+    "cooldown": 4,
+    "trigger_range": 12
+   },
+   "sprite": "enemies/fog_wolf.png"
+  },
+  {
+   "id": "spore_pod",
+   "name": "孢子球",
+   "theme": "forest",
+   "archetype": "exploder",
+   "hp": 10,
+   "contact_damage": 0,
+   "speed": 3.6,
+   "radius": 1.0,
+   "xp": 1,
+   "behavior": "suicide",
+   "attack": {
+    "type": "explode",
+    "damage": 18,
+    "radius": 2.5,
+    "fuse": 0.7
+   },
+   "sprite": "enemies/spore_pod.png"
+  },
+  {
+   "id": "moss_blob",
+   "name": "苔蘚團",
+   "theme": "forest",
+   "archetype": "splitter",
+   "hp": 40,
+   "contact_damage": 8,
+   "speed": 2.0,
+   "radius": 1.5,
+   "xp": 2,
+   "behavior": "chase",
+   "on_death": {
+    "spawn": "mushroom",
+    "count": 2
+   },
+   "sprite": "enemies/moss_blob.png"
+  },
+  {
+   "id": "sand_crab",
+   "name": "沙蟹",
+   "theme": "desert",
+   "archetype": "swarm",
+   "hp": 14,
+   "contact_damage": 6,
+   "speed": 2.6,
+   "radius": 1.1,
+   "xp": 1,
+   "behavior": "chase",
+   "sprite": "enemies/sand_crab.png"
+  },
+  {
+   "id": "sand_bat",
+   "name": "沙蝙",
+   "theme": "desert",
+   "archetype": "runner",
+   "hp": 8,
+   "contact_damage": 4,
+   "speed": 4.2,
+   "radius": 1.0,
+   "xp": 1,
+   "behavior": "chase",
+   "fly": true,
+   "sprite": "enemies/sand_bat.png"
+  },
+  {
+   "id": "stone_golem",
+   "name": "石像",
+   "theme": "desert",
+   "archetype": "tank",
+   "hp": 48,
+   "contact_damage": 12,
+   "speed": 1.8,
+   "radius": 1.6,
+   "xp": 3,
+   "behavior": "chase",
+   "knockback_resist": 0.6,
+   "sprite": "enemies/stone_golem.png"
+  },
+  {
+   "id": "scorpion_archer",
+   "name": "蠍弓手",
+   "theme": "desert",
+   "archetype": "ranged",
+   "hp": 20,
+   "contact_damage": 5,
+   "speed": 2.0,
+   "radius": 1.1,
+   "xp": 2,
+   "behavior": "keep_distance",
+   "attack": {
+    "type": "projectile",
+    "damage": 7,
+    "range": 13,
+    "cooldown": 3.5,
+    "speed": 8,
+    "telegraph": 0.8
+   },
+   "sprite": "enemies/scorpion_archer.png"
+  },
+  {
+   "id": "dune_lizard",
+   "name": "沙丘蜥",
+   "theme": "desert",
+   "archetype": "charger",
+   "hp": 30,
+   "contact_damage": 15,
+   "speed": 2.2,
+   "radius": 1.3,
+   "xp": 2,
+   "behavior": "charge",
+   "attack": {
+    "type": "dash",
+    "damage": 15,
+    "windup": 0.8,
+    "dash_speed": 13,
+    "cooldown": 4,
+    "trigger_range": 12
+   },
+   "sprite": "enemies/dune_lizard.png"
+  },
+  {
+   "id": "scarab_bomb",
+   "name": "聖甲蟲炸彈",
+   "theme": "desert",
+   "archetype": "exploder",
+   "hp": 10,
+   "contact_damage": 0,
+   "speed": 3.6,
+   "radius": 1.0,
+   "xp": 1,
+   "behavior": "suicide",
+   "attack": {
+    "type": "explode",
+    "damage": 18,
+    "radius": 2.5,
+    "fuse": 0.7
+   },
+   "sprite": "enemies/scarab_bomb.png"
+  },
+  {
+   "id": "mummy",
+   "name": "木乃伊",
+   "theme": "desert",
+   "archetype": "splitter",
+   "hp": 40,
+   "contact_damage": 8,
+   "speed": 2.0,
+   "radius": 1.5,
+   "xp": 2,
+   "behavior": "chase",
+   "on_death": {
+    "spawn": "sand_crab",
+    "count": 2
+   },
+   "sprite": "enemies/mummy.png"
+  },
+  {
+   "id": "ice_soldier",
+   "name": "冰兵",
+   "theme": "frost",
+   "archetype": "swarm",
+   "hp": 14,
+   "contact_damage": 6,
+   "speed": 2.6,
+   "radius": 1.1,
+   "xp": 1,
+   "behavior": "chase",
+   "sprite": "enemies/ice_soldier.png"
+  },
+  {
+   "id": "frost_crow",
+   "name": "霜鴉",
+   "theme": "frost",
+   "archetype": "runner",
+   "hp": 8,
+   "contact_damage": 4,
+   "speed": 4.2,
+   "radius": 1.0,
+   "xp": 1,
+   "behavior": "chase",
+   "fly": true,
+   "sprite": "enemies/frost_crow.png"
+  },
+  {
+   "id": "frost_knight",
+   "name": "冰甲騎士",
+   "theme": "frost",
+   "archetype": "tank",
+   "hp": 48,
+   "contact_damage": 12,
+   "speed": 1.8,
+   "radius": 1.6,
+   "xp": 3,
+   "behavior": "chase",
+   "knockback_resist": 0.6,
+   "sprite": "enemies/frost_knight.png"
+  },
+  {
+   "id": "ice_mage",
+   "name": "冰法師",
+   "theme": "frost",
+   "archetype": "ranged",
+   "hp": 20,
+   "contact_damage": 5,
+   "speed": 2.0,
+   "radius": 1.1,
+   "xp": 2,
+   "behavior": "keep_distance",
+   "attack": {
+    "type": "projectile",
+    "damage": 7,
+    "range": 13,
+    "cooldown": 3.5,
+    "speed": 8,
+    "telegraph": 0.8
+   },
+   "sprite": "enemies/ice_mage.png"
+  },
+  {
+   "id": "frost_hound",
+   "name": "霜犬",
+   "theme": "frost",
+   "archetype": "charger",
+   "hp": 30,
+   "contact_damage": 15,
+   "speed": 2.2,
+   "radius": 1.3,
+   "xp": 2,
+   "behavior": "charge",
+   "attack": {
+    "type": "dash",
+    "damage": 15,
+    "windup": 0.8,
+    "dash_speed": 13,
+    "cooldown": 4,
+    "trigger_range": 12
+   },
+   "sprite": "enemies/frost_hound.png"
+  },
+  {
+   "id": "ice_bomb",
+   "name": "冰爆靈",
+   "theme": "frost",
+   "archetype": "exploder",
+   "hp": 10,
+   "contact_damage": 0,
+   "speed": 3.6,
+   "radius": 1.0,
+   "xp": 1,
+   "behavior": "suicide",
+   "attack": {
+    "type": "explode",
+    "damage": 18,
+    "radius": 2.5,
+    "fuse": 0.7
+   },
+   "sprite": "enemies/ice_bomb.png"
+  },
+  {
+   "id": "snow_golem",
+   "name": "雪怪",
+   "theme": "frost",
+   "archetype": "splitter",
+   "hp": 40,
+   "contact_damage": 8,
+   "speed": 2.0,
+   "radius": 1.5,
+   "xp": 2,
+   "behavior": "chase",
+   "on_death": {
+    "spawn": "ice_soldier",
+    "count": 2
+   },
+   "sprite": "enemies/snow_golem.png"
+  },
+  {
+   "id": "void_spawn",
+   "name": "虛無仔",
+   "theme": "void",
+   "archetype": "swarm",
+   "hp": 14,
+   "contact_damage": 6,
+   "speed": 2.6,
+   "radius": 1.1,
+   "xp": 1,
+   "behavior": "chase",
+   "sprite": "enemies/void_spawn.png"
+  },
+  {
+   "id": "void_eye",
+   "name": "虛無之眼",
+   "theme": "void",
+   "archetype": "runner",
+   "hp": 8,
+   "contact_damage": 4,
+   "speed": 4.2,
+   "radius": 1.0,
+   "xp": 1,
+   "behavior": "chase",
+   "fly": true,
+   "sprite": "enemies/void_eye.png"
+  },
+  {
+   "id": "void_brute",
+   "name": "虛無巨漢",
+   "theme": "void",
+   "archetype": "tank",
+   "hp": 48,
+   "contact_damage": 12,
+   "speed": 1.8,
+   "radius": 1.6,
+   "xp": 3,
+   "behavior": "chase",
+   "knockback_resist": 0.6,
+   "sprite": "enemies/void_brute.png"
+  },
+  {
+   "id": "void_caster",
+   "name": "虛無術士",
+   "theme": "void",
+   "archetype": "ranged",
+   "hp": 20,
+   "contact_damage": 5,
+   "speed": 2.0,
+   "radius": 1.1,
+   "xp": 2,
+   "behavior": "keep_distance",
+   "attack": {
+    "type": "projectile",
+    "damage": 7,
+    "range": 13,
+    "cooldown": 3.5,
+    "speed": 8,
+    "telegraph": 0.8
+   },
+   "sprite": "enemies/void_caster.png"
+  },
+  {
+   "id": "void_hound",
+   "name": "虛無獵犬",
+   "theme": "void",
+   "archetype": "charger",
+   "hp": 30,
+   "contact_damage": 15,
+   "speed": 2.2,
+   "radius": 1.3,
+   "xp": 2,
+   "behavior": "charge",
+   "attack": {
+    "type": "dash",
+    "damage": 15,
+    "windup": 0.8,
+    "dash_speed": 13,
+    "cooldown": 4,
+    "trigger_range": 12
+   },
+   "sprite": "enemies/void_hound.png"
+  },
+  {
+   "id": "void_mite",
+   "name": "虛無蟎",
+   "theme": "void",
+   "archetype": "exploder",
+   "hp": 10,
+   "contact_damage": 0,
+   "speed": 3.6,
+   "radius": 1.0,
+   "xp": 1,
+   "behavior": "suicide",
+   "attack": {
+    "type": "explode",
+    "damage": 18,
+    "radius": 2.5,
+    "fuse": 0.7
+   },
+   "sprite": "enemies/void_mite.png"
+  },
+  {
+   "id": "void_ooze",
+   "name": "虛無黏液",
+   "theme": "void",
+   "archetype": "splitter",
+   "hp": 40,
+   "contact_damage": 8,
+   "speed": 2.0,
+   "radius": 1.5,
+   "xp": 2,
+   "behavior": "chase",
+   "on_death": {
+    "spawn": "void_spawn",
+    "count": 2
+   },
+   "sprite": "enemies/void_ooze.png"
+  },
+  {
+   "id": "elite_beast",
+   "name": "精英·野豬獸",
+   "theme": "village",
+   "archetype": "tank",
+   "elite": true,
+   "hp": 672,
+   "contact_damage": 18,
+   "speed": 1.98,
+   "radius": 2.88,
+   "xp": 20,
+   "behavior": "chase",
+   "knockback_resist": 0.9,
+   "drops": {
+    "chest": 1,
+    "gold": [
+     8,
+     15
+    ],
+    "quality": "silver"
+   },
+   "sprite": "enemies/beast.png",
+   "scale": 1.8
+  },
+  {
+   "id": "elite_boar",
+   "name": "精英·衝撞豬",
+   "theme": "village",
+   "archetype": "charger",
+   "elite": true,
+   "hp": 420,
+   "contact_damage": 22,
+   "speed": 2.42,
+   "radius": 2.34,
+   "xp": 20,
+   "behavior": "charge",
+   "knockback_resist": 0.9,
+   "drops": {
+    "chest": 1,
+    "gold": [
+     8,
+     15
+    ],
+    "quality": "silver"
+   },
+   "sprite": "enemies/boar.png",
+   "scale": 1.8,
+   "attack": {
+    "type": "dash",
+    "damage": 22,
+    "windup": 0.8,
+    "dash_speed": 13,
+    "cooldown": 4,
+    "trigger_range": 12
+   }
+  },
+  {
+   "id": "elite_treant_sapling",
+   "name": "精英·樹人幼苗",
+   "theme": "forest",
+   "archetype": "tank",
+   "elite": true,
+   "hp": 672,
+   "contact_damage": 18,
+   "speed": 1.98,
+   "radius": 2.88,
+   "xp": 20,
+   "behavior": "chase",
+   "knockback_resist": 0.9,
+   "drops": {
+    "chest": 1,
+    "gold": [
+     8,
+     15
+    ],
+    "quality": "silver"
+   },
+   "sprite": "enemies/treant_sapling.png",
+   "scale": 1.8
+  },
+  {
+   "id": "elite_fog_wolf",
+   "name": "精英·霧狼",
+   "theme": "forest",
+   "archetype": "charger",
+   "elite": true,
+   "hp": 420,
+   "contact_damage": 22,
+   "speed": 2.42,
+   "radius": 2.34,
+   "xp": 20,
+   "behavior": "charge",
+   "knockback_resist": 0.9,
+   "drops": {
+    "chest": 1,
+    "gold": [
+     8,
+     15
+    ],
+    "quality": "silver"
+   },
+   "sprite": "enemies/fog_wolf.png",
+   "scale": 1.8,
+   "attack": {
+    "type": "dash",
+    "damage": 22,
+    "windup": 0.8,
+    "dash_speed": 13,
+    "cooldown": 4,
+    "trigger_range": 12
+   }
+  },
+  {
+   "id": "elite_stone_golem",
+   "name": "精英·石像",
+   "theme": "desert",
+   "archetype": "tank",
+   "elite": true,
+   "hp": 672,
+   "contact_damage": 18,
+   "speed": 1.98,
+   "radius": 2.88,
+   "xp": 20,
+   "behavior": "chase",
+   "knockback_resist": 0.9,
+   "drops": {
+    "chest": 1,
+    "gold": [
+     8,
+     15
+    ],
+    "quality": "silver"
+   },
+   "sprite": "enemies/stone_golem.png",
+   "scale": 1.8
+  },
+  {
+   "id": "elite_dune_lizard",
+   "name": "精英·沙丘蜥",
+   "theme": "desert",
+   "archetype": "charger",
+   "elite": true,
+   "hp": 420,
+   "contact_damage": 22,
+   "speed": 2.42,
+   "radius": 2.34,
+   "xp": 20,
+   "behavior": "charge",
+   "knockback_resist": 0.9,
+   "drops": {
+    "chest": 1,
+    "gold": [
+     8,
+     15
+    ],
+    "quality": "silver"
+   },
+   "sprite": "enemies/dune_lizard.png",
+   "scale": 1.8,
+   "attack": {
+    "type": "dash",
+    "damage": 22,
+    "windup": 0.8,
+    "dash_speed": 13,
+    "cooldown": 4,
+    "trigger_range": 12
+   }
+  },
+  {
+   "id": "elite_frost_knight",
+   "name": "精英·冰甲騎士",
+   "theme": "frost",
+   "archetype": "tank",
+   "elite": true,
+   "hp": 672,
+   "contact_damage": 18,
+   "speed": 1.98,
+   "radius": 2.88,
+   "xp": 20,
+   "behavior": "chase",
+   "knockback_resist": 0.9,
+   "drops": {
+    "chest": 1,
+    "gold": [
+     8,
+     15
+    ],
+    "quality": "silver"
+   },
+   "sprite": "enemies/frost_knight.png",
+   "scale": 1.8
+  },
+  {
+   "id": "elite_frost_hound",
+   "name": "精英·霜犬",
+   "theme": "frost",
+   "archetype": "charger",
+   "elite": true,
+   "hp": 420,
+   "contact_damage": 22,
+   "speed": 2.42,
+   "radius": 2.34,
+   "xp": 20,
+   "behavior": "charge",
+   "knockback_resist": 0.9,
+   "drops": {
+    "chest": 1,
+    "gold": [
+     8,
+     15
+    ],
+    "quality": "silver"
+   },
+   "sprite": "enemies/frost_hound.png",
+   "scale": 1.8,
+   "attack": {
+    "type": "dash",
+    "damage": 22,
+    "windup": 0.8,
+    "dash_speed": 13,
+    "cooldown": 4,
+    "trigger_range": 12
+   }
+  },
+  {
+   "id": "elite_void_brute",
+   "name": "精英·虛無巨漢",
+   "theme": "void",
+   "archetype": "tank",
+   "elite": true,
+   "hp": 672,
+   "contact_damage": 18,
+   "speed": 1.98,
+   "radius": 2.88,
+   "xp": 20,
+   "behavior": "chase",
+   "knockback_resist": 0.9,
+   "drops": {
+    "chest": 1,
+    "gold": [
+     8,
+     15
+    ],
+    "quality": "silver"
+   },
+   "sprite": "enemies/void_brute.png",
+   "scale": 1.8
+  },
+  {
+   "id": "elite_void_hound",
+   "name": "精英·虛無獵犬",
+   "theme": "void",
+   "archetype": "charger",
+   "elite": true,
+   "hp": 420,
+   "contact_damage": 22,
+   "speed": 2.42,
+   "radius": 2.34,
+   "xp": 20,
+   "behavior": "charge",
+   "knockback_resist": 0.9,
+   "drops": {
+    "chest": 1,
+    "gold": [
+     8,
+     15
+    ],
+    "quality": "silver"
+   },
+   "sprite": "enemies/void_hound.png",
+   "scale": 1.8,
+   "attack": {
+    "type": "dash",
+    "damage": 22,
+    "windup": 0.8,
+    "dash_speed": 13,
+    "cooldown": 4,
+    "trigger_range": 12
+   }
+  },
+  {
+   "id": "guardian_village",
+   "name": "守關者·野豬獸",
+   "theme": "village",
+   "boss": true,
+   "guardian": true,
+   "hp": 15600,
+   "contact_damage": 22,
+   "speed": 1.8,
+   "radius": 3.84,
+   "freeze_resist": 0.75,
+   "knockback_resist": 1.0,
+   "phase_rewards": [
+    {
+     "at_hp": 0.66,
+     "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.33,
+     "reward": "level_orb"
+    }
+   ],
+   "phases": [
+    {
+     "until_hp": 0.5,
+     "skills": [
+      "ground_slam",
+      "summon"
+     ]
+    },
+    {
+     "until_hp": 0,
+     "skills": [
+      "ground_slam",
+      "summon",
+      "charge"
+     ],
+     "speed_mul": 1.3
+    }
+   ],
+   "phase_overrides": [
+    {
+     "min_enemies": 60,
+     "summon": {
+      "enemy": "slime",
+      "count": 8,
+      "interval": 8
+     }
+    },
+    {
+     "min_enemies": 70,
+     "summon": {
+      "enemy": "bat",
+      "count": 10,
+      "interval": 7
+     }
+    }
+   ],
+   "enrage_after": 90,
+   "skills": {
+    "ground_slam": {
+     "damage": 18,
+     "radius": 5,
+     "telegraph": 1.2,
+     "cooldown": 6
+    },
+    "charge": {
+     "damage": 22,
+     "windup": 1.0,
+     "dash_speed": 14,
+     "cooldown": 7
+    },
+    "summon": {
+     "spawn": "slime",
+     "count": 6,
+     "cooldown": 9
+    }
+   },
+   "drops": {
+    "chest": 1,
+    "gold": [
+     25,
+     40
+    ],
+    "quality": "boss"
+   },
+   "sprite": "enemies/beast.png",
+   "scale": 2.4,
+   "hp_scaling": {
+    "base_mul": 0.4,
+    "per_evolution": 0.25,
+    "per_level_over": {
+     "level": 12,
+     "mul": 0.03
+    },
+    "max_mul": 1.0,
+    "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   },
+   "fatigue": {
+    "start": 60,
+    "damage_taken_per_sec": 0.04,
+    "max_bonus": 2.0,
+    "show_ui": "魔王露出破綻！"
+   }
+  },
+  {
+   "id": "guardian_forest",
+   "name": "守關者·樹人幼苗",
+   "theme": "forest",
+   "boss": true,
+   "guardian": true,
+   "hp": 15600,
+   "contact_damage": 22,
+   "speed": 1.8,
+   "radius": 3.84,
+   "freeze_resist": 0.75,
+   "knockback_resist": 1.0,
+   "phase_rewards": [
+    {
+     "at_hp": 0.66,
+     "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.33,
+     "reward": "level_orb"
+    }
+   ],
+   "phases": [
+    {
+     "until_hp": 0.5,
+     "skills": [
+      "ground_slam",
+      "summon"
+     ]
+    },
+    {
+     "until_hp": 0,
+     "skills": [
+      "ground_slam",
+      "summon",
+      "charge"
+     ],
+     "speed_mul": 1.3
+    }
+   ],
+   "phase_overrides": [
+    {
+     "min_enemies": 60,
+     "summon": {
+      "enemy": "mushroom",
+      "count": 8,
+      "interval": 8
+     }
+    },
+    {
+     "min_enemies": 70,
+     "summon": {
+      "enemy": "fog_wisp",
+      "count": 10,
+      "interval": 7
+     }
+    }
+   ],
+   "enrage_after": 90,
+   "skills": {
+    "ground_slam": {
+     "damage": 18,
+     "radius": 5,
+     "telegraph": 1.2,
+     "cooldown": 6
+    },
+    "charge": {
+     "damage": 22,
+     "windup": 1.0,
+     "dash_speed": 14,
+     "cooldown": 7
+    },
+    "summon": {
+     "spawn": "mushroom",
+     "count": 6,
+     "cooldown": 9
+    }
+   },
+   "drops": {
+    "chest": 1,
+    "gold": [
+     25,
+     40
+    ],
+    "quality": "boss"
+   },
+   "sprite": "enemies/treant_sapling.png",
+   "scale": 2.4,
+   "hp_scaling": {
+    "base_mul": 0.4,
+    "per_evolution": 0.25,
+    "per_level_over": {
+     "level": 12,
+     "mul": 0.03
+    },
+    "max_mul": 1.0,
+    "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   },
+   "fatigue": {
+    "start": 60,
+    "damage_taken_per_sec": 0.04,
+    "max_bonus": 2.0,
+    "show_ui": "魔王露出破綻！"
+   }
+  },
+  {
+   "id": "guardian_desert",
+   "name": "守關者·石像",
+   "theme": "desert",
+   "boss": true,
+   "guardian": true,
+   "hp": 15600,
+   "contact_damage": 22,
+   "speed": 1.8,
+   "radius": 3.84,
+   "freeze_resist": 0.75,
+   "knockback_resist": 1.0,
+   "phase_rewards": [
+    {
+     "at_hp": 0.66,
+     "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.33,
+     "reward": "level_orb"
+    }
+   ],
+   "phases": [
+    {
+     "until_hp": 0.5,
+     "skills": [
+      "ground_slam",
+      "summon"
+     ]
+    },
+    {
+     "until_hp": 0,
+     "skills": [
+      "ground_slam",
+      "summon",
+      "charge"
+     ],
+     "speed_mul": 1.3
+    }
+   ],
+   "phase_overrides": [
+    {
+     "min_enemies": 60,
+     "summon": {
+      "enemy": "sand_crab",
+      "count": 8,
+      "interval": 8
+     }
+    },
+    {
+     "min_enemies": 70,
+     "summon": {
+      "enemy": "sand_bat",
+      "count": 10,
+      "interval": 7
+     }
+    }
+   ],
+   "enrage_after": 90,
+   "skills": {
+    "ground_slam": {
+     "damage": 18,
+     "radius": 5,
+     "telegraph": 1.2,
+     "cooldown": 6
+    },
+    "charge": {
+     "damage": 22,
+     "windup": 1.0,
+     "dash_speed": 14,
+     "cooldown": 7
+    },
+    "summon": {
+     "spawn": "sand_crab",
+     "count": 6,
+     "cooldown": 9
+    }
+   },
+   "drops": {
+    "chest": 1,
+    "gold": [
+     25,
+     40
+    ],
+    "quality": "boss"
+   },
+   "sprite": "enemies/stone_golem.png",
+   "scale": 2.4,
+   "hp_scaling": {
+    "base_mul": 0.4,
+    "per_evolution": 0.25,
+    "per_level_over": {
+     "level": 12,
+     "mul": 0.03
+    },
+    "max_mul": 1.0,
+    "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   },
+   "fatigue": {
+    "start": 60,
+    "damage_taken_per_sec": 0.04,
+    "max_bonus": 2.0,
+    "show_ui": "魔王露出破綻！"
+   }
+  },
+  {
+   "id": "guardian_frost",
+   "name": "守關者·冰甲騎士",
+   "theme": "frost",
+   "boss": true,
+   "guardian": true,
+   "hp": 15600,
+   "contact_damage": 22,
+   "speed": 1.8,
+   "radius": 3.84,
+   "freeze_resist": 0.75,
+   "knockback_resist": 1.0,
+   "phase_rewards": [
+    {
+     "at_hp": 0.66,
+     "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.33,
+     "reward": "level_orb"
+    }
+   ],
+   "phases": [
+    {
+     "until_hp": 0.5,
+     "skills": [
+      "ground_slam",
+      "summon"
+     ]
+    },
+    {
+     "until_hp": 0,
+     "skills": [
+      "ground_slam",
+      "summon",
+      "charge"
+     ],
+     "speed_mul": 1.3
+    }
+   ],
+   "phase_overrides": [
+    {
+     "min_enemies": 60,
+     "summon": {
+      "enemy": "ice_soldier",
+      "count": 8,
+      "interval": 8
+     }
+    },
+    {
+     "min_enemies": 70,
+     "summon": {
+      "enemy": "frost_crow",
+      "count": 10,
+      "interval": 7
+     }
+    }
+   ],
+   "enrage_after": 90,
+   "skills": {
+    "ground_slam": {
+     "damage": 18,
+     "radius": 5,
+     "telegraph": 1.2,
+     "cooldown": 6
+    },
+    "charge": {
+     "damage": 22,
+     "windup": 1.0,
+     "dash_speed": 14,
+     "cooldown": 7
+    },
+    "summon": {
+     "spawn": "ice_soldier",
+     "count": 6,
+     "cooldown": 9
+    }
+   },
+   "drops": {
+    "chest": 1,
+    "gold": [
+     25,
+     40
+    ],
+    "quality": "boss"
+   },
+   "sprite": "enemies/frost_knight.png",
+   "scale": 2.4,
+   "hp_scaling": {
+    "base_mul": 0.4,
+    "per_evolution": 0.25,
+    "per_level_over": {
+     "level": 12,
+     "mul": 0.03
+    },
+    "max_mul": 1.0,
+    "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   },
+   "fatigue": {
+    "start": 60,
+    "damage_taken_per_sec": 0.04,
+    "max_bonus": 2.0,
+    "show_ui": "魔王露出破綻！"
+   }
+  },
+  {
+   "id": "guardian_void",
+   "name": "守關者·虛無巨漢",
+   "theme": "void",
+   "boss": true,
+   "guardian": true,
+   "hp": 15600,
+   "contact_damage": 22,
+   "speed": 1.8,
+   "radius": 3.84,
+   "freeze_resist": 0.75,
+   "knockback_resist": 1.0,
+   "phase_rewards": [
+    {
+     "at_hp": 0.66,
+     "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.33,
+     "reward": "level_orb"
+    }
+   ],
+   "phases": [
+    {
+     "until_hp": 0.5,
+     "skills": [
+      "ground_slam",
+      "summon"
+     ]
+    },
+    {
+     "until_hp": 0,
+     "skills": [
+      "ground_slam",
+      "summon",
+      "charge"
+     ],
+     "speed_mul": 1.3
+    }
+   ],
+   "phase_overrides": [
+    {
+     "min_enemies": 60,
+     "summon": {
+      "enemy": "void_spawn",
+      "count": 8,
+      "interval": 8
+     }
+    },
+    {
+     "min_enemies": 70,
+     "summon": {
+      "enemy": "void_eye",
+      "count": 10,
+      "interval": 7
+     }
+    }
+   ],
+   "enrage_after": 90,
+   "skills": {
+    "ground_slam": {
+     "damage": 18,
+     "radius": 5,
+     "telegraph": 1.2,
+     "cooldown": 6
+    },
+    "charge": {
+     "damage": 22,
+     "windup": 1.0,
+     "dash_speed": 14,
+     "cooldown": 7
+    },
+    "summon": {
+     "spawn": "void_spawn",
+     "count": 6,
+     "cooldown": 9
+    }
+   },
+   "drops": {
+    "chest": 1,
+    "gold": [
+     25,
+     40
+    ],
+    "quality": "boss"
+   },
+   "sprite": "enemies/void_brute.png",
+   "scale": 2.4,
+   "hp_scaling": {
+    "base_mul": 0.4,
+    "per_evolution": 0.25,
+    "per_level_over": {
+     "level": 12,
+     "mul": 0.03
+    },
+    "max_mul": 1.0,
+    "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   },
+   "fatigue": {
+    "start": 60,
+    "damage_taken_per_sec": 0.04,
+    "max_bonus": 2.0,
+    "show_ui": "魔王露出破綻！"
+   }
+  },
+  {
+   "id": "boss_slime_king",
+   "name": "史萊姆王",
+   "theme": "village",
+   "boss": true,
+   "hp": 38800,
+   "contact_damage": 14,
+   "speed": 1.6,
+   "radius": 3.5,
+   "phases": [
+    {
+     "until_hp": 0.5,
+     "skills": [
+      "jump_slam",
+      "summon_swarm"
+     ]
+    },
+    {
+     "until_hp": 0,
+     "skills": [
+      "jump_slam",
+      "split_into_4",
+      "summon_swarm"
+     ],
+     "speed_mul": 1.3
+    }
+   ],
+   "skills": {
+    "jump_slam": {
+     "damage": 22,
+     "radius": 5,
+     "telegraph": 1.2,
+     "cooldown": 6
+    },
+    "summon_swarm": {
+     "spawn": "slime",
+     "count": 6,
+     "cooldown": 8
+    },
+    "split_into_4": {
+     "once": true,
+     "spawn": "big_slime",
+     "count": 4
+    }
+   },
+   "drops": {
+    "chest": 1,
+    "quality": "boss",
+    "gold": [
+     40,
+     60
+    ]
+   },
+   "phase_overrides": [
+    {
+     "min_enemies": 40,
+     "summon": {
+      "enemy": "slime",
+      "count": 8,
+      "interval": 8
+     }
+    },
+    {
+     "min_enemies": 50,
+     "summon": {
+      "enemy": "bat",
+      "count": 11,
+      "interval": 7
+     }
+    }
+   ],
+   "enrage_after": 90,
+   "phase_rewards": [
+    {
+     "at_hp": 0.66,
+     "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.33,
+     "reward": "level_orb"
+    }
+   ],
+   "sprite": "bosses/boss_slime_king.png",
+   "freeze_resist": 0.75,
+   "knockback_resist": 1.0,
+   "hp_scaling": {
+    "base_mul": 0.4,
+    "per_evolution": 0.25,
+    "per_level_over": {
+     "level": 12,
+     "mul": 0.03
+    },
+    "max_mul": 1.0,
+    "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   },
+   "fatigue": {
+    "start": 60,
+    "damage_taken_per_sec": 0.04,
+    "max_bonus": 2.0,
+    "show_ui": "魔王露出破綻！"
+   }
+  },
+  {
+   "id": "boss_ancient_treant",
+   "name": "古樹巨人",
+   "theme": "forest",
+   "boss": true,
+   "hp": 13000,
+   "contact_damage": 18,
+   "speed": 1.2,
+   "radius": 4.5,
+   "phases": [
+    {
+     "until_hp": 0.6,
+     "skills": [
+      "root_line",
+      "spore_rain"
+     ]
+    },
+    {
+     "until_hp": 0,
+     "skills": [
+      "root_line",
+      "spore_rain",
+      "vine_wall"
+     ]
+    }
+   ],
+   "skills": {
+    "root_line": {
+     "damage": 20,
+     "width": 2,
+     "length": 20,
+     "telegraph": 1.0,
+     "cooldown": 5
+    },
+    "spore_rain": {
+     "damage": 10,
+     "radius": 2.5,
+     "count": 8,
+     "telegraph": 1.0,
+     "cooldown": 9
+    },
+    "vine_wall": {
+     "duration": 6,
+     "cooldown": 14
+    }
+   },
+   "drops": {
+    "chest": 1,
+    "gold": [
+     60,
+     90
+    ],
+    "quality": "boss"
+   },
+   "phase_overrides": [
+    {
+     "min_enemies": 60,
+     "summon": {
+      "enemy": "mushroom",
+      "count": 8,
+      "interval": 8
+     }
+    },
+    {
+     "min_enemies": 70,
+     "summon": {
+      "enemy": "fog_wisp",
+      "count": 11,
+      "interval": 7
+     }
+    }
+   ],
+   "enrage_after": 90,
+   "phase_rewards": [
+    {
+     "at_hp": 0.66,
+     "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.33,
+     "reward": "level_orb"
+    }
+   ],
+   "sprite": "bosses/boss_ancient_treant.png",
+   "freeze_resist": 0.75,
+   "knockback_resist": 1.0,
+   "hp_scaling": {
+    "base_mul": 0.4,
+    "per_evolution": 0.25,
+    "per_level_over": {
+     "level": 12,
+     "mul": 0.03
+    },
+    "max_mul": 1.0,
+    "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   },
+   "fatigue": {
+    "start": 60,
+    "damage_taken_per_sec": 0.04,
+    "max_bonus": 2.0,
+    "show_ui": "魔王露出破綻！"
+   }
+  },
+  {
+   "id": "boss_sand_bat_queen",
+   "name": "沙蝙女王",
+   "theme": "desert",
+   "boss": true,
+   "hp": 15000,
+   "contact_damage": 20,
+   "speed": 3.0,
+   "radius": 3.5,
+   "fly": true,
+   "phases": [
+    {
+     "until_hp": 0.5,
+     "skills": [
+      "dive",
+      "sonic_ring"
+     ]
+    },
+    {
+     "until_hp": 0,
+     "skills": [
+      "dive",
+      "sonic_ring",
+      "summon_bats",
+      "sandstorm"
+     ]
+    }
+   ],
+   "skills": {
+    "dive": {
+     "damage": 24,
+     "windup": 1.0,
+     "cooldown": 5
+    },
+    "sonic_ring": {
+     "damage": 14,
+     "speed": 8,
+     "cooldown": 7
+    },
+    "summon_bats": {
+     "spawn": "sand_bat",
+     "count": 10,
+     "cooldown": 10
+    },
+    "sandstorm": {
+     "duration": 5,
+     "vision": 25,
+     "cooldown": 18
+    }
+   },
+   "drops": {
+    "chest": 1,
+    "gold": [
+     80,
+     120
+    ],
+    "quality": "boss"
+   },
+   "phase_overrides": [
+    {
+     "min_enemies": 60,
+     "summon": {
+      "enemy": "sand_crab",
+      "count": 8,
+      "interval": 8
+     }
+    },
+    {
+     "min_enemies": 70,
+     "summon": {
+      "enemy": "sand_bat",
+      "count": 11,
+      "interval": 7
+     }
+    }
+   ],
+   "enrage_after": 90,
+   "phase_rewards": [
+    {
+     "at_hp": 0.66,
+     "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.33,
+     "reward": "level_orb"
+    }
+   ],
+   "sprite": "bosses/boss_sand_bat_queen.png",
+   "freeze_resist": 0.75,
+   "knockback_resist": 1.0,
+   "hp_scaling": {
+    "base_mul": 0.4,
+    "per_evolution": 0.25,
+    "per_level_over": {
+     "level": 12,
+     "mul": 0.03
+    },
+    "max_mul": 1.0,
+    "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   },
+   "fatigue": {
+    "start": 60,
+    "damage_taken_per_sec": 0.04,
+    "max_bonus": 2.0,
+    "show_ui": "魔王露出破綻！"
+   }
+  },
+  {
+   "id": "boss_fallen_knight",
+   "name": "墮落騎士",
+   "theme": "frost",
+   "boss": true,
+   "hp": 17000,
+   "contact_damage": 19,
+   "speed": 2.4,
+   "radius": 2.5,
+   "phases": [
+    {
+     "until_hp": 0.5,
+     "skills": [
+      "sword_wave",
+      "charge"
+     ]
+    },
+    {
+     "until_hp": 0,
+     "skills": [
+      "sword_wave",
+      "charge",
+      "ice_field",
+      "void_clone"
+     ]
+    }
+   ],
+   "skills": {
+    "sword_wave": {
+     "damage": 22,
+     "speed": 14,
+     "telegraph": 0.8,
+     "cooldown": 4
+    },
+    "charge": {
+     "damage": 30,
+     "windup": 1.0,
+     "dash_speed": 18,
+     "cooldown": 7
+    },
+    "ice_field": {
+     "slide": true,
+     "duration": 6,
+     "cooldown": 16
+    },
+    "void_clone": {
+     "once": true,
+     "clone_hp_ratio": 0.3
+    }
+   },
+   "drops": {
+    "chest": 1,
+    "gold": [
+     100,
+     150
+    ],
+    "quality": "boss"
+   },
+   "phase_overrides": [
+    {
+     "min_enemies": 60,
+     "summon": {
+      "enemy": "ice_soldier",
+      "count": 8,
+      "interval": 8
+     }
+    },
+    {
+     "min_enemies": 70,
+     "summon": {
+      "enemy": "frost_crow",
+      "count": 11,
+      "interval": 7
+     }
+    }
+   ],
+   "enrage_after": 90,
+   "phase_rewards": [
+    {
+     "at_hp": 0.66,
+     "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.33,
+     "reward": "level_orb"
+    }
+   ],
+   "sprite": "bosses/boss_fallen_knight.png",
+   "freeze_resist": 0.75,
+   "knockback_resist": 1.0,
+   "hp_scaling": {
+    "base_mul": 0.4,
+    "per_evolution": 0.25,
+    "per_level_over": {
+     "level": 12,
+     "mul": 0.03
+    },
+    "max_mul": 1.0,
+    "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   },
+   "fatigue": {
+    "start": 60,
+    "damage_taken_per_sec": 0.04,
+    "max_bonus": 2.0,
+    "show_ui": "魔王露出破綻！"
+   }
+  },
+  {
+   "id": "boss_void_lord",
+   "name": "虛無魔王",
+   "theme": "void",
+   "boss": true,
+   "hp": 18700,
+   "contact_damage": 18,
+   "speed": 2.0,
+   "radius": 4.0,
+   "phases": [
+    {
+     "until_hp": 0.66,
+     "skills": [
+      "void_orbs",
+      "summon_void"
+     ]
+    },
+    {
+     "until_hp": 0.33,
+     "skills": [
+      "void_orbs",
+      "floor_collapse",
+      "beam"
+     ],
+     "invuln_transition": 2.0
+    },
+    {
+     "until_hp": 0,
+     "skills": [
+      "void_orbs",
+      "floor_collapse",
+      "beam",
+      "meteor_rain"
+     ],
+     "invuln_transition": 2.0,
+     "speed_mul": 1.3
+    }
+   ],
+   "skills": {
+    "void_orbs": {
+     "damage": 12,
+     "count": 8,
+     "speed": 7,
+     "cooldown": 4
+    },
+    "summon_void": {
+     "spawn": "void_spawn",
+     "count": 10,
+     "cooldown": 8
+    },
+    "floor_collapse": {
+     "tiles": 4,
+     "telegraph": 1.5,
+     "cooldown": 9
+    },
+    "beam": {
+     "damage_per_sec": 30,
+     "sweep_deg": 120,
+     "duration": 3,
+     "telegraph": 1.0,
+     "cooldown": 12
+    },
+    "meteor_rain": {
+     "damage": 25,
+     "radius": 3,
+     "count": 6,
+     "telegraph": 1.2,
+     "cooldown": 10
+    }
+   },
+   "drops": {
+    "chest": 1,
+    "gold": [
+     200,
+     300
+    ],
+    "quality": "boss"
+   },
+   "phase_overrides": [
+    {
+     "min_enemies": 60,
+     "summon": {
+      "enemy": "void_spawn",
+      "count": 8,
+      "interval": 8
+     }
+    },
+    {
+     "min_enemies": 70,
+     "summon": {
+      "enemy": "void_eye",
+      "count": 11,
+      "interval": 7
+     }
+    },
+    {
+     "min_enemies": 80,
+     "summon": {
+      "enemy": "void_spawn",
+      "count": 14,
+      "interval": 6
+     }
+    }
+   ],
+   "enrage_after": 90,
+   "phase_rewards": [
+    {
+     "at_hp": 0.66,
+     "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.33,
+     "reward": "level_orb"
+    }
+   ],
+   "sprite": "bosses/boss_void_lord.png",
+   "freeze_resist": 0.75,
+   "knockback_resist": 1.0,
+   "hp_scaling": {
+    "base_mul": 0.4,
+    "per_evolution": 0.25,
+    "per_level_over": {
+     "level": 12,
+     "mul": 0.03
+    },
+    "max_mul": 1.0,
+    "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
+   },
+   "fatigue": {
+    "start": 60,
+    "damage_taken_per_sec": 0.04,
+    "max_bonus": 2.0,
+    "show_ui": "魔王露出破綻！"
+   }
+  },
+  {
+   "id": "treasure_imp",
+   "name": "寶藏小鬼",
+   "theme": "any",
+   "archetype": "treasure",
+   "elite": true,
+   "hp": 260,
+   "contact_damage": 0,
+   "speed": 3.6,
+   "radius": 1.0,
+   "xp": 15,
+   "behavior": "flee",
+   "despawn_after": 20,
+   "knockback_resist": 0.5,
+   "drops": {
+    "chest": 1,
+    "gold": [
+     15,
+     25
+    ],
+    "quality": "bronze"
+   },
+   "sprite": "enemies/treasure_imp.png",
+   "scale": 1.2,
+   "desc": "出現時有音效提示，往遠離玩家的方向逃，20 秒內沒打倒就鑽地消失"
+  },
+  {
+   "id": "treasure_imp_easy",
+   "name": "迷路的寶藏小鬼",
+   "theme": "any",
+   "archetype": "treasure",
+   "elite": true,
+   "hp": 120,
+   "contact_damage": 0,
+   "speed": 1.5,
+   "radius": 1.0,
+   "xp": 10,
+   "behavior": "wander",
+   "knockback_resist": 0.5,
+   "drops": {
+    "chest": 1,
+    "gold": [
+     8,
+     12
+    ],
+    "quality": "bronze"
+   },
+   "sprite": "enemies/treasure_imp.png",
+   "scale": 1.2,
+   "desc": "0:40 固定出現在玩家前方 12 公尺，慢慢亂走、不逃跑、不消失，必定拿得到第一個寶箱"
+  }
+ ]
+}
