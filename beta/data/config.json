@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
  "run_duration": 240,
- "boss_time": 210,
+ "boss_time": 180,
  "soft_time_limit": 300,
  "max_enemies": 150,
  "pickup_radius": 2.5,
