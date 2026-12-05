@@ -48,7 +48,7 @@ function nextStep(s) {
 function rightAction(s) {
   const c = s.cls || {};
   switch (s.classId) {
-    case "mage": return c.armed ? `${SKILL_NAME[c.armed]}就緒` : c.stage === "ready" ? (c.seq.length ? "結印中" : "預備") : "法師";
+    case "mage": return c.meteorProgress > 0.15 ? `隕石 ${Math.round(c.meteorProgress * 100)}%` : c.armed ? `${SKILL_NAME[c.armed]}就緒` : c.stage === "ready" ? (c.seq.length ? "結印中" : "預備") : "忍者";
     case "archer": return c.drawing ? `拉弓 ${Math.round(c.power * 100)}%` : "弓箭手";
     case "sword": return c.rift ? "空間斬就緒" : c.drawing ? "劃裂縫" : "魔劍士";
     case "rogue": return c.loaded ? "鼻屎上膛" : "流氓";
@@ -58,7 +58,7 @@ function rightAction(s) {
 function rightProgress(s) {
   const c = s.cls || {};
   switch (s.classId) {
-    case "mage": return c.stage === "idle" ? c.readyProgress : c.armed ? 1 : c.sealProgress;
+    case "mage": return c.stage === "idle" ? c.readyProgress : c.meteorProgress > 0 ? c.meteorProgress : c.armed ? 1 : c.sealProgress;
     case "archer": return c.power || 0;
     case "rogue": return c.loadProgress || 0;
     case "sword": return c.rift ? 1 : 0;

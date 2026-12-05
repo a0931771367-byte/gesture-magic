@@ -16,6 +16,22 @@ function rdp(P, eps) {
   return [...rdp(P.slice(0, idx + 1), eps).slice(0, -1), ...rdp(P.slice(idx), eps)];
 }
 
+/**
+ * 是不是一條直線（忍者：橫線＝風刃、直線＝落雷）。夠長、夠直、方向明確（偏離水平／垂直 ≤ 約 25°）。
+ * @returns {{dir:'h'|'v', x, y}|null}
+ */
+export function lineShape(norm) {
+  if (!norm || norm.length < 3) return null;
+  const pts = norm.map(toPx), a = pts[0], z = pts[pts.length - 1];
+  const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+  const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys), span = Math.max(w, h);
+  if (span < 140) return null;                                  // 太短：多半是換手勢時的小動作
+  if (Math.min(w, h) > span * 0.47) return null;                // 斜線或畫成一團
+  if (pathLength(norm) > span * 1.6) return null;               // 來回塗、不夠直（三角形畫一半也會被擋）
+  if (Math.hypot(z.x - a.x, z.y - a.y) < span * 0.7) return null; // 起點終點要拉開（不是折返）
+  return { dir: w >= h ? "h" : "v", x: (a.x + z.x) / 2 / VW, y: (a.y + z.y) / 2 / VH };
+}
+
 export function pathLength(pts) {
   let per = 0;
   for (let i = 1; i < pts.length; i++) per += Math.hypot((pts[i].x - pts[i - 1].x) * VW, (pts[i].y - pts[i - 1].y) * VH);

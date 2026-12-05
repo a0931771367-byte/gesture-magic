@@ -3,7 +3,7 @@
  "classes": [
   {
    "id": "mage",
-   "name": "法師",
+   "name": "忍者",
    "unlock": "start",
    "difficulty": 2,
    "stats": {
@@ -35,7 +35,7 @@
      "id": "lightning",
      "name": "落雷",
      "seals": [
-      "point"
+      "vline"
      ],
      "key": "2",
      "stats": {
@@ -50,7 +50,7 @@
      "id": "wind",
      "name": "風刃",
      "seals": [
-      "thumbup"
+      "hline"
      ],
      "key": "3",
      "stats": {
@@ -83,9 +83,7 @@
      "id": "meteor",
      "name": "隕石",
      "seals": [
-      "fist",
-      "point",
-      "thumbup"
+      "fist_hold"
      ],
      "key": "Space",
      "ultimate": true,
