@@ -39,7 +39,7 @@ export function prayPose(L, R) {
 
 export function createPriest() {
   const s = { t: 0, lost: 0, fired: false, apart: 0, hold: PRAY_HOLD, progress: 0, cdLeft: 0, lanceCd: 0, waiting: false, size0: 0, grow: 1, lance: false, age: 0, waitT: 0, lanceWait: false, pushT: -1, pushHold: 0, growRate: 0, maxGrow: 1, raw: [], sm: 0, base: [] };
-  const clearPush = () => { s.over = 0; s.bad = 0; s.holyAfter = 0; s.startUntil = 0; s.size0 = 0; s.grow = 1; s.growRate = 0; s.pushT = -1; s.pushHold = 0; s.maxGrow = 1; s.base = []; s.lanceWait = false; s.waitT = 0; };
+  const clearPush = () => { s.committed = false; s.over = 0; s.bad = 0; s.holyAfter = 0; s.startUntil = 0; s.size0 = 0; s.grow = 1; s.growRate = 0; s.pushT = -1; s.pushHold = 0; s.maxGrow = 1; s.base = []; s.lanceWait = false; s.waitT = 0; };
   const reset = () => { s.t = 0; s.lost = 0; s.fired = false; s.apart = 0; s.progress = 0; s.age = 0; clearPush(); s.raw = []; s.sm = 0; };
   const openish = (P) => fingerRatios(P).filter((v) => v > EXT).length >= 3;
   function cancel(ctx, why) { s.fired = true; s.t = 0; s.progress = 0; clearPush(); ctx.emit({ type: "charge", skill: "holy", power: 0 }); ctx.emit({ type: "charge", skill: "lance", power: 0, cancelled: true }); if (why) ctx.hint(why, "fail"); }
@@ -53,7 +53,7 @@ export function createPriest() {
   }
   // 合十剛成立時手還在調整（指尖調正會讓手變長）：基準用頭 BASE_T 秒的中位數，之後還沒推之前只往下修
   const BASE_T = 0.12, NOT_PUSH_MAX = 1.17;
-  function rebase() { s.size0 = s.sm; s.grow = 1; s.growRate = 0; s.pushT = -1; s.pushHold = 0; s.maxGrow = 1; }
+  function rebase() { s.committed = false; s.size0 = s.sm; s.grow = 1; s.growRate = 0; s.pushT = -1; s.pushHold = 0; s.maxGrow = 1; }
   function fireLance(ctx) {
     ctx.cast("lance", { aim: ctx.R.palm, latencyMs: s.t * 1000 });
     ctx.emit({ type: "charge", skill: "holy", power: 0 }); ctx.emit({ type: "charge", skill: "lance", power: 0, fired: true });
@@ -91,7 +91,8 @@ export function createPriest() {
       const g0 = s.grow; s.grow = sm / s.size0; s.maxGrow = Math.max(s.maxGrow, s.grow);
       s.growRate = 0.6 * s.growRate + 0.4 * ((s.grow - g0) / Math.max(ctx.dt, 1e-3));
       const pp = Math.min(1, Math.max(0, (s.grow - 1) / (PUSH_GROW - 1)));
-      ctx.emit({ type: "charge", skill: "lance", power: pp });
+      const commit = !s.committed && s.maxGrow >= NOT_PUSH_MAX; if (commit) s.committed = true;   // 推掌確定（不會再回到合十）
+      ctx.emit({ type: "charge", skill: "lance", power: pp, committed: commit });
       const rn = s.raw.length, rawOk = rn >= 2 && s.raw[rn - 1] / s.size0 >= 1.3 && s.raw[rn - 2] / s.size0 >= 1.3;
       s.over = s.grow >= PUSH_GROW ? (s.over || 0) + 1 : 0; if (rawOk) s.over = 2;
       if (s.over >= 2) {   // 連續兩幀超過才算推到（單幀雜訊不算）
@@ -134,7 +135,7 @@ export function createPriest() {
     if (s.waiting) { s.cdLeft = Math.max(0, s.cdLeft - ctx.dt); return; }
     if (s.t >= s.hold) {
       ctx.cast("holy", { aim: ctx.R.palm, latencyMs: s.hold * 1000 });
-      ctx.emit({ type: "charge", skill: "holy", power: 0 });
+      ctx.emit({ type: "charge", skill: "holy", power: 0, cast: true });
       s.fired = true; s.t = 0; s.progress = 0; s.lance = false; s.age = 0; clearPush();
     }
   }

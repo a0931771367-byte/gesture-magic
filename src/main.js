@@ -84,7 +84,7 @@ async function startRun({ classId, stageId, input }) {
   game.perf.reset();
   sim.bus.on('choice:open', (c) => {
     game.choiceOpenedAt = performance.now();   // 防誤觸：開啟後 450ms 內、或開啟前就按下的鍵不算
-    game.hud.setChoosing(true); game.gesture?.setMenu?.(true);
+    game.hud.setChoosing(true); game.gesture?.setMenu?.(true); game.hud.prayCharge = null;
     game.screens.showLevelUp(c, (i) => game.bus.emit({ type: 'choose', index: i, source: 'mouse', at: performance.now() }), sim.cards.summary(), sim.pendingLevels, { lockMs: c.rerolled ? 250 : CHOOSE_LOCK_MS, input: game.inputMode, data, classId: sim.classId, rerolls: sim.rerolls, onReroll: () => game.bus.emit({ type: 'reroll', source: 'mouse', at: performance.now() }) });
   });
   sim.bus.on('choice:made', () => { if (sim.state === 'playing') { game.screens.clear(); game.hud.setChoosing(false); game.gesture?.setMenu?.(false); } });
@@ -155,7 +155,7 @@ function endRun(result) {
 
 function pauseGame(reason) {
   const sim = game.sim; if (!sim || sim.state !== 'playing') return;
-  sim.pause(reason); game.gesture?.setMenu?.(true);
+  sim.pause(reason); game.gesture?.setMenu?.(true); if (game.hud) game.hud.prayCharge = null;
   game.screens.showPause({ input: game.inputMode }, () => game.bus.emit({ type: 'resume', source: 'mouse' }), () => { sim.end(false); });
 }
 
@@ -185,8 +185,9 @@ function wireCommands() {
       const pc = game.hud.prayCharge || (game.hud.prayCharge = { holy: 0, lance: 0, waiting: false, flash: 0 });
       const prevH = pc.holy, prevL = pc.lance;
       if (c.skill === 'holy') pc.holy = c.power ?? 0; else { pc.lance = c.power ?? 0; pc.waiting = !!c.waiting; if (c.fired) pc.flash = 1; }
-      if (c.skill === 'holy' && prevH < 1 && pc.holy >= 1) sfx.ready();
-      if (c.skill === 'lance') { if (c.fired) sfx.fire(); else if (c.cancelled && prevL > 0.05) sfx.cancel(); else if (!(prevL > 0) && pc.lance > 0.05) sfx.pushStart(); }
+      // 第 11 輪第三次複審：聲音只跟「確定」的事件走——真的放出聖光環、推掌確定（不會再回到合十）、射出、取消
+      if (c.skill === 'holy' && c.cast) sfx.ready();
+      if (c.skill === 'lance') { if (c.fired) sfx.fire(); else if (c.cancelled && prevL > 0.05) sfx.cancel(); else if (c.committed) sfx.pushStart(); }
     }
     else if (c.skill === 'choose' && game.sim?.state === 'levelup') game.screens.setChooseProgress(c.index, c.power ?? 0);
   });
@@ -259,6 +260,7 @@ function frame(now) {
   game.perf.frame(dtMs);
   game.keyboard.update(dt);
   if (game.inputMode === 'gesture' && game.gesture) {
+    const vol = game.store.get().settings.volume ?? 0.8; if (game._vol !== vol) { game._vol = vol; sfx.setVolume(vol); }   // 設定裡的音量
     const cr = !!game.store.get().settings.cruise; if (game.gesture.setCruise && game._cruise !== cr) { game._cruise = cr; game.gesture.setCruise(cr); }   // 第 8 輪：設定裡的定速前進開關
     // 牧師：把聖光環剩餘冷卻告訴手勢模組（冷卻中合十會保持住，冷卻一好就放）
     if (game.sim?.skills?.has('holy')) game.gesture.tune?.({ cdLeft: game.sim.skills.get('holy').cd, lanceCd: game.sim.skills.get('lance')?.cd ?? 0 });
