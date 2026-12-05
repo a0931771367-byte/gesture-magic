@@ -104,47 +104,119 @@ export const ACTIVE_SKILLS = {
     },
   },
   // 🌀 空間斬：沿路徑（世界座標折線）斬斷線上所有怪
+  //   linger_*：留下裂縫持續傷害＋減速（進化 pull/collapse_damage：吸怪、消失時爆炸）
+  //   echo_*：0.3 秒後在同一條線再斬；wave_*：同時往前射貫穿劍氣；lifesteal_per_hit：每斬中一隻回血（每刀上限 6）
+  //   overheal_to_damage：滿血時吸血量轉為額外傷害；parry_window/counter_damage：斬擊後格擋並反擊
   rift: {
     cast(sim, st, { target, path }) {
       const p = sim.player;
       let pts = path && path.length >= 2 ? path : null;
       if (!pts) {   // 沒有畫線（例如手勢只給了方向）：在目標點畫一條橫線
         const { dx, dz } = aimDir(sim, target), dist = Math.min(18, Math.hypot(target.x - p.x, target.z - p.z));
-        const cx = p.x + dx * dist, cz = p.z + dz * dist, L = 8;
+        const cx = p.x + dx * dist, cz = p.z + dz * dist, L = Math.min(8, (st.max_length || 14) / 2);
         pts = [{ x: cx - dz * L, z: cz + dx * L }, { x: cx + dz * L, z: cz - dx * L }];
       }
-      // 長度上限
       const out = [pts[0]]; let len = 0;
       for (let i = 1; i < pts.length && len < (st.max_length || 14); i++) { len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z); out.push(pts[i]); }
-      const hw = (st.width || 1.8) / 2, hit = new Set();
-      for (let i = 1; i < out.length; i++) {
-        const a = out[i - 1], b = out[i], mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, sl = Math.hypot(b.x - a.x, b.z - a.z);
-        sim.grid.query(mx, mz, sl / 2 + hw + 2, (e) => {
-          if (hit.has(e.id)) return;
-          if (distToSeg(e.x, e.z, a, b) < hw + e.r) { hit.add(e.id); sim.damageEnemy(e, st.damage, { skill: 'rift', kx: (e.x - mx) * 0.5, kz: (e.z - mz) * 0.5 }); }
-        });
+      const hits = riftCut(sim, st, out, st.damage, true);
+      sim.bus.emit('fx:rift', { points: out, hits });
+      for (let k = 1; k <= Math.round(st.echo_count || 0); k++) sim.later(0.3 * k, () => { const h = riftCut(sim, st, out, st.damage * (st.echo_damage ?? 0.5), false); sim.bus.emit('fx:rift', { points: out, hits: h, echo: true }); });
+      if (st.linger_time) sim.spawnZone({ kind: 'rift_linger', x: out[0].x, z: out[0].z, r: 0, points: out, hw: (st.width || 1.8) / 2, life: st.linger_time, tick: 0.5, damage: (st.linger_dps || 10) * 0.5, slow: st.linger_slow || 0, pull: st.pull || 0, collapse: st.collapse_damage || 0, skill: 'rift' });
+      const wn = Math.round(st.wave_count || 0);
+      if (wn) {
+        const { dx, dz } = aimDir(sim, target), m = muzzle(sim);
+        for (let i = 0; i < wn; i++) { const v = rotate(dx, dz, (i - (wn - 1) / 2) * 0.22); sim.spawnProjectile({ skill: 'rift_wave', x: m.x, z: m.z, y: 1.1, vx: v.dx * 26, vz: v.dz * 26, damage: st.wave_damage || 18, size: 1.1, pierce: 99, maxDist: 22, life: 1.2, knock: 6 }); }
       }
-      sim.bus.emit('fx:rift', { points: out, hits: hit.size });
+      if (st.parry_window) { p.parryT = st.parry_window; p.parryDmg = st.counter_damage || 20; sim.bus.emit('player:parry', { on: true, t: st.parry_window }); }
     },
   },
   // 🟢 鼻屎炸彈：快速拋物線小爆炸
+  //   projectiles 一次彈幾顆；big_every/big_mult 每第 N 發超大坨（傷害 x big_mult、範圍 x2）；split_* 子母；bounce 彈跳打下一隻再爆
+  //   mine_time/mine_max 沒打中變地雷（always_mine 每顆都變；mine_chain 連鎖引爆）；poison_* 中毒；poison_pool 毒沼
   booger: {
     cast(sim, st, { target }) {
-      const { dx, dz, d } = aimDir(sim, target), m = muzzle(sim), T = Math.max(0.25, d / st.speed);
-      sim.spawnProjectile({ skill: 'booger', x: m.x, z: m.z, y: 1.1, vx: dx * st.speed, vz: dz * st.speed, vy: 9.8 * T / 2 - 1.1 / T, gravity: 9.8, damage: st.damage, radius: st.radius, size: 0.45, life: 3, explodeOnEnd: true, knock: 5 });
+      const { dx, dz, d } = aimDir(sim, target), m = muzzle(sim), n = Math.max(1, Math.round(st.projectiles || 1));
+      sim.boogerN = (sim.boogerN || 0) + 1;
+      const big = st.big_every && sim.boogerN % Math.round(st.big_every) === 0;
+      for (let i = 0; i < n; i++) {
+        const v = rotate(dx, dz, (i - (n - 1) / 2) * 0.1), dist = d * (1 + (i ? (sim.rng.next() - 0.5) * 0.15 : 0)), T = Math.max(0.25, dist / st.speed);
+        sim.spawnProjectile({ skill: 'booger', x: m.x, z: m.z, y: 1.1, vx: v.dx * st.speed, vz: v.dz * st.speed, vy: 9.8 * T / 2 - 1.1 / T, gravity: 9.8,
+          damage: st.damage * (big ? st.big_mult || 3 : 1), radius: st.radius * (big ? 2 : 1), size: big ? 0.9 : 0.45, big, life: 3, explodeOnEnd: true, knock: big ? 10 : 5,
+          status: boogerStatus(st), onExplode: (s, pr) => boogerAfter(s, st, pr, Math.round(st.bounce || 0)) });
+      }
     },
   },
-  // 🏹 光之箭：power 0..1 蓄力，damage→damage_full 線性；拉滿貫穿（pierce_full）並在終點爆炸；scatter_count 命中後散射
+  // 🏹 光之箭：power 0..1 蓄力，damage→damage_full 線性；拉滿貫穿（pierce_full）並在終點爆炸
+  //   full_charge_hold：蓄到 85% 就算拉滿；projectiles/fan_deg 多重箭；scatter_* 命中後散射（scatter_on_partial 半蓄也散；scatter_recursive 碎片再散）
+  //   full_charge_crit 拉滿必暴；mark_amp 標記易傷 4 秒（mark_spread 死亡時傳給附近）；rain_* 拉滿落點召喚箭雨；all_full_charge 每支都是金箭
   arrow: {
     cast(sim, st, { target, power = 1 }) {
-      const { dx, dz } = aimDir(sim, target), m = muzzle(sim), full = power >= 0.98;
-      const dmg = st.damage_full ? st.damage + (st.damage_full - st.damage) * power : st.damage * (0.3 + 0.7 * power);
-      const sp = (st.speed || 60) * (0.6 + 0.4 * power);
-      sim.spawnProjectile({ skill: 'arrow', x: m.x, z: m.z, y: 1.3, vx: dx * sp, vz: dz * sp, damage: dmg, size: full ? 0.8 : 0.5, pierce: full ? (st.pierce_full ?? 99) : (st.pierce || 0), maxDist: st.range || 60, life: 2, full, knock: full ? 10 : 5, radius: full ? (st.radius || 3) : 0, pierceExplode: true, explodeOnEnd: full,
-        onExplode: st.scatter_count ? (s, pr) => { for (let j = 0; j < st.scatter_count; j++) { const a = j / st.scatter_count * Math.PI * 2; s.spawnProjectile({ skill: 'arrow', x: pr.x, z: pr.z, y: 1.2, vx: Math.cos(a) * 30, vz: Math.sin(a) * 30, damage: dmg * (st.scatter_damage ?? 0.3), size: 0.4, maxDist: 10, life: 1 }); } } : null });
+      const { dx, dz } = aimDir(sim, target), m = muzzle(sim);
+      const full = st.all_full_charge || power >= (st.full_charge_hold ? 0.85 : 0.98), pw = full ? 1 : power;
+      const dmg = st.damage_full ? st.damage + (st.damage_full - st.damage) * pw : st.damage * (0.3 + 0.7 * pw);
+      const sp = (st.speed || 60) * (0.6 + 0.4 * pw), n = Math.max(1, Math.round(st.projectiles || 1)), fan = (st.fan_deg ?? 15) * Math.PI / 180;
+      const scatter = st.scatter_count && (full || (st.scatter_on_partial && pw >= 0.5));
+      const status = st.mark_amp ? { mark: st.mark_amp, markSpread: st.mark_spread } : null;
+      for (let i = 0; i < n; i++) {
+        const v = n > 1 ? rotate(dx, dz, (i / (n - 1) - 0.5) * fan) : { dx, dz }, main = i === 0;
+        sim.spawnProjectile({ skill: 'arrow', x: m.x, z: m.z, y: 1.3, vx: v.dx * sp, vz: v.dz * sp, damage: dmg * (main ? 1 : 0.6), size: full ? 0.8 : 0.5, pierce: full ? (st.pierce_full ?? 99) : (st.pierce || 0), maxDist: st.range || 60, life: 2, full, knock: full ? 10 : 5,
+          radius: full ? (st.radius || 3) : (scatter ? 0.01 : 0), pierceExplode: true, explodeOnEnd: full || scatter, alwaysCrit: full && !!st.full_charge_crit, status,
+          onExplode: (s, pr) => {
+            if (scatter) arrowScatter(s, st, pr, dmg, st.scatter_recursive ? 1 : 0, status);
+            if (full && main && st.rain_time) s.spawnZone({ kind: 'rain', x: pr.x, z: pr.z, r: st.rain_radius || 3.5, life: st.rain_time, tick: 0.25, damage: (st.rain_dps || 20) * 0.25, skill: 'arrow_rain' });
+          } });
+      }
     },
   },
 };
+
+// 空間斬判定：回傳斬中數量。吸血每刀上限 6 隻
+function riftCut(sim, st, out, dmg, primary) {
+  const p = sim.player, hw = (st.width || 1.8) / 2, hit = new Set();
+  let heals = 0;
+  for (let i = 1; i < out.length; i++) {
+    const a = out[i - 1], b = out[i], mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, sl = Math.hypot(b.x - a.x, b.z - a.z);
+    sim.grid.query(mx, mz, sl / 2 + hw + 2, (e) => {
+      if (hit.has(e.id) || e.dying) return;
+      if (distToSeg(e.x, e.z, a, b) < hw + e.r) {
+        hit.add(e.id);
+        let d = dmg;
+        const ls = st.lifesteal_per_hit || 0;
+        if (ls && heals < 6) { heals++; if (p.hp >= p.maxHp && st.overheal_to_damage) d += ls * 6; else p.hp = Math.min(p.maxHp, p.hp + ls); }
+        sim.damageEnemy(e, d, { skill: 'rift', kx: (e.x - mx) * 0.5, kz: (e.z - mz) * 0.5 });
+      }
+    });
+  }
+  return hit.size;
+}
+function boogerStatus(st) { return st.poison_dps ? { poison: st.poison_dps, stacks: Math.round(st.poison_stacks || 3), spread: !!st.poison_spread } : null; }
+// 鼻屎爆炸之後：彈跳到下一隻、子母分裂、沒打中變地雷、毒沼
+function boogerAfter(sim, st, pr, bounceLeft) {
+  const k = Math.round(st.split_count || 0);
+  for (let j = 0; j < k; j++) {
+    const a = j / k * Math.PI * 2 + sim.rng.next();
+    sim.spawnProjectile({ skill: 'booger', x: pr.x, z: pr.z, y: 0.8, vx: Math.cos(a) * 6, vz: Math.sin(a) * 6, vy: 4, gravity: 9.8, damage: st.damage * (st.split_damage ?? 0.3), radius: st.radius * 0.5, size: 0.3, life: 1.5, explodeOnEnd: true, knock: 3, status: pr.status });
+  }
+  if (bounceLeft > 0 && pr.lastHits) {
+    const nx = sim.nearestEnemy(pr.x, pr.z, 9, (e) => Math.hypot(e.x - pr.x, e.z - pr.z) > st.radius * 0.8);
+    if (nx) { const dx = nx.x - pr.x, dz = nx.z - pr.z, d = Math.hypot(dx, dz) || 1, T = Math.max(0.2, d / 18);
+      sim.spawnProjectile({ skill: 'booger', x: pr.x, z: pr.z, y: 0.6, vx: dx / T, vz: dz / T, vy: 9.8 * T / 2 - 0.6 / T, gravity: 9.8, damage: pr.damage, radius: pr.radius, size: pr.size, life: 2, explodeOnEnd: true, knock: 5, status: pr.status, onExplode: (s, q) => boogerAfter(s, st, q, bounceLeft - 1) }); }
+  }
+  if (st.mine_time && (st.always_mine || !pr.lastHits)) {
+    const mines = sim.zones.active.filter((z) => z.kind === 'mine');
+    if (mines.length >= (st.mine_max || 6)) mines[0].life = mines[0].t;   // 超過上限：最舊的消失
+    sim.spawnZone({ kind: 'mine', x: pr.x, z: pr.z, r: 1.2, life: st.mine_time, damage: st.damage * 1.5, blast: st.radius * 1.3, chain: !!st.mine_chain, status: pr.status, skill: 'booger' });
+  }
+  if (st.poison_pool) sim.spawnZone({ kind: 'pool', x: pr.x, z: pr.z, r: st.pool_radius || 3, life: st.pool_time || 4, tick: 0.5, status: pr.status || boogerStatus(st), skill: 'booger' });
+}
+function arrowScatter(sim, st, pr, dmg, depth, status) {
+  const n = Math.round(st.scatter_count || 0);
+  for (let j = 0; j < n; j++) {
+    const a = j / n * Math.PI * 2 + sim.rng.next() * 0.3;
+    sim.spawnProjectile({ skill: 'arrow', x: pr.x, z: pr.z, y: 1.2, vx: Math.cos(a) * 30, vz: Math.sin(a) * 30, damage: dmg * (st.scatter_damage ?? 0.35), size: 0.4, maxDist: 10, life: 1, status,
+      radius: depth > 0 ? 0.01 : 0, pierceExplode: true, explodeOnEnd: depth > 0, onExplode: depth > 0 ? (s, q) => arrowScatter(s, { ...st, scatter_count: Math.max(2, Math.round(n / 2)) }, q, dmg * (st.scatter_damage ?? 0.35), depth - 1, status) : null });
+  }
+}
 
 function distToSeg(px, pz, a, b) {
   const vx = b.x - a.x, vz = b.z - a.z, L = vx * vx + vz * vz || 1;

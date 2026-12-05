@@ -162,7 +162,7 @@ export class Effects {
     // 冰牆：一排冰塊（實例化 12 塊）
     this.walls = new MeshPool(scene, 4, () => { const w = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xbfefff, emissive: 0x2a7aa0, emissiveIntensity: 0.6, transparent: true, opacity: 0.55, depthWrite: false, flatShading: true }), 24); w.renderOrder = 5; return w; });   // 在近身淡化的怪之後畫，牆後的怪不會跑到牆前
     // 裂縫：地上發光的帶狀折線
-    this.rifts = new MeshPool(scene, 4, () => { const m = new THREE.Mesh(new THREE.BufferGeometry(), addMat(0xd8b4ff, 1)); m.frustumCulled = false; return m; });
+    this.rifts = new MeshPool(scene, 10, () => { const m = new THREE.Mesh(new THREE.BufferGeometry(), addMat(0xd8b4ff, 1)); m.frustumCulled = false; return m; });
     this.meteorRock = new MeshPool(scene, 2, () => new THREE.Mesh(new THREE.DodecahedronGeometry(3, 0), new THREE.MeshLambertMaterial({ color: 0x3a2a22, emissive: 0xff4a10, emissiveIntensity: 0.8, flatShading: true })));
     this.tmp = new THREE.Object3D();
   }
@@ -216,6 +216,21 @@ export class Effects {
     this.rings.take(zone.life, x, 0.1, z, 0xffd36b, (it) => { it.s = r; it.a = on() ? (zone.inside ? 0.95 : 0.5 + 0.4 * Math.abs(Math.sin(it.t * 4))) : 0; if (on() && Math.random() < 0.5) this.particles.burst(x + (Math.random() - 0.5) * 1.2, 0.5, z + (Math.random() - 0.5) * 1.2, 0xffe08a, 1, 1.5, 1.6, 0.6, -4); });
     this.discs.take(zone.life, x, 0.06, z, 0xffd36b, (it) => { it.s = r * Math.min(1, (zone.prog || 0) / (zone.need || 1)); it.a = on() ? 0.22 : 0; });
   }
+  // 職業留在地上的效果（地雷、毒沼、箭雨）：跟著 zone 的存活，被觸發或時間到就淡出
+  classZone(zone) {
+    const { x, z, r, id, kind } = zone, on = () => zone.alive !== false && zone.id === id && !zone.fired && zone.t < zone.life;
+    if (kind === 'mine') {
+      this.discs.take(zone.life, x, 0.07, z, 0x9be15d, (it) => { it.s = 0.55 + 0.08 * Math.sin(it.t * 6); it.a = on() ? 0.85 : 0; });
+      this.rings.take(zone.life, x, 0.08, z, 0x9be15d, (it) => { it.s = r; it.a = on() ? 0.25 + 0.2 * Math.abs(Math.sin(it.t * 3)) : 0; });
+    } else if (kind === 'pool') {
+      this.discs.take(zone.life, x, 0.06, z, 0x6fbf2a, (it, k) => { it.s = r; it.a = on() ? 0.32 * Math.min(1, (1 - k) * 6) : 0; if (on() && Math.random() < 0.3) this.particles.burst(x + (Math.random() - 0.5) * r * 1.5, 0.2, z + (Math.random() - 0.5) * r * 1.5, 0x9be15d, 1, 0.8, 0.9, 0.6, -1.5); });
+    } else if (kind === 'rain') {
+      this.rings.take(zone.life, x, 0.09, z, 0xffe27a, (it, k) => { it.s = r; it.a = on() ? 0.6 * Math.min(1, (1 - k) * 6) : 0; });
+      this.discs.take(zone.life, x, 0.06, z, 0xffe27a, (it, k) => { it.s = r; it.a = on() ? 0.12 : 0; if (on()) for (let i = 0; i < 2; i++) { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * r; this.particles.burst(x + Math.cos(a) * d, 6, z + Math.sin(a) * d, 0xffe27a, 1, 0.5, 0.35, 0.35, 40); } });
+    } else if (kind === 'rift_linger') {
+      this.rift(zone.points, zone.life, 0.45);
+    }
+  }
   nova(x, z, r, color = 0xbfe8ff) { this.ring(x, z, r, color, 0.45); this.discs.take(0.3, x, 0.06, z, color, (it, k) => { it.s = r * (0.4 + 0.6 * k); it.a = 0.35 * (1 - k); }); }
   iceWall(x, z, w, angle, life) {
     const cs0 = Math.cos(angle), sn0 = Math.sin(angle);
@@ -233,8 +248,8 @@ export class Effects {
     const it = this.walls.items.find((q) => q.m === m); if (it) it.seg = { ax: x - cs0 * w / 2, az: z - sn0 * w / 2, bx: x + cs0 * w / 2, bz: z + sn0 * w / 2 };
     this.particles.burst(x, 0.5, z, 0xdff8ff, 24, 7, 0.9, 0.8);
   }
-  rift(points) {
-    const m = this.rifts.take(0.6, (mm, k) => { mm.material.opacity = 1 - k * k; });
+  rift(points, life = 0.6, alpha = 1) {
+    const m = this.rifts.take(life, (mm, k) => { mm.material.opacity = alpha * (life > 1 ? (0.7 + 0.3 * Math.sin(k * life * 8)) * Math.min(1, (1 - k) * 6) : 1 - k * k); });
     const pos = [], w = 0.5;
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1], b = points[i], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1, nx = -dz / L * w, nz = dx / L * w;

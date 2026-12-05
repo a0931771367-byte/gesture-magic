@@ -5,6 +5,12 @@ export function updateEnemyAI(sim, dt) {
   const p = sim.player;
   sim.enemies.forEach((e) => {
     e.anim += dt; e.flash = Math.max(0, e.flash - dt); e.age = (e.age || 0) + dt;
+    if (e.markT > 0) e.markT -= dt;
+    if (e.poisonT > 0) {   // 中毒：每秒 poisonDps × 層數，0.5 秒結算一次
+      e.poisonT -= dt; e.poisonAcc += dt;
+      if (e.poisonAcc >= 0.5) { e.poisonAcc -= 0.5; sim.damageEnemy(e, e.poisonDps * e.poisonStacks * 0.5, { skill: 'poison', noCrit: true }); if (!e.alive || e.dying) return; }
+      if (e.poisonT <= 0) e.poisonStacks = 0;
+    }
     e.x += e.kx * dt; e.z += e.kz * dt; e.kx *= Math.max(0, 1 - dt * 8); e.kz *= Math.max(0, 1 - dt * 8);
     if (e.def.despawn_after && e.age > e.def.despawn_after) {
       if (e.drops?.chest) sim.dropGem(e.x, e.z, 0, 'chest', { source: 'elite', quality: e.drops.quality || 'bronze' });   // 寶藏小鬼逃走也留下寶箱

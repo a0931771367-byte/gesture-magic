@@ -99,7 +99,7 @@ export class Sim {
       x: 0, z: 0, yaw: 0, shield: null, hp: 1, maxHp: 1, invuln: 0, level: 1, xp: 0, xpNext: xpForLevel(data.progression.xp_curve, 1),
       energy: 0, kills: 0, gold: 0, chestGold: 0, revivesUsed: 0, dmgTaken: 0, stats: {}, base: { ...pc, ...this.classDef.base },
     };
-    this.pendingLevels = 0; this.choice = null;
+    this.pendingLevels = 0; this.choice = null; this.timers = [];
     this.rerolls = (this.cfg.rerolls_per_run ?? 1) + Math.round(computeStat(0, metaMods, 'reroll'));
     this.loot = []; this.result = null;
     this.stats = { casts: 0, damage: 0, lastActionT: 0, maxGap: 0, levelTimes: [], peakEnemies: 0 };
@@ -143,7 +143,7 @@ export class Sim {
     const d = Math.hypot(p.x, p.z);
     if (d > this.arena - 1) { p.x *= (this.arena - 1) / d; p.z *= (this.arena - 1) / d; }
     this.pushOutObstacles(p);
-    p.invuln = Math.max(0, p.invuln - dt);
+    p.invuln = Math.max(0, p.invuln - dt); if (p.parryT > 0) p.parryT -= dt;
     if (p.stats.regen) p.hp = Math.min(p.maxHp, p.hp + p.stats.regen * dt);
 
     if (this.victoryAt == null) this.director.update(dt, this.time);
@@ -171,6 +171,7 @@ export class Sim {
     this.grid.rebuild(this.enemies.active);
     this.updateProjectiles(dt);
     this.updateZones(dt);
+    if (this.timers.length) { const due = this.timers.filter((t) => t.at <= this.time); if (due.length) { this.timers = this.timers.filter((t) => t.at > this.time); for (const t of due) t.fn(); } }
     for (const w of this.weapons.values()) AUTO_WEAPONS[w.card.weapon.behavior]?.update(this, w, dt);
     this.updateGems(dt);
     this.stats.peakEnemies = Math.max(this.stats.peakEnemies, this.enemies.count);
@@ -206,7 +207,7 @@ export class Sim {
       id: this.nextId++, type, def, x, z, y: def.fly ? (typeof def.fly === 'number' ? def.fly : 1.8) : 0, vx: 0, vz: 0, kx: 0, kz: 0,
       hp, maxHp: hp, r: def.r ?? def.radius ?? 0.6, speed: def.speed ?? 2.5, dmg: Math.round((def.damage ?? 5) * (this.stage.damageMul ?? 1)),
       phase: 0, skillT: {}, usedOnce: {}, enraged: false, drops: def.drops, fuseT: 0, xpMul, prDone: 0,
-      frozen: 0, fatigued: false, slow: 0, slowT: 0, flash: 0, state: 'walk', timer: rng.range(0, 1), shotT: rng.range(0.5, def.shot_cooldown || 2),
+      frozen: 0, fatigued: false, poisonT: 0, poisonStacks: 0, poisonAcc: 0, markT: 0, markAmp: 0, poisonSpread: false, markSpread: false, slow: 0, slowT: 0, flash: 0, state: 'walk', timer: rng.range(0, 1), shotT: rng.range(0.5, def.shot_cooldown || 2),
       summonT: 6, dirX: 0, dirZ: 0, age: 0, frozenAmp: 0, dashSpeed: 0, anim: rng.range(0, 10), dying: 0, elite: !!def.elite, boss: !!def.boss, group: null, summonAcc: 0,
     });
     this.bus.emit('enemy:spawn', { id: e.id, type, x, z, elite: e.elite, boss: e.boss });
@@ -220,6 +221,8 @@ export class Sim {
     if (src.alwaysCrit || (!src.noCrit && this.rng.chance(p.stats.crit_chance || 0))) { crit = true; amount *= p.stats.crit_damage || 1.5; }
     if (p.stats.low_hp_damage && p.hp < p.maxHp * 0.4) amount *= 1 + p.stats.low_hp_damage;
     if (e.frozen > 0 && e.frozenAmp) amount *= 1 + e.frozenAmp;
+    if (e.markT > 0) amount *= 1 + e.markAmp;   // 弓箭手獵人標記：易傷
+    if (src.status) this.applyStatus(e, src.status);
     // 設計部 v2.4 fatigue：魔王戰超過 start 秒後受傷每秒 +damage_taken_per_sec，上限 max_bonus
     const fg = e.def.fatigue;
     if (fg && e.boss && e.age > (fg.start ?? 60)) amount *= 1 + Math.min(fg.max_bonus ?? 2, (e.age - (fg.start ?? 60)) * (fg.damage_taken_per_sec ?? 0.04));
@@ -238,6 +241,11 @@ export class Sim {
     }
     if (e.hp <= 0) this.killEnemy(e, src);
     return amount;
+  }
+  // 職業狀態：中毒（可疊層，每層每秒 poison 傷害 3 秒）、獵人標記（4 秒易傷）
+  applyStatus(e, st) {
+    if (st.poison) { e.poisonStacks = Math.min(st.stacks || 3, (e.poisonStacks || 0) + 1); e.poisonT = 3; e.poisonDps = st.poison; e.poisonSpread = st.spread; }
+    if (st.mark) { e.markT = 4; e.markAmp = st.mark; e.markSpread = st.markSpread; }
   }
   killEnemy(e, src = {}) {
     const p = this.player;
@@ -260,6 +268,8 @@ export class Sim {
     if (p.stats.heal_on_kill) p.hp = Math.min(p.maxHp, p.hp + p.stats.heal_on_kill);
     this.bus.emit('enemy:die', { id: e.id, type: e.type, x: e.x, y: e.y, z: e.z, elite: e.elite, boss: e.boss, skill: src.skill, name: e.def.name });
     this.enemies.release(e);
+    // 中毒／標記擴散：死掉時傳給附近 3 公尺內的怪
+    if ((e.poisonT > 0 && e.poisonSpread) || (e.markT > 0 && e.markSpread)) this.grid.query(e.x, e.z, 3.5, (o) => { if (o === e || !o.alive || Math.hypot(o.x - e.x, o.z - e.z) > 3) return; if (e.poisonT > 0 && e.poisonSpread) this.applyStatus(o, { poison: e.poisonDps, stacks: e.poisonStacks, spread: true }); if (e.markT > 0 && e.markSpread) this.applyStatus(o, { mark: e.markAmp, markSpread: true }); });
     const od = e.def.on_death;
     if (od?.spawn) for (let i = 0; i < (od.count || 2); i++) this.spawnEnemy(od.spawn, { x: e.x + this.rng.range(-1, 1), z: e.z + this.rng.range(-1, 1), force: true });
     if (e.boss) {
@@ -323,6 +333,12 @@ export class Sim {
   hurtPlayer(dmg, src = {}) {
     const p = this.player;
     if (p.invuln > 0 || this.state !== 'playing') return;
+    if (p.parryT > 0) {   // 魔劍士格擋：擋下這次傷害並反擊周圍
+      p.parryT = 0; p.invuln = 0.5;
+      this.damageArea(p.x, p.z, 4.5, p.parryDmg || 20, { skill: 'parry', knock: 14 });
+      this.bus.emit('player:parry', { on: false, blocked: true, x: p.x, z: p.z });
+      return;
+    }
     if (p.shield) {   // 結界擋下這次傷害並震開周圍
       const sh = p.shield; p.shield = null; p.invuln = 0.4;
       this.damageArea(p.x, p.z, sh.radius, sh.damage, { skill: sh.skill, knock: sh.knock * 2, noCrit: true });
@@ -391,6 +407,7 @@ export class Sim {
     this.bus.emit('skill:cast', { skill: id, target, power: o.power, path: o.path, source: o.source, free });
     return true;
   }
+  later(sec, fn) { this.timers.push({ at: this.time + sec, fn }); }
   energyMax() { for (const s of this.skills.values()) if (s.stats.energy) return s.stats.energy; return this.cfg.meteor_energy ?? 10; }
   cooldowns() { const o = {}; for (const [id, s] of this.skills) o[id] = { cd: s.cd, max: s.stats.cooldown || 0 }; return o; }
 
@@ -399,7 +416,7 @@ export class Sim {
     const pr = this.projectiles.acquire();
     if (!pr) return null;
     pr.hit.clear();
-    Object.assign(pr, { id: this.nextId++, y: 1.2, vy: 0, gravity: 0, pierce: 0, radius: 0, size: 0.4, life: 3, homing: 0, target: null, maxDist: 999, traveled: 0, owner: 'player', explodeOnEnd: false, pierceExplode: false, onExplode: null, full: false, knock: undefined, alwaysCrit: false, returning: false, back: 0 }, o);
+    Object.assign(pr, { id: this.nextId++, y: 1.2, vy: 0, gravity: 0, pierce: 0, radius: 0, size: 0.4, life: 3, homing: 0, target: null, maxDist: 999, traveled: 0, owner: 'player', explodeOnEnd: false, pierceExplode: false, onExplode: null, full: false, knock: undefined, alwaysCrit: false, returning: false, back: 0, status: null, big: false, lastHits: 0 }, o);
     this.bus.emit('proj:spawn', pr);
     return pr;
   }
@@ -430,7 +447,7 @@ export class Sim {
           pr.hit.add(e.id);
           if (pr.radius > 0 && !pr.pierceExplode) { done = true; return true; }   // 爆炸型：碰到第一隻就爆
           const sp = Math.hypot(pr.vx, pr.vz) || 1;
-          this.damageEnemy(e, pr.damage, { skill: pr.skill, alwaysCrit: pr.alwaysCrit, kx: pr.vx / sp * (pr.knock ?? 4), kz: pr.vz / sp * (pr.knock ?? 4) });
+          this.damageEnemy(e, pr.damage, { skill: pr.skill, alwaysCrit: pr.alwaysCrit, status: pr.status, kx: pr.vx / sp * (pr.knock ?? 4), kz: pr.vz / sp * (pr.knock ?? 4) });
           if (pr.pierce-- <= 0) { done = true; return true; }
           return false;
         });
@@ -443,7 +460,7 @@ export class Sim {
     });
   }
   explode(pr) {
-    this.damageArea(pr.x, pr.z, pr.radius, pr.damage, { skill: pr.skill, knock: pr.knock ?? 7, alwaysCrit: pr.alwaysCrit });
+    pr.lastHits = this.damageArea(pr.x, pr.z, pr.radius, pr.damage, { skill: pr.skill, knock: pr.knock ?? 7, alwaysCrit: pr.alwaysCrit, status: pr.status });
     this.bus.emit('fx:explode', { x: pr.x, y: Math.max(0.5, pr.y), z: pr.z, r: pr.radius, skill: pr.skill });
     if (pr.onExplode) pr.onExplode(this, pr);
   }
@@ -668,6 +685,53 @@ export class Sim {
 
 // 區域效果
 const ZONE_UPDATE = {
+  // 魔劍士殘留裂縫：每 tick 傷害線上的怪並減速；進化：吸往線上、消失時爆炸
+  rift_linger(sim, z, dt) {
+    const pts = z.points;
+    if (z.pull) for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, sl = Math.hypot(b.x - a.x, b.z - a.z);
+      sim.grid.query(mx, mz, sl / 2 + 5, (e) => { if (e.boss) return; const vx = b.x - a.x, vz = b.z - a.z, L = vx * vx + vz * vz || 1, t = Math.max(0, Math.min(1, ((e.x - a.x) * vx + (e.z - a.z) * vz) / L)), px = a.x + vx * t - e.x, pz = a.z + vz * t - e.z, d = Math.hypot(px, pz); if (d > 0.3 && d < 5) { e.x += px / d * z.pull * dt; e.z += pz / d * z.pull * dt; } });
+    }
+    z.acc = (z.acc || 0) + dt;
+    const ends = z.t + dt >= z.life;
+    if (z.acc < z.tick && !ends) return;
+    z.acc = 0;
+    const seen = new Set();
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, sl = Math.hypot(b.x - a.x, b.z - a.z);
+      sim.grid.query(mx, mz, sl / 2 + z.hw + 2, (e) => {
+        if (seen.has(e.id) || e.dying) return;
+        const vx = b.x - a.x, vz = b.z - a.z, L = vx * vx + vz * vz || 1, t = Math.max(0, Math.min(1, ((e.x - a.x) * vx + (e.z - a.z) * vz) / L));
+        if (Math.hypot(e.x - (a.x + vx * t), e.z - (a.z + vz * t)) > z.hw + e.r + 0.3) return;
+        seen.add(e.id);
+        if (z.slow) { e.slow = Math.max(e.slow, z.slow); e.slowT = 0.6; }
+        sim.damageEnemy(e, ends && z.collapse ? z.collapse : z.damage, { skill: z.skill, noCrit: !ends });
+      });
+    }
+    if (ends && z.collapse) sim.bus.emit('fx:rift', { points: pts, hits: seen.size, collapse: true });
+  },
+  // 流氓地雷：怪踩到就爆（mine_chain：爆炸引爆附近地雷）
+  mine(sim, z, dt) {
+    if (z.fired) return;
+    let trig = z.chainHit;
+    if (!trig) sim.grid.query(z.x, z.z, z.r + 2, (e) => { if (!trig && !e.dying && Math.hypot(e.x - z.x, e.z - z.z) < z.r + e.r) trig = true; });
+    if (!trig) return;
+    z.fired = true; z.life = z.t;
+    sim.damageArea(z.x, z.z, z.blast, z.damage, { skill: z.skill, knock: 8, status: z.status });
+    sim.bus.emit('fx:explode', { x: z.x, y: 0.4, z: z.z, r: z.blast, skill: 'booger' });
+    if (z.chain) for (const o of sim.zones.active) if (o !== z && o.kind === 'mine' && !o.fired && Math.hypot(o.x - z.x, o.z - z.z) < z.blast + 2.5) o.chainHit = true;
+  },
+  // 弓箭手箭雨：範圍內持續傷害
+  rain(sim, z, dt) {
+    z.acc = (z.acc || 0) + dt;
+    if (z.acc >= z.tick) { z.acc -= z.tick; sim.damageArea(z.x, z.z, z.r, z.damage, { skill: z.skill, knock: 0, noCrit: true }); }
+  },
+  // 瘴氣毒沼：站在裡面的怪持續疊毒
+  pool(sim, z, dt) {
+    z.acc = (z.acc || 0) + dt;
+    if (z.acc < z.tick) return; z.acc -= z.tick;
+    sim.grid.query(z.x, z.z, z.r + 2, (e) => { if (!e.dying && Math.hypot(e.x - z.x, e.z - z.z) < z.r + e.r && z.status) sim.applyStatus(e, z.status); });
+  },
   aura(sim, z, dt) {   // 跟著玩家的光環（auto 武器會持續延長 life）
     z.x = sim.player.x; z.z = sim.player.z;
   },

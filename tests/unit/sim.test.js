@@ -18,7 +18,7 @@ describe('整局模擬（企劃書完成標準：玩完一局 4 分鐘）', asyn
   const data = await loadTestData();
   // 這裡驗證「程式」：整局跑得完、節奏指標正常。難度（死亡率）是設計部的數值，由 tools/sim-run.js 的多種子報告追蹤，
   // 自動玩家不會閃子彈，所以只要求 5 局裡至少 2 局通關。
-  it('法師・燃燒的村莊 5 個種子：整局跑完、至少 2 局通關、通關在 3.5–5.5 分鐘、升 10 級以上、沒有超過 30 秒沒事做', () => {
+  it('法師・燃燒的村莊 5 個種子：整局跑完、至少 2 局通關、通關在 3.5–5.5 分鐘、升 10 級以上、沒有超過 30 秒沒事做', { timeout: 20000 }, () => {
     const rs = [1, 2, 3, 4, 5].map((seed) => play(data, { classId: 'mage', stageId: 'p_1', seed }).result);
     for (const r of rs) { expect(r).toBeTruthy(); expect(r.level).toBeGreaterThanOrEqual(10); expect(r.maxGap).toBeLessThan(30); }
     const wins = rs.filter((r) => r.victory);

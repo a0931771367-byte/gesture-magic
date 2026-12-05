@@ -6,7 +6,7 @@ import { BillboardBatch, GlowBatch } from './billboards.js';
 import { buildCamp } from './camp.js';
 import { Effects } from './fx.js';
 
-const SKILL_COLOR = { fire: 0xff8a3a, lightning: 0xcfe3ff, wind: 0x9fffd0, ice: 0x9fe6ff, meteor: 0xff7a20, rift: 0xd8b4ff, booger: 0x9be15d, arrow: 0xffe27a, orbit_orbs: 0xc89bff, wisp: 0x9fffe8, holy_aura: 0xfff0a0, thundercloud: 0xcfe3ff, enemy_shot: 0xff4a6a, boss_shot: 0xff3aa0 };
+const SKILL_COLOR = { fire: 0xff8a3a, lightning: 0xcfe3ff, wind: 0x9fffd0, ice: 0x9fe6ff, meteor: 0xff7a20, rift: 0xd8b4ff, rift_wave: 0xd8b4ff, parry: 0xfff0c0, booger: 0x9be15d, poison: 0x9be15d, arrow: 0xffe27a, arrow_rain: 0xffe27a, orbit_orbs: 0xc89bff, wisp: 0x9fffe8, holy_aura: 0xfff0a0, thundercloud: 0xcfe3ff, enemy_shot: 0xff4a6a, boss_shot: 0xff3aa0 };
 export const EYE_HEIGHT = 1.65;
 const hashStr = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 100000; };
 const GEM_COLOR = { xp: new THREE.Color(0x5ae0ff), big: new THREE.Color(0xc58bff), gold: new THREE.Color(0xffd34a), heal: new THREE.Color(0x6aff8a), level: new THREE.Color(0xfff2a0) };
@@ -90,7 +90,8 @@ export class GameView {
       b.on('fx:rift', (e) => { this.fx.rift(e.points); if (e.hits) this.addShake(0.12); }),
       b.on('fx:meteor_warn', (e) => this.fx.meteorWarn(e.x, e.z, e.r, e.delay)),
       b.on('fx:nova', (e) => this.fx.nova(e.x, e.z, e.r)),
-      b.on('zone:spawn', (z) => { if (z.kind === 'hazard') this.fx.hazard(z.x, z.z, z.r, Math.max(0.2, z.delay || 0.8)); else if (z.kind === 'fire') this.fx.fireZone(z.x, z.z, z.r, z.life); else if (z.kind === 'defend') this.fx.defendZone(z); }),
+      b.on('zone:spawn', (z) => { if (z.kind === 'hazard') this.fx.hazard(z.x, z.z, z.r, Math.max(0.2, z.delay || 0.8)); else if (z.kind === 'fire') this.fx.fireZone(z.x, z.z, z.r, z.life); else if (z.kind === 'defend') this.fx.defendZone(z); else if (z.kind === 'mine' || z.kind === 'pool' || z.kind === 'rain' || z.kind === 'rift_linger') this.fx.classZone(z); }),
+      b.on('player:parry', (e) => { if (e.blocked) { this.fx.nova(e.x, e.z, 4.5, 0xfff0c0); this.addShake(0.2); } }),
       b.on('chest:open', (e) => { if (e.source !== 'boss') return; const bp = this.lastBossPos || sim.player; this.bigChest.position.set(bp.x, 0.9, bp.z); this.bigChest.visible = true; this.bigChestT = 0; this.bigChest.userData.lid.rotation.x = 0; }),
       b.on('boss:defeated', (e) => { this.lastBossPos = { x: e.x, z: e.z }; }),
       b.on('player:dodge', (e) => { if (e.fromX == null) return; for (let i = 0; i <= 6; i++) { const k = i / 6; this.fx.particles.burst(e.fromX + (e.x - e.fromX) * k, 1.0, e.fromZ + (e.z - e.fromZ) * k, 0xbfe8ff, 2, 1.2, 0.5, 0.35, 0); } }),
@@ -253,7 +254,7 @@ export class GameView {
     const g = this.glow; g.begin();
     for (const pr of sim.projectiles.active) {
       const col = SKILL_COLOR[pr.skill] ?? 0xffffff;
-      if (pr.skill === 'wind') { const w = pr.size * 2, n = 5; const px = -pr.vz, pz = pr.vx, L = Math.hypot(px, pz) || 1; for (let i = 0; i < n; i++) { const o = (i / (n - 1) - 0.5) * w; g.push(pr.x + px / L * o, pr.y, pr.z + pz / L * o, 1.2, col); } }
+      if (pr.skill === 'wind' || pr.skill === 'rift_wave') { const w = pr.size * 2, n = 5; const px = -pr.vz, pz = pr.vx, L = Math.hypot(px, pz) || 1; for (let i = 0; i < n; i++) { const o = (i / (n - 1) - 0.5) * w; g.push(pr.x + px / L * o, pr.y, pr.z + pz / L * o, 1.2, col); } }
       else if (pr.skill === 'arrow') { for (let i = 0; i < 4; i++) g.push(pr.x - pr.vx * 0.006 * i, pr.y, pr.z - pr.vz * 0.006 * i, pr.full ? 1.2 : 0.6, col); }
       else if (pr.skill === 'meteor') g.push(pr.x, pr.y, pr.z, 10, col);
       else g.push(pr.x, pr.y, pr.z, pr.size * (pr.owner === 'enemy' ? 2.2 : 2.6), col);

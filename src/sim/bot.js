@@ -1,7 +1,7 @@
 // 自動遊玩機器人：測試部用來「不用真人」跑完整局。輸出跟鍵盤／手勢同形狀的指令。
 // 策略：遠離最近的怪群、靠近寶石、對最近的怪出招、選卡選第 1 張（或偏好清單）。
 export function createBot(sim, { prefer = [] } = {}) {
-  let t = 0, castIdx = 0;
+  let t = 0, castIdx = 0; const lastShot = {};
   return {
     // 回傳這一步的 move 與要施放的 cast（交給 sim 或 commandBus）
     think(dt) {
@@ -56,6 +56,8 @@ export function createBot(sim, { prefer = [] } = {}) {
         if (s.cd > 0) continue;
         if (s.stats.energy && p.energy < s.stats.energy) continue;
         if (!tgt) break;
+        // 蓄力招（弓箭手）：要真的「拉」滿 charge_time 才放，不能每 0.25 秒射一發金箭
+        if (s.stats.charge_time) { if (sim.time - (lastShot[id] ?? -9) < s.stats.charge_time + s.stats.cooldown) break; lastShot[id] = sim.time; }
         cmds.push({ type: 'cast', skill: id, target: { x: tgt.x, z: tgt.z }, enemyId: tgt.id, power: 1, source: 'bot' });
         castIdx = (castIdx + k + 1) % ids.length;
         break;
