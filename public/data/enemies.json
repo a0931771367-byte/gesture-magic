@@ -937,6 +937,11 @@
    "knockback_resist": 1.0,
    "phase_rewards": [
     {
+     "at_hp": 0.85,
+     "reward": "heal",
+     "amount": 50
+    },
+    {
      "at_hp": 0.66,
      "reward": "level_orb"
     },
@@ -948,6 +953,11 @@
     {
      "at_hp": 0.33,
      "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.15,
+     "reward": "heal",
+     "amount": 50
     }
    ],
    "phases": [
@@ -1028,12 +1038,13 @@
    },
    "fatigue": {
     "start": 30,
-    "damage_taken_per_sec": 0.08,
-    "max_bonus": 3.0,
+    "damage_taken_per_sec": 0.1,
+    "max_bonus": 3.5,
     "show_ui": "魔王露出破綻！"
    },
    "max_hp_loss_per_sec": 0.035,
-   "max_hp_loss_scales_with_fatigue": true
+   "max_hp_loss_scales_with_fatigue": true,
+   "max_hp_loss_fatigue_mult": 1.4
   },
   {
    "id": "guardian_forest",
@@ -1049,6 +1060,11 @@
    "knockback_resist": 1.0,
    "phase_rewards": [
     {
+     "at_hp": 0.85,
+     "reward": "heal",
+     "amount": 50
+    },
+    {
      "at_hp": 0.66,
      "reward": "level_orb"
     },
@@ -1060,6 +1076,11 @@
     {
      "at_hp": 0.33,
      "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.15,
+     "reward": "heal",
+     "amount": 50
     }
    ],
    "phases": [
@@ -1140,12 +1161,13 @@
    },
    "fatigue": {
     "start": 30,
-    "damage_taken_per_sec": 0.08,
-    "max_bonus": 3.0,
+    "damage_taken_per_sec": 0.1,
+    "max_bonus": 3.5,
     "show_ui": "魔王露出破綻！"
    },
    "max_hp_loss_per_sec": 0.035,
-   "max_hp_loss_scales_with_fatigue": true
+   "max_hp_loss_scales_with_fatigue": true,
+   "max_hp_loss_fatigue_mult": 1.4
   },
   {
    "id": "guardian_desert",
@@ -1161,6 +1183,11 @@
    "knockback_resist": 1.0,
    "phase_rewards": [
     {
+     "at_hp": 0.85,
+     "reward": "heal",
+     "amount": 50
+    },
+    {
      "at_hp": 0.66,
      "reward": "level_orb"
     },
@@ -1172,6 +1199,11 @@
     {
      "at_hp": 0.33,
      "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.15,
+     "reward": "heal",
+     "amount": 50
     }
    ],
    "phases": [
@@ -1252,12 +1284,13 @@
    },
    "fatigue": {
     "start": 30,
-    "damage_taken_per_sec": 0.08,
-    "max_bonus": 3.0,
+    "damage_taken_per_sec": 0.1,
+    "max_bonus": 3.5,
     "show_ui": "魔王露出破綻！"
    },
    "max_hp_loss_per_sec": 0.035,
-   "max_hp_loss_scales_with_fatigue": true
+   "max_hp_loss_scales_with_fatigue": true,
+   "max_hp_loss_fatigue_mult": 1.4
   },
   {
    "id": "guardian_frost",
@@ -1273,6 +1306,11 @@
    "knockback_resist": 1.0,
    "phase_rewards": [
     {
+     "at_hp": 0.85,
+     "reward": "heal",
+     "amount": 50
+    },
+    {
      "at_hp": 0.66,
      "reward": "level_orb"
     },
@@ -1284,6 +1322,11 @@
     {
      "at_hp": 0.33,
      "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.15,
+     "reward": "heal",
+     "amount": 50
     }
    ],
    "phases": [
@@ -1364,12 +1407,13 @@
    },
    "fatigue": {
     "start": 30,
-    "damage_taken_per_sec": 0.08,
-    "max_bonus": 3.0,
+    "damage_taken_per_sec": 0.1,
+    "max_bonus": 3.5,
     "show_ui": "魔王露出破綻！"
    },
    "max_hp_loss_per_sec": 0.035,
-   "max_hp_loss_scales_with_fatigue": true
+   "max_hp_loss_scales_with_fatigue": true,
+   "max_hp_loss_fatigue_mult": 1.4
   },
   {
    "id": "guardian_void",
@@ -1385,6 +1429,11 @@
    "knockback_resist": 1.0,
    "phase_rewards": [
     {
+     "at_hp": 0.85,
+     "reward": "heal",
+     "amount": 50
+    },
+    {
      "at_hp": 0.66,
      "reward": "level_orb"
     },
@@ -1396,6 +1445,11 @@
     {
      "at_hp": 0.33,
      "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.15,
+     "reward": "heal",
+     "amount": 50
     }
    ],
    "phases": [
@@ -1476,12 +1530,13 @@
    },
    "fatigue": {
     "start": 30,
-    "damage_taken_per_sec": 0.08,
-    "max_bonus": 3.0,
+    "damage_taken_per_sec": 0.1,
+    "max_bonus": 3.5,
     "show_ui": "魔王露出破綻！"
    },
    "max_hp_loss_per_sec": 0.035,
-   "max_hp_loss_scales_with_fatigue": true
+   "max_hp_loss_scales_with_fatigue": true,
+   "max_hp_loss_fatigue_mult": 1.4
   },
   {
    "id": "boss_slime_king",
@@ -1557,6 +1612,11 @@
    "enrage_after": 90,
    "phase_rewards": [
     {
+     "at_hp": 0.85,
+     "reward": "heal",
+     "amount": 50
+    },
+    {
      "at_hp": 0.66,
      "reward": "level_orb"
     },
@@ -1568,6 +1628,11 @@
     {
      "at_hp": 0.33,
      "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.15,
+     "reward": "heal",
+     "amount": 50
     }
    ],
    "sprite": "bosses/boss_slime_king.png",
@@ -1585,12 +1650,13 @@
    },
    "fatigue": {
     "start": 30,
-    "damage_taken_per_sec": 0.08,
-    "max_bonus": 3.0,
+    "damage_taken_per_sec": 0.1,
+    "max_bonus": 3.5,
     "show_ui": "魔王露出破綻！"
    },
    "max_hp_loss_per_sec": 0.035,
-   "max_hp_loss_scales_with_fatigue": true
+   "max_hp_loss_scales_with_fatigue": true,
+   "max_hp_loss_fatigue_mult": 1.4
   },
   {
    "id": "boss_ancient_treant",
@@ -1667,6 +1733,11 @@
    "enrage_after": 90,
    "phase_rewards": [
     {
+     "at_hp": 0.85,
+     "reward": "heal",
+     "amount": 50
+    },
+    {
      "at_hp": 0.66,
      "reward": "level_orb"
     },
@@ -1678,6 +1749,11 @@
     {
      "at_hp": 0.33,
      "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.15,
+     "reward": "heal",
+     "amount": 50
     }
    ],
    "sprite": "bosses/boss_ancient_treant.png",
@@ -1695,12 +1771,13 @@
    },
    "fatigue": {
     "start": 30,
-    "damage_taken_per_sec": 0.08,
-    "max_bonus": 3.0,
+    "damage_taken_per_sec": 0.1,
+    "max_bonus": 3.5,
     "show_ui": "魔王露出破綻！"
    },
    "max_hp_loss_per_sec": 0.035,
-   "max_hp_loss_scales_with_fatigue": true
+   "max_hp_loss_scales_with_fatigue": true,
+   "max_hp_loss_fatigue_mult": 1.4
   },
   {
    "id": "boss_sand_bat_queen",
@@ -1781,6 +1858,11 @@
    "enrage_after": 90,
    "phase_rewards": [
     {
+     "at_hp": 0.85,
+     "reward": "heal",
+     "amount": 50
+    },
+    {
      "at_hp": 0.66,
      "reward": "level_orb"
     },
@@ -1792,6 +1874,11 @@
     {
      "at_hp": 0.33,
      "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.15,
+     "reward": "heal",
+     "amount": 50
     }
    ],
    "sprite": "bosses/boss_sand_bat_queen.png",
@@ -1809,12 +1896,13 @@
    },
    "fatigue": {
     "start": 30,
-    "damage_taken_per_sec": 0.08,
-    "max_bonus": 3.0,
+    "damage_taken_per_sec": 0.1,
+    "max_bonus": 3.5,
     "show_ui": "魔王露出破綻！"
    },
    "max_hp_loss_per_sec": 0.035,
-   "max_hp_loss_scales_with_fatigue": true
+   "max_hp_loss_scales_with_fatigue": true,
+   "max_hp_loss_fatigue_mult": 1.4
   },
   {
    "id": "boss_fallen_knight",
@@ -1895,6 +1983,11 @@
    "enrage_after": 90,
    "phase_rewards": [
     {
+     "at_hp": 0.85,
+     "reward": "heal",
+     "amount": 50
+    },
+    {
      "at_hp": 0.66,
      "reward": "level_orb"
     },
@@ -1906,6 +1999,11 @@
     {
      "at_hp": 0.33,
      "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.15,
+     "reward": "heal",
+     "amount": 50
     }
    ],
    "sprite": "bosses/boss_fallen_knight.png",
@@ -1923,12 +2021,13 @@
    },
    "fatigue": {
     "start": 30,
-    "damage_taken_per_sec": 0.08,
-    "max_bonus": 3.0,
+    "damage_taken_per_sec": 0.1,
+    "max_bonus": 3.5,
     "show_ui": "魔王露出破綻！"
    },
    "max_hp_loss_per_sec": 0.035,
-   "max_hp_loss_scales_with_fatigue": true
+   "max_hp_loss_scales_with_fatigue": true,
+   "max_hp_loss_fatigue_mult": 1.4
   },
   {
    "id": "boss_void_lord",
@@ -2037,6 +2136,11 @@
    "enrage_after": 90,
    "phase_rewards": [
     {
+     "at_hp": 0.85,
+     "reward": "heal",
+     "amount": 50
+    },
+    {
      "at_hp": 0.66,
      "reward": "level_orb"
     },
@@ -2048,6 +2152,11 @@
     {
      "at_hp": 0.33,
      "reward": "level_orb"
+    },
+    {
+     "at_hp": 0.15,
+     "reward": "heal",
+     "amount": 50
     }
    ],
    "sprite": "bosses/boss_void_lord.png",
@@ -2065,12 +2174,13 @@
    },
    "fatigue": {
     "start": 30,
-    "damage_taken_per_sec": 0.08,
-    "max_bonus": 3.0,
+    "damage_taken_per_sec": 0.1,
+    "max_bonus": 3.5,
     "show_ui": "魔王露出破綻！"
    },
    "max_hp_loss_per_sec": 0.035,
-   "max_hp_loss_scales_with_fatigue": true
+   "max_hp_loss_scales_with_fatigue": true,
+   "max_hp_loss_fatigue_mult": 1.4
   },
   {
    "id": "treasure_imp",

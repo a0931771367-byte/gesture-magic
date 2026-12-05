@@ -169,6 +169,17 @@ export class Sim {
     }
     // 防冷場保底：太久沒拿到獎勵就在前方掉一顆大寶石
     const nd = this.cfg.no_downtime_rules;
+    // v3.12 boss_reward_max_gap：魔王戰中太久沒獎勵 → 掉一隻雞腿＋一顆中寶石
+    if (nd?.boss_reward_max_gap && this.victoryAt == null && this.time - this.lastRewardT > nd.boss_reward_max_gap) {
+      const b = this.enemies.active.find((e) => e.boss && !e.dying);
+      if (b) {
+        this.lastRewardT = this.time;
+        const fx = p.x - Math.sin(p.yaw) * 4, fz = p.z - Math.cos(p.yaw) * 4;
+        this.dropGem(fx + 0.6, fz, this.cfg.heal_drop_amount ?? 20, 'heal');
+        this.dropGem(fx - 0.6, fz, this.data.progression.gem_values?.medium ?? 5, 'xp');
+        this.bus.emit('reward:guarantee', { boss: true });
+      }
+    }
     if (nd?.max_seconds_without_reward && this.time - this.lastRewardT > nd.max_seconds_without_reward && this.state === 'playing') {
       this.lastRewardT = this.time;
       const L = this.data.progression.gem_values?.large ?? 25;
@@ -192,7 +203,10 @@ export class Sim {
     this.tryLevelUp();
     if (this.pendingLevels > 0 && !this.choice && this.state === 'playing' && !(this.introHold > this.time) && this.victoryAt == null && this.pickReady()) this.openChoice();
     // v3.8 pick_screen_shared_interval：排隊中的寶箱，等離上一個選卡／寶箱畫面滿間隔才開
-    if (this.chestQueue?.length && this.state === 'playing' && this.victoryAt == null && !this.pendingLevels && this.pickReady()) this.openChest(this.chestQueue.shift());
+    if (this.chestQueue?.length && this.state === 'playing' && this.victoryAt == null && !this.pendingLevels && this.pickReady()) {
+      const m = nd?.chest_queue_merge;
+      if (m && this.chestQueue.length >= m) this.openChests(this.chestQueue.splice(0)); else this.openChest(this.chestQueue.shift());
+    }
   }
 
   // ---------- 怪物 ----------
@@ -248,7 +262,7 @@ export class Sim {
     if (cap && !src.ignoreCap) {   // ignoreCap：測試／劇情強制擊殺用
       const sec = Math.floor(this.time);
       if (e.capSec !== sec) { e.capSec = sec; e.capUsed = 0; }
-      const room = Math.max(0, e.maxHp * cap * (e.def.max_hp_loss_scales_with_fatigue ? 1 + fBonus : 1) - e.capUsed);   // v3.10：上限隨疲憊加成提高
+      const room = Math.max(0, e.maxHp * cap * (e.def.max_hp_loss_scales_with_fatigue ? 1 + (e.def.max_hp_loss_fatigue_mult ?? 1) * fBonus : 1) - e.capUsed);   // v3.10：上限隨疲憊加成提高
       if (room < 1) { e.flash = 0.12; return 0; }
       amount = Math.min(amount, Math.round(room)); e.capUsed += amount;
     }
@@ -262,6 +276,7 @@ export class Sim {
       while (e.prDone < pr.length && e.hp / e.maxHp <= pr[e.prDone].at_hp) {
         const r = pr[e.prDone++], p2 = this.player, dx = p2.x - e.x, dz = p2.z - e.z, d = Math.hypot(dx, dz) || 1;
         if (r.reward === 'chest') { this.dropGem(e.x + dx / d * 3, e.z + dz / d * 3, 0, 'chest', { source: 'phase', quality: r.quality || 'silver' }); this.bus.emit('reward:phase', { reward: r.reward, at: r.at_hp }); }   // v3.3：魔王半血掉寶箱
+        if (r.reward === 'heal') { const g = this.dropGem(e.x + dx / d * 2.5, e.z + dz / d * 2.5, r.amount || 50, 'heal'); if (g) g.big = true; this.lastRewardT = this.time; this.bus.emit('reward:phase', { reward: r.reward, at: r.at_hp }); }   // v3.12：魔王 85%／15% 掉大雞腿
         if (r.reward === 'level_orb') { this.dropGem(e.x + dx / d * 2.5, e.z + dz / d * 2.5, 0, 'level', { magnet: true }); this.bus.emit('reward:phase', { reward: r.reward, at: r.at_hp }); }
       }
     }
@@ -343,6 +358,7 @@ export class Sim {
       // 正在選卡就直接收掉（魔王倒下的演出不能被選卡畫面蓋住；剩下的升級不再選）
       if (this.state === 'levelup') { this.choice = null; this.pendingLevels = 0; this.state = 'playing'; this.bus.emit('choice:made', { id: null }); }
       this.pendingLevels = 0;
+      if (this.chestQueue?.length) { const [g0, g1] = this.cfg.chest_gold || [10, 20]; dropGold += this.chestQueue.length * Math.round((g0 + g1) / 2) * 2; this.chestQueue.length = 0; }   // 第 7 輪：排隊沒開的寶箱折成金幣，併進魔王大寶箱
       this.bus.emit('boss:defeated', { name: e.def.name, x: e.x, z: e.z });
       // 魔王大寶箱：倒下當下直接開（結算前最後一個高潮）
       if (e.drops?.chest || this.cfg.boss_chest) this.openChest({ source: 'boss', quality: e.drops?.quality || this.cfg.boss_chest || 'boss', extraGold: dropGold });
@@ -614,7 +630,7 @@ export class Sim {
     }
     if (g.kind === 'gold') { const v = Math.round(g.value * (p.stats.gold_gain || 1)); p.chestGold += v; this.bus.emit('gold:pickup', { value: v }); return; }
     if (g.kind === 'level') { p.xp = Math.max(p.xp, p.xpNext); if (!this.sharedPick()) this.lastLevelT = -99; this.tryLevelUp(); return; }   // v3.8：共用間隔時升級球也要排隊   // 升級球：剛好升一級
-    if (g.kind === 'heal') { this.lastHealPickupT = this.time; this.pityOut = false; const v = this.healPlayer(g.value, { src: 'pickup', quiet: true }); this.bus.emit('heal:pickup', { value: Math.round(v), big: g.big }); return; }
+    if (g.kind === 'heal') { this.lastHealPickupT = this.time; this.lastRewardT = this.time; this.pityOut = false; const v = this.healPlayer(g.value, { src: 'pickup', quiet: true }); this.bus.emit('heal:pickup', { value: Math.round(v), big: g.big }); return; }
     p.xp += g.value * (p.stats.xp_gain || 1);
     this.bus.emit('gem:pickup', { id: g.id, value: g.value });
     this.tryLevelUp();
@@ -634,7 +650,16 @@ export class Sim {
       if (this.cfg.gem_magnet_level_up) for (const o of this.gems.active) if (o.kind === 'xp') o.magnet = true;
     }
   }
-  openChest(g = {}) {
+  // v3.12 chest_queue_merge：排隊的多個寶箱合成一次（升級次數相加、金幣相加、品質取最好的）
+  openChests(list) {
+    const parts = list.map((g) => this.openChest(g, false));
+    const rank = { bronze: 1, silver: 2, gold: 3, boss: 4 };
+    const best = parts.reduce((a, b) => ((rank[b.quality] || 0) > (rank[a.quality] || 0) ? b : a), parts[0]);
+    const ev = { ...best, merged: parts.length, upgrades: parts.flatMap((x) => x.upgrades), gold: parts.reduce((a, x) => a + x.gold, 0), evolution: parts.find((x) => x.evolution)?.evolution || null, item: parts.find((x) => x.item)?.item || null };
+    this.bus.emit('chest:open', ev);
+    return ev;
+  }
+  openChest(g = {}, emit = true) {
     if (g?.source !== 'boss') this.lastPickT = this.time;
     const evo = this.cards.availableEvolution();
     const [g0, g1] = this.cfg.chest_gold || [10, 20];
@@ -661,7 +686,9 @@ export class Sim {
     const item = this.rng.chance(dropP) ? this.rollItem() : null;
     if (item) this.loot.push(item);
     const totalGold = gold + (this._lastQGold || 0) + (g?.extraGold || 0); this._lastQGold = 0;
-    this.bus.emit('chest:open', { evolution: evo ? { id: evo.id, name: evo.name, icon: evo.icon, desc: evo.desc } : null, upgrades, item, gold: totalGold, quality: g?.quality || null, qualityName: Q?.name || null, source: g?.source });
+    const ev = { evolution: evo ? { id: evo.id, name: evo.name, icon: evo.icon, desc: evo.desc } : null, upgrades, item, gold: totalGold, quality: g?.quality || null, qualityName: Q?.name || null, source: g?.source };
+    if (emit) this.bus.emit('chest:open', ev);
+    return ev;
   }
   // 裝備掉落：底材 × 稀有度倍率 ＋ 隨機詞綴（存進背包時保存實際數值）
   rollItem() {

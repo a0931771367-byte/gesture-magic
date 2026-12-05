@@ -55,7 +55,8 @@ export function createMovement() {
     if (st.cruising) o.forward = 1;
     if (L.since < HOLD) return o;
     if (st.cruise && g === "point" && !st.cruising) { st.cruising = true; ctx.emit({ type: "cruise", on: true }); }
-    if (st.cruising && (g === "two" || g === "open")) { st.cruising = false; o.forward = 0; ctx.emit({ type: "cruise", on: false }); return o; }
+    // 牧師合十時左手是張開的：不當成關掉定速
+    if (st.cruising && !ctx.twoHand && (g === "two" || g === "open")) { st.cruising = false; o.forward = 0; ctx.emit({ type: "cruise", on: false }); return o; }
     if (g === "point") o.forward = 1;
     else if (g === "two") o.forward = -0.7;
     else if (g === "fist" && L.palm) {

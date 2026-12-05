@@ -48,6 +48,7 @@ export class Hud {
     b.on('player:hurt', (e) => { this.hurtA = 0.8 * (this.settings.hurtVignette ?? 1); this.hurtFrom = e.fromX != null ? { x: e.fromX, z: e.fromZ } : null; });
     const story = sim.data?.story;
     b.on('boss:spawn', (e) => { this.tq.drop('preboss'); this.tq.suspend(); const bt = bossToast(story, e.enemy, 'spawn'); if (bt) this.tq.push({ ...bt, delay: 2.2 }); });   // 大字「XXX 出現了！」演完再出台詞（遊戲時間）
+    b.on('boss:defeated', () => { this.dropToast('enrage'); this.dropToast('half'); });   // 第 7 輪：擊敗畫面不再掛著狂暴／半血台詞
     b.on('boss:half', (e) => { const bt = bossToast(story, e.enemy, 'half'); if (bt) this.tq.push({ ...bt, tag: 'half', boss: e.id }); });   // 第 6 輪：魔王半血台詞
     // 狂暴：大字固定「魔王狂暴了！」（短、一眼看懂），劇情台詞 1.2 秒後走提示佇列（優先度 2.7、不丟）
     b.on('boss:enrage', (e) => { this.splash('魔王狂暴了！', '#ff4a4a'); const en = sim.enemies?.active?.find?.((x) => x.id === e.id); const bt = en && bossToast(story, en.type || en.def?.id, 'enrage'); if (bt) this.tq.push({ ...bt, delay: 1.2, tag: 'enrage', boss: e.id }); });
@@ -57,11 +58,11 @@ export class Hud {
       // 同一張卡連升多級合併成「Lv1→4」
       const byId = new Map(); for (const u of e.upgrades || []) { const o = byId.get(u.id); if (o) o.to = u.level; else byId.set(u.id, { u, from: u.level - 1, to: u.level }); }
       const ups = [...byId.values()].map(({ u, from, to }) => `${u.card?.icon || ''}${u.card?.name || u.id} Lv${from}→${to}`).join('、');
-      const head = { bronze: '🟫 銅寶箱', silver: '⬜ 銀寶箱', gold: '🟨 金寶箱', boss: '👑 魔王大寶箱' }[e.quality] || '🎁 寶箱';
+      const head = { bronze: '🟫 銅寶箱', silver: '⬜ 銀寶箱', gold: '🟨 金寶箱', boss: '👑 魔王大寶箱' }[e.quality] || '🎁 寶箱'; const headN = e.merged > 1 ? `${head} ×${e.merged}` : head;
       const body = [e.evolution ? `${e.evolution.icon} 進化！${e.evolution.name}` : '', ups ? `升級 ${ups}` : '', e.item ? `裝備：${e.item.name}` : '', `+${e.gold} 金幣`].filter(Boolean).join('　');
-      if (e.quality === 'boss') { setTimeout(() => this.chestBanner(head, body), 1800); return; }   // 先讓「擊敗 XXX！」大字出完
+      if (e.quality === 'boss') { setTimeout(() => this.chestBanner(headN, body), 1800); return; }   // 先讓「擊敗 XXX！」大字出完
       if (!e.evolution && !ups && !e.item) { this.tq.push({ text: `${head}｜+${e.gold} 金幣`, sec: 1.2, priority: 1.5, life: 3, noResume: true }); return; }   // 只有金幣：一閃而過、不補播
-      this.toast(`${head}｜${body}`, e.quality === 'gold' ? 4 : 3, e.evolution ? 2.6 : 2, true);   // 有進化的排在魔王台詞前
+      this.toast(`${headN}｜${body}`, e.quality === 'gold' ? 4 : 3, e.evolution ? 2.6 : 2, true);   // 有進化的排在魔王台詞前
     });
     b.on('event:cleared', (e) => this.tq.push({ text: `✅ ${e.name || '事件'}完成！掉落${{ bronze: '銅', silver: '銀', gold: '金' }[e.quality] || ''}寶箱`, sec: 3, life: 20 }));
     b.on('reward:guarantee', () => this.toast('✨ 升級球出現了！', 2));

@@ -905,3 +905,13 @@ test("牧師：卡片縮短合十時間（tune holdTime）", () => {
   for (const f of timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.3 }])) g.feed(f);
   assert.equal(ev.filter(e => e.type === "cast").length, 1);
 });
+
+test("牧師：開定速前進後合十 1.5 秒，定速不會被關掉", () => {
+  const ev = [];
+  const g = createGestureInput({ onCommand: c => ev.push(c), storage: memStore(), classId: "priest", cruise: true });
+  for (const f of timeline([{ L: "point", R: "open", secs: 0.6 }, { L: "fist", R: "open", secs: 0.3 }, { R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 1.5 }])) g.feed(f);
+  const cr = ev.filter(e => e.type === "cruise");
+  assert.ok(cr.some(e => e.on), "有開定速");
+  assert.equal(cr.at(-1).on, true, "合十後定速還開著");
+  assert.equal(ev.filter(e => e.type === "cast").length, 1);
+});

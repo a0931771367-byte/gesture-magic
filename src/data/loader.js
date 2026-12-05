@@ -66,7 +66,7 @@ export function normalize(raw) {
   for (const c of classes.values()) {
     c.base = fixStats(c.base || c.stats || {});
     c.unlocked = c.unlocked ?? (c.unlock === 'start' || c.unlock == null);
-    c.icon = c.icon || { mage: '🧙', sword: '⚔️', rogue: '😈', archer: '🏹', priest: '🙏' }[c.id] || '✦';
+    c.icon = c.icon || { mage: '🥷', sword: '⚔️', rogue: '😈', archer: '🏹', priest: '🙏' }[c.id] || '✦';
     c.skills = (c.skills || []).map((s) => {
       s = typeof s === 'string' ? { id: s } : { ...s };
       s.stats = fixStats(s.stats);

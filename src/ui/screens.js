@@ -43,7 +43,9 @@ export class Screens {
     }
     const sel = D.classes.get(s.selectedClass);
     const lastCleared = [...(D.stageOrder || [])].reverse().find((id) => s.clearedStages.includes(id));
-    const narr = opts.townLines?.length ? opts.townLines.join('　') : D.story?.town?.[lastCleared || '_start'];
+    // 第 7 輪：本身帶「」的句子（例如新夥伴加入句）是第三人稱旁白，另起一行、不包進艾德的引號
+    const tls = opts.townLines || [], said = tls.filter((t) => !/「/.test(t)), told = tls.filter((t) => /「/.test(t));
+    const narr = tls.length ? said.join('　') : D.story?.town?.[lastCleared || '_start'];
     const branches = D.branches?.length ? D.branches : [{ id: '_', name: '天賦', nodes: [...D.talents.values()] }];
     const capNeed = D.talentRules?.capstone_requires_points_in_branch ?? 15;
     const rarity = (id) => (D.equipment.rarities || []).find((x) => x.id === id);
@@ -53,8 +55,8 @@ export class Screens {
     const campNew = opts.campItems?.length > 1 ? opts.campItems[opts.campItems.length - 1] : null;
     const el = this.mount(h(`<div class="screen town ui-block">
       <div class="edbox">
-        <div class="edname">🥷 ${esc(D.story?.narrator || '老巫師・艾德')}</div>
-        <div class="edline">「${esc(narr || '孩子，先暖暖身子吧。')}」</div>
+        <div class="edname">🥷 ${esc(D.story?.narrator || '老忍者・艾德')}</div>
+        ${narr || !told.length ? `<div class="edline">「${esc(narr || '孩子，先暖暖身子吧。')}」</div>` : ''}${told.map((t) => `<div class="edline told">${esc(t)}</div>`).join('')}
         ${campNew ? `<div class="campnew">🏕️ 營地多了：${esc(campNew)}</div>` : ''}
       </div>
       <div class="townpanel">

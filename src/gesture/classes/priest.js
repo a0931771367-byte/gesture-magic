@@ -56,6 +56,6 @@ export function createPriest() {
     id: "priest", update, reset,
     fast: () => null,
     tune(p) { if (p?.holdTime > 0) s.hold = Math.max(0.12, p.holdTime); },
-    state: () => ({ praying: s.t > 0, prayProgress: s.progress, holdTime: s.hold }),
+    state: () => ({ joined: s.lost < KEEP + RELEASE, praying: s.t > 0, prayProgress: s.progress, holdTime: s.hold }),
   };
 }

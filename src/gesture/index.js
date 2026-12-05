@@ -115,7 +115,7 @@ export function createGestureInput({
     if (fatigueHint) { const k = fatigueHint; fatigueHint = null; hint = { text: FATIGUE_TEXT[k], level: "rest", t: now }; emit({ type: "hint", text: FATIGUE_TEXT[k], level: "rest" }); }
 
     const ctx = {
-      L: H.L, R: H.R, dt, now, menu, emit,
+      L: H.L, R: H.R, dt, now, menu, emit, twoHand: !!recog.state?.()?.joined,
       hint: (text, level = "info") => { hint = { text, level, t: now }; emit({ type: "hint", text, level }); },
       cast: (skill, { aim = null, power, path, latencyMs } = {}) => {
         const cmd = { type: "cast", skill, aim: toAim(aim), source: "gesture", t: now };

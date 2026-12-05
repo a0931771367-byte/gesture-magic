@@ -112,7 +112,7 @@ async function startRun({ classId, stageId, input }) {
     const inp = game.inputMode, tut = tutFor(inp);
     game.hud.appendStory(tutorialLines(tut));
     const rest = introLines(data.story, stageId, { input: inp, classId, seen }).slice(intro.length);
-    game.hud.appendStory(tut.length ? rest.slice(-1) : rest);   // 教完只補最後一句（「快跑」這種開打前的句子打了 10 秒再出會出戲）；沒教學就全補（依實際輸入方式重挑）
+    game.hud.appendStory(rest);   // 第 7 輪：教完把剩下的開場句全部補上（之前只補最後一句，第一次玩會漏掉「媽媽在喊：快跑！」這類關鍵句）
     game.hud.setTriggers(triggerTutorials(data.story, { classId, input: inp, taught }));
   };
   sim.bus.on('boss:defeated', (e) => {
