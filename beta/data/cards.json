@@ -1953,42 +1953,42 @@
    "id": "stat_might",
    "kind": "stat",
    "name": "力量",
-   "desc": "全部傷害 +12%",
+   "desc": "全部傷害 +16%",
    "weight": 1.0,
    "levels": [
     [
      {
       "stat": "damage",
       "op": "mul",
-      "value": 0.12
+      "value": 0.16
      }
     ],
     [
      {
       "stat": "damage",
       "op": "mul",
-      "value": 0.12
+      "value": 0.16
      }
     ],
     [
      {
       "stat": "damage",
       "op": "mul",
-      "value": 0.12
+      "value": 0.16
      }
     ],
     [
      {
       "stat": "damage",
       "op": "mul",
-      "value": 0.12
+      "value": 0.16
      }
     ],
     [
      {
       "stat": "damage",
       "op": "mul",
-      "value": 0.12
+      "value": 0.16
      }
     ]
    ]
@@ -1997,42 +1997,42 @@
    "id": "stat_haste",
    "kind": "stat",
    "name": "急速",
-   "desc": "全部冷卻 −6%",
+   "desc": "全部冷卻 −8%",
    "weight": 1.0,
    "levels": [
     [
      {
       "stat": "cooldown",
       "op": "mul",
-      "value": -0.06
+      "value": -0.08
      }
     ],
     [
      {
       "stat": "cooldown",
       "op": "mul",
-      "value": -0.06
+      "value": -0.08
      }
     ],
     [
      {
       "stat": "cooldown",
       "op": "mul",
-      "value": -0.06
+      "value": -0.08
      }
     ],
     [
      {
       "stat": "cooldown",
       "op": "mul",
-      "value": -0.06
+      "value": -0.08
      }
     ],
     [
      {
       "stat": "cooldown",
       "op": "mul",
-      "value": -0.06
+      "value": -0.08
      }
     ]
    ]
@@ -2227,42 +2227,42 @@
    "id": "stat_vitality",
    "kind": "stat",
    "name": "活力",
-   "desc": "最大生命 +15%，立即回滿這次增加的量",
+   "desc": "最大生命 +20%，立即回滿這次增加的量",
    "weight": 1.0,
    "levels": [
     [
      {
       "stat": "max_hp",
       "op": "mul",
-      "value": 0.15
+      "value": 0.2
      }
     ],
     [
      {
       "stat": "max_hp",
       "op": "mul",
-      "value": 0.15
+      "value": 0.2
      }
     ],
     [
      {
       "stat": "max_hp",
       "op": "mul",
-      "value": 0.15
+      "value": 0.2
      }
     ],
     [
      {
       "stat": "max_hp",
       "op": "mul",
-      "value": 0.15
+      "value": 0.2
      }
     ],
     [
      {
       "stat": "max_hp",
       "op": "mul",
-      "value": 0.15
+      "value": 0.2
      }
     ]
    ]
