@@ -200,7 +200,7 @@ button.mini { padding: 3px 10px; font-size: .85rem; }
 #hud .toast .spk { display: block; font-size: .8rem; color: var(--gold); margin-bottom: 2px; }
 
 /* 劇情部：教學字幕播放時，手勢提示的「下一步」文字讓位（左右手色塊保留） */
-body.story-teaching #gesture-hint .gh-next { visibility: hidden; }
+body.story-teaching #gesture-hint .gh-next:not(.fail):not(.ok):not(.rest) { visibility: hidden; }   /* 教學字幕時藏「下一步」提示，但辨識失敗／成功／休息回饋照常顯示 */
 
 /* 第 6 輪：結算畫面的艾德串場句 */
 .result .edres { margin: 10px 0 4px; padding: 8px 12px; border-left: 3px solid #ffd36b; background: rgba(255,211,107,.08); text-align: left; font-size: 15px; line-height: 1.6; color: #f3e6c4; }

@@ -186,7 +186,7 @@ function wireCommands() {
 // ---------- 手勢（手勢互動部的模組） ----------
 async function startGesture(classId) {
   const loader = gestureModules['./gesture/index.js'];
-  if (!loader) { game.hud.toast('手勢模組還沒整合，先用鍵盤滑鼠玩'); return; }
+  if (!loader) { game.hud.notice('手勢模組還沒整合，先用鍵盤滑鼠玩'); return; }
   try {
     const mod = await loader();
     const video = document.getElementById('video');
@@ -205,7 +205,7 @@ async function startGesture(classId) {
     game.inputMode = 'gesture';
   } catch (e) {
     console.warn('[gesture] 啟動失敗，改用鍵盤', e);
-    game.hud.toast('攝影機無法啟動，已切換成鍵盤滑鼠');
+    game.hud.notice('攝影機無法啟動，已切換成鍵盤滑鼠');
     game.inputMode = 'keyboard';
   }
 }
