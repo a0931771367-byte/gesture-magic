@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { buildWorld } from './world.js';
 import { buildEnemyAtlas } from './atlas.js';
-import { BillboardBatch, GlowBatch } from './billboards.js';
+import { BillboardBatch, GlowBatch, SpriteFXBatch, FX_CELL } from './billboards.js';
 import { buildCamp } from './camp.js';
 import { Effects } from './fx.js';
 
@@ -49,6 +49,7 @@ export class GameView {
     this.shadows = new THREE.InstancedMesh(shGeo, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false }), sim.maxEnemies + 120);
     this.shadows.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.shadows.frustumCulled = false; scene.add(this.shadows);
     this.glow = new GlowBatch(scene, 600);
+    this.sfx = new SpriteFXBatch(scene, 256);   // 美術部技能貼圖（讀不到圖就不畫）
     // 經驗寶石
     this.gemMesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x3a5a90, emissiveIntensity: 0.8, flatShading: true }), 400);
     this.gemMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.gemMesh.frustumCulled = false; scene.add(this.gemMesh);
@@ -84,7 +85,7 @@ export class GameView {
     this.corpses.length = 0; this.damageTexts.length = 0;
     const b = sim.bus;
     this.offs = [
-      b.on('fx:explode', (e) => { this.fx.explode(e.x, e.y, e.z, e.r, SKILL_COLOR[e.skill] ?? 0xffa040, Math.hypot(e.x - sim.player.x, e.z - sim.player.z)); if (e.skill === 'meteor') this.addShake(0.6); }),
+      b.on('fx:explode', (e) => { this.fx.explode(e.x, e.y, e.z, e.r, SKILL_COLOR[e.skill] ?? 0xffa040, Math.hypot(e.x - sim.player.x, e.z - sim.player.z)); this.sfx.flash(e.x, (e.y || 0) + 0.8, e.z, Math.min(9, (e.r || 2) * 1.6), e.skill === 'meteor' ? FX_CELL.seal : FX_CELL.impact, e.skill === 'meteor' ? 0.6 : 0.35); if (e.skill === 'meteor') this.addShake(0.6); }),
       b.on('fx:lightning', (e) => { this.fx.lightning(e.points, e.small); if (!e.small) this.addShake(0.15); }),
       b.on('fx:ice', (e) => this.fx.iceWall(e.x, e.z, e.w, e.angle, sim.skillStats('ice')?.duration || 5)),
       b.on('fx:rift', (e) => { this.fx.rift(e.points); if (e.hits) this.addShake(0.12); }),
@@ -190,7 +191,7 @@ export class GameView {
     this.world.update?.(sim.time);
     // 特效強度：舒適度設定 ×（魔王倒下後到結算前壓到 35%，讓死亡演出不被技能特效蓋住）
     const fxk = (settings.fxIntensity ?? 1) * (sim.victoryAt ? 0.35 : 1);
-    this.fx.setIntensity(fxk); this.fx.wallGain = sim.victoryAt ? 0.15 : 1; if (this.glow) this.glow.uGain.value = fxk;
+    this.fx.setIntensity(fxk); this.fx.wallGain = sim.victoryAt ? 0.15 : 1; if (this.glow) this.glow.uGain.value = fxk; if (this.sfx) this.sfx.uGain.value = fxk;
     // 環境粒子：起火房子冒出的火星、空中飄的餘燼
     if (this.world.emberColor != null) {
       this.emberT = (this.emberT || 0) + dt;
@@ -252,8 +253,17 @@ export class GameView {
 
     // 投射物、環繞光球、追蹤彈：加亮光點
     const g = this.glow; g.begin();
+    const sf = this.sfx; sf.begin();
     for (const pr of sim.projectiles.active) {
       const col = SKILL_COLOR[pr.skill] ?? 0xffffff;
+      if (sf.ready) {   // 貼圖本體疊在光點上
+        if (pr.owner === 'enemy') sf.push(pr.x, pr.y, pr.z, pr.size * 2.6, pr.size * 2.6, FX_CELL.enemyshot, t * 3);
+        else if (pr.skill === 'fire') sf.push(pr.x, pr.y, pr.z, pr.size * 3, pr.size * 3, FX_CELL.spiritfire, t * 2);
+        else if (pr.skill === 'wind') sf.push(pr.x, pr.y, pr.z, pr.size * 3.4, pr.size * 3.4, FX_CELL.windblade);
+        else if (pr.skill === 'rift_wave') sf.push(pr.x, pr.y, pr.z, pr.size * 3.4, pr.size * 3.4, FX_CELL.rift);
+        else if (pr.skill === 'meteor') sf.push(pr.x, pr.y, pr.z, 7, 7, FX_CELL.meteor);
+        else if (pr.skill === 'booger') sf.push(pr.x, pr.y, pr.z, pr.size * 2.6, pr.size * 2.6, FX_CELL.booger, t * 4);
+      }
       if (pr.skill === 'wind' || pr.skill === 'rift_wave') { const w = pr.size * 2, n = 5; const px = -pr.vz, pz = pr.vx, L = Math.hypot(px, pz) || 1; for (let i = 0; i < n; i++) { const o = (i / (n - 1) - 0.5) * w; g.push(pr.x + px / L * o, pr.y, pr.z + pz / L * o, 1.2, col); } }
       else if (pr.skill === 'arrow') { for (let i = 0; i < 4; i++) g.push(pr.x - pr.vx * 0.006 * i, pr.y, pr.z - pr.vz * 0.006 * i, pr.full ? 1.2 : 0.6, col); }
       else if (pr.skill === 'meteor') g.push(pr.x, pr.y, pr.z, 10, col);
@@ -283,7 +293,7 @@ export class GameView {
       g.push(this.bigChest.position.x, 1.8, this.bigChest.position.z, 6, 0xffd36b);
     }
     if (chest) { this.chestMesh.material.color.set({ bronze: 0xb87333, silver: 0xd8e0ec, gold: 0xffc83a, boss: 0xff6ad5 }[chest.quality] || 0xd8a040); this.chestMesh.position.set(chest.x, 0.5 + Math.sin(t * 3) * 0.1, chest.z); this.chestMesh.rotation.y = t; g.push(chest.x, 1, chest.z, 4, 0xffd36b); }
-    g.end();
+    g.end(); sf.end(dt);
 
     // 光環與祭壇
     const aura = [...sim.weapons.values()].find((w) => w.card.weapon.behavior === 'aura');

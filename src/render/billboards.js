@@ -123,3 +123,64 @@ export class GlowBatch {
   }
   end() { this.mesh.count = this.n; this.mesh.instanceMatrix.needsUpdate = true; this.aColor.needsUpdate = true; }
 }
+
+// 美術部：技能特效貼圖（投射物本體、爆炸閃光）。一張 4×3 格的加亮圖集 assets/fx/fx.png，1 個 draw call。
+// 圖集讀不到時整批不畫，原本的光點照常顯示，所以不影響遊戲。
+export const FX_CELL = { spiritfire: 0, lightning: 1, windblade: 2, ice: 3, meteor: 4, rift: 5, impact: 6, booger: 7, enemyshot: 8, seal: 9 };
+const SFX_VERT = /* glsl */`
+attribute vec4 aData; attribute vec2 aSize; attribute float aAlpha;
+uniform vec2 uGrid; varying vec2 vUv; varying float vA; varying float vNear;
+void main(){
+  vec3 c = instanceMatrix[3].xyz;
+  vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+  vec3 u = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+  float cs = cos(aData.y), sn = sin(aData.y);
+  vec2 p = vec2(position.x * aSize.x, position.y * aSize.y);
+  p = vec2(p.x * cs - p.y * sn, p.x * sn + p.y * cs);
+  vec4 mv = viewMatrix * vec4(c + r * p.x + u * p.y, 1.0);
+  gl_Position = projectionMatrix * mv;
+  vNear = clamp((-(viewMatrix * vec4(c, 1.0)).z - 1.2) / 3.5, 0.15, 1.0);
+  float cell = aData.x; vec2 cr = vec2(mod(cell, uGrid.x), floor(cell / uGrid.x));
+  vUv = (cr + vec2(uv.x, 1.0 - uv.y)) / uGrid; vUv.y = 1.0 - vUv.y; vA = aAlpha;
+}`;
+const SFX_FRAG = /* glsl */`
+uniform sampler2D uMap; uniform float uGain; varying vec2 vUv; varying float vA; varying float vNear;
+void main(){ vec4 t = texture2D(uMap, vUv); float a = t.a * vA * vNear * uGain; if (a < 0.01) discard; gl_FragColor = vec4(t.rgb * a, a); }`;
+export class SpriteFXBatch {
+  constructor(scene, capacity = 256, baseUrl = './') {
+    this.capacity = capacity; this.ready = false; this.fading = [];
+    const geo = new THREE.PlaneGeometry(1, 1);
+    this.aData = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4).setUsage(THREE.DynamicDrawUsage);
+    this.aSize = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 2), 2).setUsage(THREE.DynamicDrawUsage);
+    this.aAlpha = new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1).setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('aData', this.aData); geo.setAttribute('aSize', this.aSize); geo.setAttribute('aAlpha', this.aAlpha);
+    this.uGain = { value: 1 };
+    this.mat = new THREE.ShaderMaterial({ uniforms: { uMap: { value: null }, uGrid: { value: new THREE.Vector2(4, 3) }, uGain: this.uGain }, vertexShader: SFX_VERT, fragmentShader: SFX_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    this.mesh = new THREE.InstancedMesh(geo, this.mat, capacity);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.frustumCulled = false; this.mesh.count = 0; this.mesh.renderOrder = 6; this.mesh.visible = false;
+    scene.add(this.mesh);
+    this.m = new THREE.Matrix4(); this.n = 0;
+    new THREE.TextureLoader().load(baseUrl + 'assets/fx/fx.png', (tex) => {
+      tex.colorSpace = THREE.SRGBColorSpace; this.mat.uniforms.uMap.value = tex; this.ready = true; this.mesh.visible = true;
+    }, undefined, () => console.warn('[fx] 讀不到 assets/fx/fx.png，用程式光點'));
+  }
+  begin() { this.n = 0; }
+  push(x, y, z, w, h, cell, rot = 0, alpha = 1) {
+    if (!this.ready || this.n >= this.capacity) return;
+    const i = this.n++;
+    this.m.makeTranslation(x, y, z); this.mesh.setMatrixAt(i, this.m);
+    this.aData.array[i * 4] = cell; this.aData.array[i * 4 + 1] = rot;
+    this.aSize.array[i * 2] = w; this.aSize.array[i * 2 + 1] = h; this.aAlpha.array[i] = alpha;
+  }
+  // 一次性的閃光（爆炸、命中）：會自己放大淡出
+  flash(x, y, z, size, cell = FX_CELL.impact, life = 0.35) { if (this.ready && this.fading.length < 64) this.fading.push({ x, y, z, size, cell, life, t: 0, rot: Math.random() * 6.28 }); }
+  end(dt = 0) {
+    for (let k = this.fading.length - 1; k >= 0; k--) {
+      const f = this.fading[k]; f.t += dt; const u = f.t / f.life;
+      if (u >= 1) { this.fading.splice(k, 1); continue; }
+      const s = f.size * (0.6 + 0.6 * u); this.push(f.x, f.y, f.z, s, s, f.cell, f.rot, 1 - u * u);
+    }
+    this.mesh.count = this.n; this.mesh.instanceMatrix.needsUpdate = true;
+    this.aData.needsUpdate = this.aSize.needsUpdate = this.aAlpha.needsUpdate = true;
+  }
+}
