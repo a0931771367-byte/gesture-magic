@@ -756,7 +756,7 @@ const ZONE_UPDATE = {
   defend(sim, z, dt) {
     const p = sim.player, inside = Math.hypot(p.x - z.x, p.z - z.z) < z.r + PLAYER_RADIUS;
     if (z.done) return;
-    z.prog = Math.max(0, z.prog + (inside ? dt : -dt * 0.5));
+    z.prog = Math.max(0, z.prog + (inside ? dt : 0));   // 第 6 輪：離開圈子只暫停，不倒退
     z.inside = inside;
     z.acc += z.rate * dt;
     while (z.acc >= 1) { z.acc -= 1; const a = sim.rng.range(0, Math.PI * 2), r = z.r + sim.rng.range(10, 14); sim.spawnEnemy(z.enemy, { x: z.x + Math.cos(a) * r, z: z.z + Math.sin(a) * r, hpMul: z.hpMul * (sim.stage.hpMul ?? 1), xpMul: 0.6 }); }

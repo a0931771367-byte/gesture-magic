@@ -32,7 +32,7 @@ export function createKeyboardInput({ bus, element = window, getContext }) {
     if (k === 'Shift') bus.emit({ type: 'dodge', source: 'keyboard' });
     if (k === 'f') bus.emit({ type: 'interact', source: 'keyboard' });
     if (k === 'r' && c.state === 'levelup') { bus.emit({ type: 'reroll', source: 'keyboard', at: performance.now() }); return; }
-    if (k === 'x' || k === 'r') {
+    if (k === 'x') {   // 第 6 輪：R 只用來重抽，戰鬥中誤按不會甩鏡頭
       // 快速轉身 180°：設定可選 平滑（0.25 秒）／瞬間／淡出淡入（瞬間轉＋黑幕眨一下，最不暈）
       const mode = c.turnMode || 'smooth';
       if (mode === 'smooth') turnLeft = Math.PI;

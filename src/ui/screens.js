@@ -116,9 +116,9 @@ export class Screens {
 
   // ---------- 升級選卡 ----------
   // pending：這次升級後還有幾次升級排隊（一次撿到大經驗球會連升）
-  showLevelUp(choice, onPick, owned, pending = 0, { lockMs = 600, input = 'keyboard', data = this.data, rerolls = 0, onReroll } = {}) {
+  showLevelUp(choice, onPick, owned, pending = 0, { lockMs = 600, input = 'keyboard', data = this.data, rerolls = 0, onReroll, classId } = {}) {
     const ownedLv = new Map((owned || []).map((c) => [c.id, c.level]));
-    const evos = [...data.cards.values()].filter((c) => c.type === 'evolution');
+    const evos = [...data.cards.values()].filter((c) => c.type === 'evolution' && (!c.class || c.class === classId));
     const from = (o) => o.from ?? o.level - (o.steps || 1);
     const levelDesc = (o) => {
       if (o.card.type === 'fallback' || o.card.type === 'evolution') return o.card.desc || '';

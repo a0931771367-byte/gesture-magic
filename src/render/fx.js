@@ -201,6 +201,7 @@ export class Effects {
   // 魔王技能預警：紅色外圈＋由內往外填滿的圓（填滿那一刻落下）
   hazard(x, z, r, delay) {
     this.rings.take(delay, x, 0.09, z, 0xff3030, (it, k) => { it.s = r; it.a = 0.55 + 0.35 * Math.abs(Math.sin(k * 10)); });
+    this.rings.take(delay, x, 0.095, z, 0xffffff, (it) => { it.s = r * 1.04; it.a = 0.5; });   // 白色外框：焦土地面上也看得清楚
     this.discs.take(delay, x, 0.065, z, 0xff3a20, (it) => { it.s = r; it.a = 0.16; });             // 整個圈內先填色：站在裡面低頭就看得到
     this.discs.take(delay, x, 0.07, z, 0xff2020, (it, k) => { it.s = r * k; it.a = 0.18 + 0.2 * k; }); // 由內往外長＝倒數
   }
@@ -220,13 +221,14 @@ export class Effects {
   classZone(zone) {
     const { x, z, r, id, kind } = zone, on = () => zone.alive !== false && zone.id === id && !zone.fired && zone.t < zone.life;
     if (kind === 'mine') {
-      this.discs.take(zone.life, x, 0.07, z, 0x9be15d, (it) => { it.s = 0.55 + 0.08 * Math.sin(it.t * 6); it.a = on() ? 0.85 : 0; });
-      this.rings.take(zone.life, x, 0.08, z, 0x9be15d, (it) => { it.s = r; it.a = on() ? 0.25 + 0.2 * Math.abs(Math.sin(it.t * 3)) : 0; });
+      this.discs.take(zone.life, x, 0.07, z, 0x1f4a08, (it) => { it.s = 0.55 + 0.08 * Math.sin(it.t * 6); it.a = on() ? 0.85 : 0; });
+      this.rings.take(zone.life, x, 0.08, z, 0xe8ff9a, (it) => { it.s = r; it.a = on() ? 0.45 + 0.3 * Math.abs(Math.sin(it.t * 3)) : 0; });
     } else if (kind === 'pool') {
-      this.discs.take(zone.life, x, 0.06, z, 0x6fbf2a, (it, k) => { it.s = r; it.a = on() ? 0.32 * Math.min(1, (1 - k) * 6) : 0; if (on() && Math.random() < 0.3) this.particles.burst(x + (Math.random() - 0.5) * r * 1.5, 0.2, z + (Math.random() - 0.5) * r * 1.5, 0x9be15d, 1, 0.8, 0.9, 0.6, -1.5); });
+      this.rings.take(zone.life, x, 0.075, z, 0x2a3d0a, (it) => { it.s = r; it.a = on() ? 0.7 : 0; });
+      this.discs.take(zone.life, x, 0.06, z, 0x7a3fbf, (it, k) => { it.s = r; it.a = on() ? 0.3 * Math.min(1, (1 - k) * 6) : 0; if (on() && Math.random() < 0.3) this.particles.burst(x + (Math.random() - 0.5) * r * 1.5, 0.2, z + (Math.random() - 0.5) * r * 1.5, 0x9be15d, 1, 0.8, 0.9, 0.6, -1.5); });
     } else if (kind === 'rain') {
-      this.rings.take(zone.life, x, 0.09, z, 0xffe27a, (it, k) => { it.s = r; it.a = on() ? 0.6 * Math.min(1, (1 - k) * 6) : 0; });
-      this.discs.take(zone.life, x, 0.06, z, 0xffe27a, (it, k) => { it.s = r; it.a = on() ? 0.12 : 0; if (on()) for (let i = 0; i < 2; i++) { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * r; this.particles.burst(x + Math.cos(a) * d, 6, z + Math.sin(a) * d, 0xffe27a, 1, 0.5, 0.35, 0.35, 40); } });
+      this.rings.take(zone.life, x, 0.09, z, 0x7ff0ff, (it, k) => { it.s = r; it.a = on() ? 0.6 * Math.min(1, (1 - k) * 6) : 0; });
+      this.discs.take(zone.life, x, 0.06, z, 0x7ff0ff, (it, k) => { it.s = r; it.a = on() ? 0.12 : 0; if (on()) for (let i = 0; i < 2; i++) { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * r; this.particles.burst(x + Math.cos(a) * d, 6, z + Math.sin(a) * d, 0x7ff0ff, 1, 0.5, 0.35, 0.35, 40); } });
     } else if (kind === 'rift_linger') {
       this.rift(zone.points, zone.life, 0.45);
     }
@@ -236,11 +238,11 @@ export class Effects {
     const cs0 = Math.cos(angle), sn0 = Math.sin(angle);
     const m = this.walls.take(life, (mm, k, dt) => {
       const grow = Math.min(1, (k * life) / 0.25), fade = k > 0.9 ? (1 - k) / 0.1 : 1;
-      mm.scale.set(1, grow * fade, 1); mm.material.opacity = 0.55 * fade * (this.wallGain ?? 1);
+      mm.scale.set(1, grow * fade, 1); mm.material.opacity = 0.42 * fade * (this.wallGain ?? 1);
     });
     const n = Math.min(24, Math.round(w)), cs = Math.cos(angle), sn = Math.sin(angle);
     for (let i = 0; i < n; i++) {
-      const t = (i - (n - 1) / 2) * (w / n), h = 2.2 + Math.random() * 1.4;
+      const t = (i - (n - 1) / 2) * (w / n), h = 0.9 + Math.random() * 0.4;   // 第 6 輪：冰牆壓到腰高，不擋視線
       this.tmp.position.set(t * cs, h / 2, t * sn); this.tmp.scale.set(w / n * 1.05, h, 0.9); this.tmp.rotation.set(0, -angle, (Math.random() - 0.5) * 0.15); this.tmp.updateMatrix();
       m.setMatrixAt(i, this.tmp.matrix);
     }
@@ -261,7 +263,8 @@ export class Effects {
     for (const p of points) this.particles.burst(p.x, 1.2, p.z, 0xd8b4ff, 2, 4, 0.5, 0.6);
   }
   meteorWarn(x, z, r, delay) {
-    this.rings.take(delay, x, 0.1, z, 0xff5a2a, (it, k) => { it.s = r * (1.15 - k * 0.15); it.a = (0.3 + 0.5 * Math.abs(Math.sin(k * 14))) * k; });
+    this.rings.take(delay, x, 0.1, z, 0xbfe6ff, (it, k) => { it.s = r * (1.15 - k * 0.15);   // 第 6 輪：自己的隕石用白藍，紅橘只留給會傷人的
+ it.a = (0.3 + 0.5 * Math.abs(Math.sin(k * 14))) * k; });
     const rock = this.meteorRock.take(delay, (mm, k) => { mm.position.set(x + 12 * (1 - k), 40 * (1 - k) + 1, z - 10 * (1 - k)); mm.rotation.x += 0.1; mm.rotation.z += 0.07; });
     rock.position.set(x + 12, 40, z - 10);
   }

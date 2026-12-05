@@ -75,7 +75,7 @@ async function startRun({ classId, stageId, input }) {
   sim.bus.on('choice:open', (c) => {
     game.choiceOpenedAt = performance.now();   // 防誤觸：開啟後 450ms 內、或開啟前就按下的鍵不算
     game.hud.setChoosing(true); game.gesture?.setMenu?.(true);
-    game.screens.showLevelUp(c, (i) => game.bus.emit({ type: 'choose', index: i, source: 'mouse', at: performance.now() }), sim.cards.summary(), sim.pendingLevels, { lockMs: c.rerolled ? 250 : CHOOSE_LOCK_MS, input: game.inputMode, data, rerolls: sim.rerolls, onReroll: () => game.bus.emit({ type: 'reroll', source: 'mouse', at: performance.now() }) });
+    game.screens.showLevelUp(c, (i) => game.bus.emit({ type: 'choose', index: i, source: 'mouse', at: performance.now() }), sim.cards.summary(), sim.pendingLevels, { lockMs: c.rerolled ? 250 : CHOOSE_LOCK_MS, input: game.inputMode, data, classId: sim.classId, rerolls: sim.rerolls, onReroll: () => game.bus.emit({ type: 'reroll', source: 'mouse', at: performance.now() }) });
   });
   sim.bus.on('choice:made', () => { if (sim.state === 'playing') { game.screens.clear(); game.hud.setChoosing(false); game.gesture?.setMenu?.(false); } });
   sim.bus.on('run:end', (r) => setTimeout(() => endRun(r), r.victory ? 1600 : 1100));

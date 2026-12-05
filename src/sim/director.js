@@ -86,7 +86,7 @@ export class Director {
     // 否則強力流派秒清整片時，保底會每幀瞬間補滿 → 無限刷經驗（v1.3 實測有局刷到 1.7 萬殺、82 級）
     const bossOn = sim.enemies.active.some((e) => e.boss);
     const deficit = Math.max(0, (min || 0) - sim.enemies.count);
-    this.topupAcc = Math.min((this.topupAcc || 0) + dt * (this.rules.topup_per_second ?? 8) * (bossOn ? 3 : deficit > 30 ? 1.6 : 1), bossOn ? 16 : 12);   // 魔王戰補得快一點：魔王戰要是全場最滿的時候
+    this.topupAcc = Math.min((this.topupAcc || 0) + dt * (this.rules.topup_per_second ?? 8) * (bossOn ? 1 : deficit > 30 ? 1.6 : 1), 12);   // 第 6 輪：魔王戰不再加速補怪，讓玩家看清楚魔王的預警
     if (lastActive) this.lastTopup = lastActive;
     const src = lastActive || this.lastTopup;   // 串流剛好空檔（例如魔王戰）也照樣補，用最近一段的怪
     if (min && src && sim.enemies.count < min) {
