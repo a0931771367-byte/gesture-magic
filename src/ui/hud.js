@@ -36,6 +36,7 @@ export class Hud {
   }
   resize() { this.el.overlay.width = innerWidth; this.el.overlay.height = innerHeight; }
   setup(sim, settings = {}) {
+    this.tq = new ToastQueue(); this.surgeUntil = 0;   // 每局重建提示佇列
     this.sim = sim; this.settings = settings;
     const skills = sim.classDef.skills;
     this.el.skills.innerHTML = skills.map((s, i) => `<div class="sk" data-id="${s.id}"><div class="ic">${s.icon || '✦'}</div><div class="key">${s.key === 'space' ? '␣' : s.key && s.key.length === 1 ? s.key : ['click', 'hold', 'drag'].includes(s.key) ? '🖱' : ''}</div><div class="cd"></div><div class="nm">${s.name}</div></div>`).join('');
@@ -45,10 +46,10 @@ export class Hud {
     const b = sim.bus;
     b.on('player:hurt', (e) => { this.hurtA = 0.8 * (this.settings.hurtVignette ?? 1); this.hurtFrom = e.fromX != null ? { x: e.fromX, z: e.fromZ } : null; });
     const story = sim.data?.story;
-    b.on('boss:spawn', (e) => { const bt = bossToast(story, e.enemy, 'spawn'); if (bt) setTimeout(() => this.tq.push({ ...bt, keep: true }), 2700); });
-    b.on('boss:enrage', (e) => { const en = sim.enemies?.active?.find?.((x) => x.id === e.id); const bt = en && bossToast(story, en.def?.id || en.type, 'enrage'); if (bt) this.tq.push({ ...bt, tag: 'enrage', boss: e.id }); });
+    b.on('boss:spawn', (e) => { this.tq.suspend(); const bt = bossToast(story, e.enemy, 'spawn'); if (bt) this.tq.push({ ...bt, delay: 2.7 }); });   // 大字「XXX 出現了！」演完再出台詞（遊戲時間）
+    b.on('boss:enrage', (e) => { const en = sim.enemies?.active?.find?.((x) => x.id === e.id); const bt = en && bossToast(story, en.type || en.def?.id, 'enrage'); if (bt) this.tq.push({ ...bt, tag: 'enrage', boss: e.id, delay: 1.5 }); });
     b.on('boss:spawn', (e) => { this.el.toast.classList.remove('show'); this.toastT = 0; this.splash(`${e.name} 出現了！`, '#ff6a6a', 'boss'); this.root.classList.add('boss-intro'); setTimeout(() => this.root.classList.remove('boss-intro'), 2600); });
-    b.on('elite:spawn', (e) => this.toast(`⚠️ 精英：${e.name}`, undefined, 2));
+    b.on('elite:spawn', (e) => this.toast(`⚠️ 精英：${e.name}`, undefined, 3));
     b.on('chest:open', (e) => {
       // 同一張卡連升多級合併成「Lv1→4」
       const byId = new Map(); for (const u of e.upgrades || []) { const o = byId.get(u.id); if (o) o.to = u.level; else byId.set(u.id, { u, from: u.level - 1, to: u.level }); }
@@ -64,8 +65,8 @@ export class Hud {
     b.on('boss:enrage', () => this.splash('魔王狂暴了！', '#ff4a4a'));
     b.on('boss:summon', () => this.toast('👑 魔王召喚了手下！', 1.8));
     b.on('event:spawn', (e) => {
-      const st = eventToast(story, e.kind);   // 劇情部的一句話取代「名稱：說明」，不出兩則
-      if (st) this.toast(`${st.priority >= 3 ? '❗' : '✨'} ${st.text}`, undefined, st.priority);
+      const st = eventToast(story, e.kind, { duration: e.duration ?? { altar: 40, merchant: 25 }[e.kind] });   // 劇情部的一句話取代「名稱：說明」，不出兩則
+      if (st) this.tq.push({ ...st, text: `${st.priority >= 3 ? '❗' : '✨'} ${st.text}` });
       else if (e.kind === 'altar') this.toast('✨ 前方出現回復祭壇', undefined, 1);
       else if (e.name) this.toast(`❗ ${e.name}${e.desc && !e.fallback ? `：${e.desc}` : ''}`, 3.2);
     });
@@ -93,7 +94,7 @@ export class Hud {
   // 升級選卡時把戰鬥資訊收起來（魔王血條、提示、箭頭、雷達、準心），只留選卡畫面
   setChoosing(on) {
     this.choosing = !!on; this.root.classList.toggle('choosing', this.choosing);
-    if (on) { this.el.toast.classList.remove('show'); this.toastT = 0; }
+    if (on) { this.el.toast.classList.remove('show'); this.toastT = 0; this.tq?.suspend(); }
   }
   // 選完卡的回饋：「已選：XXX Lv2」
   picked(card, level) {
@@ -118,7 +119,8 @@ export class Hud {
   // 淡出淡入轉身：黑幕眨一下（0.18 秒）
   blink() { const b = this.root.querySelector('.blink'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
   // 劇情部建議：所有 toast 進同一個佇列，一次一則、間隔 2.5 秒、選卡／開場字幕時延後、過時的丟掉
-  toast(text, sec, priority = 2, keep = false) { if (this.sim?.introHold > this.sim?.time) return; this.tq?.push({ text, sec, priority, keep }); }
+  toast(text, sec, priority = 2, keep = false) { this.tq?.push({ text, sec, priority, keep }); }
+  retextStory(lines) { (this.storyQ || []).forEach((l, i) => { if (lines[i]) l.t = lines[i].text; }); }
   showToastItem(it) { const e = (t) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); this.el.toast.innerHTML = (it.speaker ? `<small class="spk">${e(it.speaker)}</small>` : '') + e(it.text); this.el.toast.classList.add('show'); this.toastT = it.left; }
 
   update(dt, view, aim) {
@@ -152,7 +154,8 @@ export class Hud {
     this.tickStory(dt);
     set('shield', !!this.sim.player.shield, (v) => this.root.classList.toggle('shielded', v));
     if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) el.toast.classList.remove('show'); }
-    const it = this.tq?.update(dt, { blocked: this.choosing || !!this.storyQ?.length || this.sim?.state !== 'playing', surge: (this.sim?.time || 0) < this.surgeUntil });
+    const frozen = this.choosing || this.sim?.state !== 'playing';   // 選卡、暫停：佇列時間停住
+    const it = this.tq?.update(frozen ? 0 : dt, { blocked: frozen || this.sim?.introHold > this.sim?.time, surge: (this.sim?.time || 0) < this.surgeUntil });
     if (it) this.showToastItem(it);
     if (aim) { el.cross.style.left = `${aim.x * 100}%`; el.cross.style.top = `${aim.y * 100}%`; }
     this.drawOverlay(view);

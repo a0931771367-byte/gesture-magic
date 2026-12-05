@@ -14,7 +14,7 @@ import { Screens } from './ui/screens.js';
 import { createSaveStore } from './meta/save.js';
 import { metaMods, applyRunResult } from './meta/meta.js';
 import { PerfMonitor } from './debug/perf.js';
-import { introLines, outroLines, townLines, defeatLine } from './story/storyRuntime.js';
+import { introLines, outroLines, endingLines, townLines, defeatLine } from './story/storyRuntime.js';
 
 const Q = new URLSearchParams(location.search);
 const qn = (k, d) => (Q.has(k) ? Number(Q.get(k)) : d);
@@ -85,27 +85,41 @@ async function startRun({ classId, stageId, input }) {
   });
   sim.bus.on('choice:made', () => { if (sim.state === 'playing') { game.screens.clear(); game.hud.setChoosing(false); game.gesture?.setMenu?.(false); } });
   sim.bus.on('run:end', (r) => setTimeout(() => endRun(r), r.victory ? 1600 : 1100));
-  const seen = save.clearedStages.includes(stageId);   // 通關過：只播 introShort 一句
+  // 劇情部 v3：這關開場看過一次（不論輸贏）就只播 introShort；該職業×輸入還沒教過的操作插進教學句（停 3.5 秒）
+  const storyOpts = (inp) => ({ input: inp, classId, seen: (save.storySeenIntro || []).includes(stageId), taught: save.taught || [] });
+  const intro = introLines(data.story, stageId, storyOpts(input));
+  const markStory = (keys) => store.update((s) => { s.storySeenIntro = [...new Set([...(s.storySeenIntro || []), stageId])]; s.taught = [...new Set([...(s.taught || []), ...keys])]; });
+  markStory(intro.taughtKeys);
   game.hud.splash(sim.stage.name || stageId, '#ffd36b');
-  game.hud.storyLines(introLines(data.story, stageId, { input, classId, seen }), 2.4, 1.7);   // 依職業、手勢／鍵盤挑句；教學句停 3.5 秒
+  game.hud.storyLines(intro.lines, 2.4, 1.7);
   sim.bus.on('boss:defeated', (e) => {
     game.slowmo = 1.2;                                             // 魔王倒下：1.2 秒慢動作
     game.bossFocus = { x: e.x, z: e.z, t: 0 };                     // 鏡頭緩轉 0.45 秒對準倒下的魔王，保證看得到
     game.hud.storyLines(outroLines(data.story, stageId, { input, classId }), 2.2, 1.0);
   });
-  if (input === 'gesture') await startGesture(classId);
-  else stopGesture();
+  if (input === 'gesture') {
+    await startGesture(classId);
+    if (game.inputMode !== input && game.sim === sim) {   // 手勢啟動失敗退回鍵盤：教學句換成鍵盤版
+      const kb = introLines(data.story, stageId, storyOpts(game.inputMode));
+      game.hud.retextStory(kb.lines); markStory(kb.taughtKeys);
+    }
+  } else stopGesture();
 }
 
 function endRun(result) {
   if (game.sim?.result !== result) return;
   let metaOut = { levelsGained: 0, newUnlocks: [] };
+  const firstClear = result.victory && !game.store.get().clearedStages.includes(result.stage);
+  const bossAlive = game.sim?.enemies?.active?.find?.((e) => e.boss && !e.def?.guardian && e.hp > 0);
   if (!Q.has('stress')) game.store.update((s) => { metaOut = applyRunResult(s, result, game.data); });
   game.pendingClassUnlock = metaOut.newUnlocks?.find((u) => game.data.classes.has(u)) || null;
   const rc = game.runConfig || {}, story = game.data.story, stInfo = game.data.stages.get(result.stage);
   window.__lastResult = { ...result, perf: game.perf.report() };
   game.hud.setChoosing(false);
-  game.screens.showResult({ ...result, outro: result.victory ? outroLines(story, result.stage, rc) : [defeatLine(story, { chapter: stInfo?.chapter ?? 0, vars: result.bossTime && result.time < result.bossTime ? { time: `${Math.floor(result.time / 60)}:${String(Math.floor(result.time % 60)).padStart(2, '0')}`, toBoss: Math.round(result.bossTime - result.time) } : {} })].filter(Boolean) }, metaOut, (again) => {
+  // 劇情部：勝利＝outro（第一次打倒最終魔王再接結局字幕）；死亡＝打到魔王報剩餘血量，否則章節提示（不連續同一句）
+  const defeat = result.victory ? '' : defeatLine(story, { chapter: stInfo?.chapter ?? 0, vars: bossAlive ? { bossHp: Math.max(1, Math.round(bossAlive.hp / bossAlive.maxHp * 100)) } : {}, last: game.lastDefeat });
+  if (defeat) game.lastDefeat = defeat;
+  game.screens.showResult({ ...result, outro: result.victory ? [...outroLines(story, result.stage, rc), ...endingLines(story, { stageId: result.stage, firstClear })] : [defeat].filter(Boolean) }, metaOut, (again) => {
     if (again === 'next' && result.nextStage) startRun({ ...game.runConfig, stageId: result.nextStage });
     else if (again) startRun(game.runConfig);
     else { game.sim = null; game.view.detach(); showTown(); }
