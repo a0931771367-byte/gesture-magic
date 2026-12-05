@@ -68,6 +68,14 @@ describe('升級與技能卡', async () => {
     expect(sim.state).toBe('playing'); expect(sim.player.level).toBe(lv);
     expect(ov.length).toBe(n + 1); expect(sim.overflowDmg).toBeCloseTo(0.01 * (n + 1)); expect(sim.levelQueued).toBeFalsy();
   });
+  it('v3.19 每 3 次滿溢之力：下一個掉的寶箱升一級品質', () => {
+    const sim = new Sim({ data, classId: 'mage', stageId: 'sandbox', seed: 3 });
+    const r = { damage_mul: 0.01, streak_upgrade_chest: 3 };
+    sim.overflowReward(r); sim.overflowReward(r); expect(sim.chestBoost || 0).toBe(0);
+    sim.overflowReward(r); expect(sim.chestBoost).toBe(1);
+    const g = sim.dropGem(50, 50, 0, 'chest', { source: 'elite', quality: 'bronze' });
+    expect(g.quality).toBe('silver'); expect(sim.chestBoost).toBe(0);
+  });
   it('分裂火球滿級 + 擴散法典 → 寶箱進化成太陽爆發', () => {
     const sim = new Sim({ data, classId: 'mage', stageId: 'sandbox', seed: 3 });
     for (let i = 0; i < 5; i++) sim.cards.add('mage_fire_split');

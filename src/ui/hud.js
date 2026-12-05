@@ -65,6 +65,7 @@ export class Hud {
       this.toast(`${headN}｜${body}`, e.quality === 'gold' ? 4 : 3, e.evolution ? 2.6 : 2, true);   // 有進化的排在魔王台詞前
     });
     b.on('event:cleared', (e) => this.tq.push({ text: `✅ ${e.name || '事件'}完成！掉落${{ bronze: '銅', silver: '銀', gold: '金' }[e.quality] || ''}寶箱`, sec: 3, life: 20 }));
+    b.on('chest:upgraded', (e) => { if (e.reason === 'overflow') this.toast(`🎁 滿溢之力累積：寶箱升級成${{ silver: '銀', gold: '金' }[e.quality] || '金（+1 次升級）'}寶箱`, 2); });
     b.on('reward:overflow', (e) => { const now = performance.now(); if (now - (this._ovT || 0) < 4000) return; this._ovT = now; this.toast(`💪 ${e.toast || '滿溢之力'}（累計 +${Math.round(e.total * 100)}%）`, 1.6); });
     b.on('reward:guarantee', () => this.toast('✨ 升級球出現了！', 2));
     b.on('boss:fatigue', (ev) => ev.text && this.splash(ev.text, '#ffd84a'));

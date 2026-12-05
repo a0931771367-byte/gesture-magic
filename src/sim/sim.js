@@ -622,6 +622,7 @@ export class Sim {
     let g = this.gems.acquire();
     if (!g) return null;
     Object.assign(g, { id: this.nextId++, x, z, value, kind, magnet: false, t: 0, source: null, quality: null }, extra);
+    if (kind === 'chest' && this.chestBoost > 0 && g.source !== 'boss') { this.chestBoost--; this.boostChest(g); }   // v3.19：連續滿溢之力 → 下一個寶箱升一級
     this.bus.emit('gem:spawn', g);
     return g;
   }
@@ -680,8 +681,21 @@ export class Sim {
     if (r.gold) p.chestGold += r.gold;
     if (r.heal) this.healPlayer(r.heal, { src: 'overflow', quiet: true });
     this.stats.overflows = (this.stats.overflows || 0) + 1;
+    if (r.streak_upgrade_chest) {   // v3.19：每 N 次滿溢之力 → 佇列中最後一個寶箱升一級；沒有排隊的寶箱就留給下一個掉的寶箱
+      this.ovStreak = (this.ovStreak || 0) + 1;
+      if (this.ovStreak >= r.streak_upgrade_chest) {
+        this.ovStreak = 0;
+        const grp = this.chestQueue?.[this.chestQueue.length - 1];
+        if (grp?.length) this.boostChest(grp[grp.length - 1]); else this.chestBoost = (this.chestBoost || 0) + 1;
+      }
+    }
     this.lastRewardT = this.time;
     this.bus.emit('reward:overflow', { toast: r.toast, total: this.overflowDmg, gold: r.gold || 0 });
+  }
+  boostChest(c) {
+    const up = { bronze: 'silver', silver: 'gold' }[c.quality];
+    if (up) c.quality = up; else c.extraUpgrades = (c.extraUpgrades || 0) + 1;
+    this.bus.emit('chest:upgraded', { quality: c.quality, reason: 'overflow' });
   }
   // v3.12 chest_queue_merge：排隊的多個寶箱合成一次（升級次數相加、金幣相加、品質取最好的）
   openChests(list) {
