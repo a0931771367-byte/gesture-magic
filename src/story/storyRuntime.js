@@ -61,7 +61,7 @@ export function townLines(story, { lastCleared, newClass, seenTown = [], rand = 
   if (newClass && story?.classes?.[newClass]?.unlock) out.push(story.classes[newClass].unlock);
   if (main && (!seenTown.includes(key) || out.length)) out.push(main);
   if (!out.length) {
-    const r = story?.town?.repeat || [];
+    const r = (story?.town?.repeat || []).map((l) => pickLine(l, 'keyboard', classId)).filter(Boolean);   // 依職業分池：byClass 為空字串＝這個職業不抽這句
     out.push(r.length ? r[Math.floor(rand() * r.length)] : main || '');
   }
   return { lines: out, markSeen: key };
@@ -98,18 +98,20 @@ export function endlessDefeatLine(story, { vars = {}, record = false, rand = Mat
 }
 
 /** 魔王台詞：{speaker?, text}。優先度 2.7（只低於存活警告 3），不丟。 */
-export function bossToast(story, enemyId, phase, { endless = false } = {}) {
+export function bossToast(story, enemyId, phase, { endless = false, classId } = {}) {
   if (phase === 'defeat' && !endless) return null;
-  const v = story?.bosses?.[enemyId]?.[phase];
+  let v = story?.bosses?.[enemyId]?.[phase];
   if (!v) return null;
-  return { ...(typeof v === 'string' ? { text: v } : v), priority: 2.7, keep: true };
+  if (v.byClass?.[classId]) v = v.byClass[classId];   // 例如雷恩重打墮落騎士：說話的換成黑影
+  const { byClass, ...o } = typeof v === 'string' ? { text: v } : v;
+  return { ...o, priority: 2.7, keep: true };
 }
 
 /** 地圖事件提示。duration＝事件持續秒數（祭壇、商人這類會停留的事件，提示在事件結束前都還有效） */
-export function eventToast(story, kind, { duration } = {}) {
+export function eventToast(story, kind, { duration, classId } = {}) {
   const v = story?.events?.[kind];
   if (!v) return null;
-  const o = typeof v === 'string' ? { text: v, priority: 2 } : { text: v.text, priority: v.priority ?? 2 };
+  const o = typeof v === 'string' ? { text: v, priority: 2 } : { text: (v.byClass?.[classId]) ?? v.text, priority: v.priority ?? 2 };   // byClass：例如牧師打序章時不說「諾雅被困在鐘樓」
   o.life = duration ? Math.max(4, duration - 5) : 10;   // 地圖事件至少持續 15 秒，10 秒內的提示都還有用
   return o;
 }

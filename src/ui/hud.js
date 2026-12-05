@@ -47,11 +47,11 @@ export class Hud {
     const b = sim.bus;
     b.on('player:hurt', (e) => { this.hurtA = 0.8 * (this.settings.hurtVignette ?? 1); this.hurtFrom = e.fromX != null ? { x: e.fromX, z: e.fromZ } : null; });
     const story = sim.data?.story;
-    b.on('boss:spawn', (e) => { this.tq.drop('preboss'); this.tq.suspend(); const bt = bossToast(story, e.enemy, 'spawn'); if (bt) this.tq.push({ ...bt, delay: 2.2 }); });   // 大字「XXX 出現了！」演完再出台詞（遊戲時間）
+    b.on('boss:spawn', (e) => { this.tq.drop('preboss'); this.tq.suspend(); const bt = bossToast(story, e.enemy, 'spawn', { classId: sim.classId }); if (bt) this.tq.push({ ...bt, delay: 2.2 }); });   // 大字「XXX 出現了！」演完再出台詞（遊戲時間）
     b.on('boss:defeated', () => { this.dropToast('enrage'); this.dropToast('half'); });   // 第 7 輪：擊敗畫面不再掛著狂暴／半血台詞
-    b.on('boss:half', (e) => { const bt = bossToast(story, e.enemy, 'half'); if (bt) this.tq.push({ ...bt, tag: 'half', boss: e.id }); });   // 第 6 輪：魔王半血台詞
+    b.on('boss:half', (e) => { const bt = bossToast(story, e.enemy, 'half', { classId: sim.classId }); if (bt) this.tq.push({ ...bt, tag: 'half', boss: e.id }); });   // 第 6 輪：魔王半血台詞
     // 狂暴：大字固定「魔王狂暴了！」（短、一眼看懂），劇情台詞 1.2 秒後走提示佇列（優先度 2.7、不丟）
-    b.on('boss:enrage', (e) => { this.splash('魔王狂暴了！', '#ff4a4a'); const en = sim.enemies?.active?.find?.((x) => x.id === e.id); const bt = en && bossToast(story, en.type || en.def?.id, 'enrage'); if (bt) this.tq.push({ ...bt, delay: 1.2, tag: 'enrage', boss: e.id }); });
+    b.on('boss:enrage', (e) => { this.splash('魔王狂暴了！', '#ff4a4a'); const en = sim.enemies?.active?.find?.((x) => x.id === e.id); const bt = en && bossToast(story, en.type || en.def?.id, 'enrage', { classId: sim.classId }); if (bt) this.tq.push({ ...bt, delay: 1.2, tag: 'enrage', boss: e.id }); });
     b.on('boss:spawn', (e) => { this.el.toast.classList.remove('show'); this.toastT = 0; this.splash(`${e.name} 出現了！`, '#ff6a6a', 'boss'); this.root.classList.add('boss-intro'); setTimeout(() => this.root.classList.remove('boss-intro'), 2600); });
     b.on('elite:spawn', (e) => (/^treasure_imp/.test(e.enemy) ? this.tq.push({ text: `💰 ${e.name}！打倒它掉寶箱`, life: 15 }) : this.toast(`⚠️ 精英：${String(e.name).replace(/^精英[·・]/, '')}`, undefined, 3)));
     b.on('chest:open', (e) => {
@@ -69,7 +69,7 @@ export class Hud {
     b.on('boss:fatigue', (ev) => ev.text && this.splash(ev.text, '#ffd84a'));
     b.on('boss:summon', () => this.tq.push({ text: '👑 魔王召喚了手下！', sec: 1.8, dedupe: 'summon' }));   // 30 秒內只提示一次
     b.on('event:spawn', (e) => {
-      const st = eventToast(story, e.kind, { duration: e.duration ?? { altar: 40, merchant: 25 }[e.kind] });   // 劇情部的一句話取代「名稱：說明」，不出兩則
+      const st = eventToast(story, e.kind, { duration: e.duration ?? { altar: 40, merchant: 25 }[e.kind], classId: sim.classId });   // 劇情部的一句話取代「名稱：說明」，不出兩則
       if (st) this.tq.push({ ...st, text: `${st.priority >= 3 ? '❗' : '✨'} ${st.text}` });
       else if (e.kind === 'altar') this.toast('✨ 前方出現回復祭壇', undefined, 1);
       else if (e.name) this.toast(`❗ ${e.name}${e.desc && !e.fallback ? `：${e.desc}` : ''}`, 3.2);

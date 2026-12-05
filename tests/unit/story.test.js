@@ -87,7 +87,7 @@ describe('結算與城鎮', () => {
   });
   it('解鎖職業時 unlock 與主線句都給；看過改抽 repeat', () => {
     expect(townLines(story, { lastCleared: 'c1_boss', newClass: 'rogue' }).lines).toHaveLength(2);
-    expect(townLines(story, { lastCleared: 'c1_boss', seenTown: ['c1_boss'], rand: () => 0 }).lines[0]).toBe(story.town.repeat[0]);
+    expect(townLines(story, { lastCleared: 'c1_boss', seenTown: ['c1_boss'], rand: () => 0 }).lines[0]).toBe(pickLine(story.town.repeat[0], 'keyboard', 'mage'));
   });
   it('死亡句：打到魔王報血量；魔王前不連續同一句', () => {
     expect(defeatLine(story, { vars: { bossHp: 12 } })).toContain('再一次就倒了');
@@ -128,6 +128,12 @@ describe('提示佇列', () => {
     const a = townLines(story, { lastCleared: 'c3_s3', seenTown: [], classId: 'sword' }).lines[0];
     const b = townLines(story, { lastCleared: 'c3_s3', seenTown: [], classId: 'mage' }).lines[0];
     expect(a).not.toContain('雷恩快撐不住'); expect(b).toContain('雷恩');
+  });
+  it('事件、魔王台詞、城鎮閒聊都依職業換句', () => {
+    expect(eventToast(story, 'bell_tower', { classId: 'priest' }).text).not.toContain('諾雅');
+    expect(eventToast(story, 'bell_tower', { classId: 'mage' }).text).toContain('諾雅');
+    expect(bossToast(story, 'boss_fallen_knight', 'enrage', { classId: 'sword' }).speaker).not.toBe('雷恩');
+    for (let i = 0; i < 20; i++) expect(townLines(story, { lastCleared: 'c1_s1', seenTown: ['c1_s1'], classId: 'sword', rand: () => i / 20 }).lines[0]).not.toMatch(/媽/);
   });
   it('教學提示被打斷會補播，完整播完才回報', () => {
     const q = new ToastQueue(); const done = []; q.onDone = (it) => it.key && done.push(it.key);
