@@ -190,7 +190,9 @@ export class Sim {
 
     if (!this.director.hasBoss && this.time >= this.duration) this.end(true);
     this.tryLevelUp();
-    if (this.pendingLevels > 0 && !this.choice && this.state === 'playing' && !(this.introHold > this.time) && this.victoryAt == null) this.openChoice();
+    if (this.pendingLevels > 0 && !this.choice && this.state === 'playing' && !(this.introHold > this.time) && this.victoryAt == null && this.pickReady()) this.openChoice();
+    // v3.8 pick_screen_shared_interval：排隊中的寶箱，等離上一個選卡／寶箱畫面滿間隔才開
+    if (this.chestQueue?.length && this.state === 'playing' && this.victoryAt == null && !this.pendingLevels && this.pickReady()) this.openChest(this.chestQueue.shift());
   }
 
   // ---------- 怪物 ----------
@@ -595,9 +597,13 @@ export class Sim {
   pickup(g) {
     const p = this.player;
     this.stats.lastActionT = this.time;
-    if (g.kind === 'chest') { this.lastRewardT = this.time; this.stats.chestsOpened = (this.stats.chestsOpened || 0) + 1; return this.openChest(g); }
+    if (g.kind === 'chest') {
+      this.lastRewardT = this.time; this.stats.chestsOpened = (this.stats.chestsOpened || 0) + 1;
+      if (this.sharedPick() && (!this.pickReady() || this.pendingLevels > 0 || this.state !== 'playing')) { (this.chestQueue ||= []).push({ quality: g.quality, source: g.source }); this.bus.emit('chest:queued', { quality: g.quality, wait: Math.max(0, this.pickGap() - (this.time - (this.lastPickT ?? -99))) }); return; }
+      return this.openChest(g);
+    }
     if (g.kind === 'gold') { const v = Math.round(g.value * (p.stats.gold_gain || 1)); p.chestGold += v; this.bus.emit('gold:pickup', { value: v }); return; }
-    if (g.kind === 'level') { p.xp = Math.max(p.xp, p.xpNext); this.lastLevelT = -99; this.tryLevelUp(); return; }   // 升級球：剛好升一級
+    if (g.kind === 'level') { p.xp = Math.max(p.xp, p.xpNext); if (!this.sharedPick()) this.lastLevelT = -99; this.tryLevelUp(); return; }   // v3.8：共用間隔時升級球也要排隊   // 升級球：剛好升一級
     if (g.kind === 'heal') { this.lastHealPickupT = this.time; this.pityOut = false; const v = this.healPlayer(g.value, { src: 'pickup', quiet: true }); this.bus.emit('heal:pickup', { value: Math.round(v), big: g.big }); return; }
     p.xp += g.value * (p.stats.xp_gain || 1);
     this.bus.emit('gem:pickup', { id: g.id, value: g.value });
@@ -608,6 +614,7 @@ export class Sim {
     const p = this.player, gap = this.cfg.no_downtime_rules?.levelup_min_interval ?? 0;
     while (p.xp >= p.xpNext) {
       if (gap && this.time - (this.lastLevelT ?? -99) < gap) return;
+      if (this.sharedPick() && !this.pickReady()) return;
       p.xp -= p.xpNext; p.level++; this.pendingLevels++; this.lastLevelT = this.time; this.lastLevelUpAt = this.time; this.levelOrbOut = false;
       p.xpNext = xpForLevel(this.data.progression.xp_curve, p.level);
       this.stats.levelTimes.push(this.time);
@@ -618,6 +625,7 @@ export class Sim {
     }
   }
   openChest(g = {}) {
+    if (g?.source !== 'boss') this.lastPickT = this.time;
     const evo = this.cards.availableEvolution();
     const [g0, g1] = this.cfg.chest_gold || [10, 20];
     const gold = Math.round(this.rng.range(g0, g1));
@@ -668,7 +676,11 @@ export class Sim {
   }
 
   // ---------- 升級選卡 ----------
+  sharedPick() { return !!this.cfg.no_downtime_rules?.pick_screen_shared_interval || !!this.cfg.pick_screen_shared_interval; }
+  pickGap() { return this.cfg.no_downtime_rules?.levelup_min_interval ?? 0; }
+  pickReady() { return !this.sharedPick() || this.time - (this.lastPickT ?? -99) >= this.pickGap(); }
   openChoice() {
+    this.lastPickT = this.time;
     this.choice = { options: this.cards.roll(), level: this.player.level - this.pendingLevels + 1 };
     this.state = 'levelup';
     this.bus.emit('choice:open', this.choice);
@@ -693,7 +705,7 @@ export class Sim {
     this.pendingLevels--; this.choice = null; this.state = 'playing';
     this.stats.lastActionT = this.time;
     this.bus.emit('choice:made', { id: opt.id, level: this.cards.owned.get(opt.id) || 1 });
-    if (this.pendingLevels > 0) this.openChoice();
+    if (this.pendingLevels > 0 && !this.sharedPick()) this.openChoice();
     return true;
   }
 

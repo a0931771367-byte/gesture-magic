@@ -1619,7 +1619,7 @@
      {
       "stat": "smite_damage",
       "op": "set",
-      "value": 45,
+      "value": 55,
       "target": "holy"
      },
      {
@@ -1633,7 +1633,7 @@
      {
       "stat": "smite_damage",
       "op": "set",
-      "value": 60,
+      "value": 75,
       "target": "holy"
      }
     ],
@@ -1649,7 +1649,7 @@
      {
       "stat": "smite_damage",
       "op": "set",
-      "value": 80,
+      "value": 100,
       "target": "holy"
      }
     ],
@@ -1663,7 +1663,7 @@
      {
       "stat": "smite_damage",
       "op": "set",
-      "value": 100,
+      "value": 125,
       "target": "holy"
      }
     ]

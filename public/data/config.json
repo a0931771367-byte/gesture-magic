@@ -161,6 +161,7 @@
   ],
   "topup_per_second": 8,
   "levelup_min_interval": 8,
+  "pick_screen_shared_interval": true,
   "boss_min_enemies": 15
  }
 }
