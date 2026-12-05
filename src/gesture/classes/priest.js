@@ -12,6 +12,7 @@ const PUSH_WINDOW = 0.5, PUSH_GROW = 1.25, PUSH_START = 1.08, MIN_HOLY = 0.25;
 const EXT = 1.12, UP = 0.7, WRIST = 1.0, TIPS = 0.6, KEEP = 0.15, RELEASE = 0.12;
 
 // 合十時手掌是側面朝鏡頭，食指根到小指根會被壓扁：用「手長 × 0.8」當手掌寬的下限
+const handsClose = (L, R) => dist(L[0], R[0]) < 2 * (palmWidth(L) + palmWidth(R)) / 2;
 const palmWidth = P => Math.max(dist(P[5], P[17]), handSize(P) * 0.8);
 function upright(P) {
   const r = fingerRatios(P);
@@ -45,14 +46,19 @@ export function createPriest() {
     const pose = ctx.L.present && ctx.R.present ? prayPose(ctx.L.pts, ctx.R.pts) : null;
     s.lanceCd = Math.max(0, s.lanceCd - ctx.dt);
     // 推的時候手會變大、可能短暫不像合十：只要雙手還在、在推的時間窗內，就繼續看有沒有推出去
-    if (!s.fired && s.size0 && s.t <= PUSH_WINDOW && ctx.L.present && ctx.R.present) {
+    // 第 9 輪：推的時候雙手也要靠在一起（手腕距離 < 2 個手掌寬），身體往前靠、雙手分開或握拳都不算
+    s.lanceWait = false;
+    if (!s.fired && s.size0 && (s.t <= PUSH_WINDOW || s.grow >= PUSH_GROW) && ctx.L.present && ctx.R.present && handsClose(ctx.L.pts, ctx.R.pts)) {
       s.grow = bothSize(ctx) / s.size0;
-      if (s.grow >= PUSH_GROW && s.lanceCd <= 0.15) { fireLance(ctx); return; }
-    }
+      if (s.grow >= PUSH_GROW) {
+        if (s.lanceCd <= 0.15) { fireLance(ctx); return; }
+        s.lanceWait = true; return;   // 聖光矛冷卻中：推著的手保持住，冷卻好就放（不改放聖光環）
+      }
+    } else if (s.size0 && !(ctx.L.present && ctx.R.present && handsClose(ctx.L.pts, ctx.R.pts))) s.grow = 1;
     if (!pose) {
       s.lost += ctx.dt;
       if (s.fired) { s.apart += ctx.dt; if (s.apart >= RELEASE) { s.fired = false; s.t = 0; } }
-      else if (s.lost > KEEP && s.t > 0) { s.t = 0; s.progress = 0; ctx.emit({ type: "charge", skill: "holy", power: 0 }); }
+      else if (s.lost > KEEP && (s.t > 0 || s.size0)) { s.t = 0; s.progress = 0; s.size0 = 0; s.grow = 1; ctx.emit({ type: "charge", skill: "holy", power: 0 }); }   // 第 9 輪：合十中斷要連起始大小一起清，不然之後往前靠會誤放聖光矛
       return;
     }
     s.lost = 0; s.apart = 0;
@@ -62,7 +68,7 @@ export function createPriest() {
     s.progress = Math.min(1, s.t / s.hold);
     ctx.emit({ type: "charge", skill: "holy", power: s.progress });
     // 第 8 輪：合十完成但聖光環還在冷卻 → 合著的手保持住，冷卻快好（≤0.15 秒，遊戲會預輸入）就自動放，不吃掉這次合十
-    const pushing = s.grow >= PUSH_START && s.t <= PUSH_WINDOW && s.lanceCd <= 0.15;
+    const pushing = s.grow >= PUSH_START && s.t <= PUSH_WINDOW;
     if (pushing || s.t < MIN_HOLY) return;
     s.waiting = s.t >= s.hold && s.cdLeft > 0.15;
     if (s.waiting) { s.cdLeft = Math.max(0, s.cdLeft - ctx.dt); return; }
@@ -77,6 +83,6 @@ export function createPriest() {
     id: "priest", update, reset,
     fast: () => null,
     tune(p) { if (p?.holdTime > 0) s.hold = Math.max(0.12, p.holdTime); if (p?.cdLeft != null) s.cdLeft = p.cdLeft; if (p?.lanceCd != null) s.lanceCd = p.lanceCd; },
-    state: () => ({ joined: s.lost < KEEP + RELEASE, waiting: s.waiting, cdLeft: s.cdLeft, praying: s.t > 0, prayProgress: s.progress, holdTime: s.hold, pushing: s.grow >= PUSH_START && s.t > 0, lanceCd: s.lanceCd }),
+    state: () => ({ joined: s.lost < KEEP + RELEASE, waiting: s.waiting, cdLeft: s.cdLeft, praying: s.t > 0, prayProgress: s.progress, holdTime: s.hold, pushing: s.grow >= PUSH_START && s.t > 0, lanceWait: s.lanceWait, lanceCd: s.lanceCd }),
   };
 }

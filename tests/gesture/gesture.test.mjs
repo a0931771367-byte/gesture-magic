@@ -934,3 +934,17 @@ test("牧師：合十後雙手往前推（手變大）＝聖光矛，沒推＝�
   const b = run(timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.7 }, { R: "open", L: "open", secs: 0.3 }]), { classId: "priest" });
   assert.deepEqual(b.casts.map(c => c.skill), ["holy"]);
 });
+
+test("牧師：合十中斷後身體往前靠（手變大）不會誤放聖光矛；冷卻中推著會等冷卻好再放聖光矛", () => {
+  const big = (cx) => () => ({ cx, cy: 0.5, s: 0.18 * 1.5 });
+  const apart = run(timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.15 }, { R: "open", L: "open", secs: 1 }, { R: "open", L: "open", Rpos: big(0.35), Lpos: big(0.7), secs: 0.6 }]), { classId: "priest" });
+  assert.equal(apart.casts.length, 0, "分開後往前靠");
+  const fists = run(timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.15 }, { R: "fist", L: "fist", Rpos: PR, Lpos: PL, secs: 0.4 }, { R: "fist", L: "fist", Rpos: big(0.5), Lpos: big(0.515), secs: 0.6 }]), { classId: "priest" });
+  assert.equal(fists.casts.length, 0, "握拳後往前靠");
+  const ev = [];
+  const g = createGestureInput({ onCommand: c => ev.push(c), storage: memStore(), classId: "priest" });
+  g.tune({ lanceCd: 0.6 });
+  const push = u => ({ cx: 0.5, cy: 0.5, s: 0.18 * (1 + 0.5 * Math.min(1, u * 2)) }), pushL = u => ({ cx: 0.515, cy: 0.5, s: 0.18 * (1 + 0.5 * Math.min(1, u * 2)) });
+  for (const f of timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.15 }, { R: "open", L: "open", Rpos: push, Lpos: pushL, secs: 1.0 }])) g.feed(f);
+  assert.deepEqual(ev.filter(e => e.type === "cast").map(c => c.skill), ["lance"], "冷卻中推著：等冷卻好放聖光矛，不改放聖光環");
+});

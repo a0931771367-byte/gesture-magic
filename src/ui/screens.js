@@ -83,7 +83,7 @@ export class Screens {
               <button class="primary" data-go="keyboard">⌨️ 開始（鍵盤滑鼠）</button>
               <button class="primary alt" data-go="gesture" ${gestureAvailable ? '' : 'disabled title="手勢模組整合中"'}>📷 開始（攝影機手勢）</button>
             </div>
-            <div class="help">WASD 移動　右鍵拖曳轉向（Q/E 也可）　按住左鍵往準心連續施法　1–4 切換並施放招式　空白鍵大招　Shift 閃避　Esc 暫停　升級時按 1／2／3 選卡</div>
+            <div class="help">WASD 移動　右鍵拖曳轉向（Q/E 也可）　按住左鍵往準心連續施法　1–4 切換並施放招式　空白鍵大招　Shift 閃避　Esc 暫停　升級時按 1／2／3 選卡　牧師：左鍵聖光環、右鍵點一下聖光矛</div>
             ${dev ? '<div class="help"><a href="./legacy/" target="_blank">開啟舊版原型（手勢魔法 v9）</a></div>' : ''}
           </section>
           <section class="pane ${tab === 'equip' ? '' : 'hide'}" data-pane="equip">

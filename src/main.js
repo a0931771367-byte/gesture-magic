@@ -101,7 +101,7 @@ async function startRun({ classId, stageId, input }) {
   const chap = data.story?.chapters?.[String(sim.stage.chapter ?? '')];
   const chapFirst = chap && [...data.stages.values()].find((s2) => s2.chapter === sim.stage.chapter)?.id === stageId;
   game.hud.splash(chapFirst ? `${chap.title}・${chap.subtitle}` : sim.stage.name || stageId, '#ffd36b');
-  if (chapFirst && !seen && (sim.stage.name || stageId) !== chap.subtitle) setTimeout(() => game.sim === sim && game.hud.tq?.push({ text: `📍 ${sim.stage.name || stageId}`, sec: 2.5, life: 6 }), 1800);   // 第一次來才提示關卡名；和章節副標一樣就不重複
+  if (chapFirst && !seen && (sim.stage.name || stageId) !== chap.subtitle) setTimeout(() => game.sim === sim && game.hud.tq?.push({ text: `📍 ${sim.stage.name || stageId}`, sec: 2.5, life: 40 }), 1800);   // 第 9 輪：開場劇情＋教學約 14 秒，life 拉長才不會過期沒播   // 第一次來才提示關卡名；和章節副標一樣就不重複
   const fullIntro = introLines(data.story, stageId, { input, classId, seen });
   const tut0 = tutFor(input), firstTime = tut0.some((t) => /:0$/.test(t.key));
   const intro = fullIntro.slice(0, firstTime ? 1 : tut0.length ? 2 : 3);   // 這個職業的攻擊還沒教：劇情只留 1 句、馬上教攻擊；其他教學留 2 句
