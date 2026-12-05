@@ -5,3 +5,4 @@
 - 一般怪每格 192px，放 `public/assets/enemies/<id>.png`；魔王每格 256px，放 `public/assets/bosses/<id>.png`。路徑和 `enemies.json` 的 `sprite` 一致，不用改資料。
 - 精英、守關者共用一般怪的圖，`atlas.js` 會加金色／紅色外光。
 - 雲端環境連不到生圖網址，所以圖包要在本機跑 `python3 art-src/fetch.py` 解壓後再 commit。
+- 技能特效圖集 `public/assets/fx/fx.png`（4×3 格，每格 256px，加亮混合）：0 靈火球、1 落雷、2 風刃、3 冰刺、4 隕石、5 裂縫、6 命中閃光、7 鼻涕彈、8 敵方彈、9 忍術地印。玩家特效用藍、青、紫，紅色只給敵方。
