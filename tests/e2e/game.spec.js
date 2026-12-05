@@ -58,7 +58,7 @@ test('整局自動遊玩（6 倍速）：跑完一局 → 結算 → 金幣存�
 test('打倒魔王 → 勝利演出 → 結算有「下一關」→ 進下一關', async ({ page }) => {
   await page.goto('./?autostart=1&seed=3');
   await page.waitForFunction(() => window.__game.sim?.state === 'playing');
-  await page.evaluate(() => { const s = window.__game.sim; const b = s.spawnEnemy(s.stage.boss, { x: s.player.x, z: s.player.z - 10, force: true }); b.boss = true; s.damageEnemy(b, 1e9); });
+  await page.evaluate(() => { const s = window.__game.sim; const b = s.spawnEnemy(s.stage.boss, { x: s.player.x, z: s.player.z - 10, force: true }); b.boss = true; s.damageEnemy(b, 1e9, { ignoreCap: true }); });
   await expect(page.locator('.result')).toBeVisible({ timeout: 15_000 });
   const save = await page.evaluate(() => JSON.parse(localStorage.getItem('okokok.save')));
   expect(save.unlockedStages).toContain('c1_s1');
