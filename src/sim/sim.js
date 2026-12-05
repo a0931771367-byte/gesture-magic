@@ -278,6 +278,13 @@ export class Sim {
       while (e.prDone < pr.length && e.hp / e.maxHp <= pr[e.prDone].at_hp) {
         const r = pr[e.prDone++], p2 = this.player, dx = p2.x - e.x, dz = p2.z - e.z, d = Math.hypot(dx, dz) || 1;
         if (r.reward === 'chest') { this.dropGem(e.x + dx / d * 3, e.z + dz / d * 3, 0, 'chest', { source: 'phase', quality: r.quality || 'silver' }); this.bus.emit('reward:phase', { reward: r.reward, at: r.at_hp }); }   // v3.3：魔王半血掉寶箱
+        // v3.17 boss_chest_bonus：不掉實體寶箱（不佔選卡間隔、不會來不及開），當場加 upgrades 次升級並噴金幣
+        if (r.reward === 'boss_chest_bonus') {
+          const ups = this.cards.chestUpgrades(r.upgrades || 2); this.recomputeStats();
+          for (let i = 0; i < (r.gold || 0); i++) this.dropGem(e.x + dx / d * 2 + this.rng.range(-1.5, 1.5), e.z + dz / d * 2 + this.rng.range(-1.5, 1.5), 1, 'gold', { magnet: true });
+          this.lastRewardT = this.time;
+          this.bus.emit('reward:phase', { reward: r.reward, at: r.at_hp, upgrades: ups, n: r.upgrades || 2 });
+        }
         if (r.reward === 'heal') { const g = this.dropGem(e.x + dx / d * 2.5, e.z + dz / d * 2.5, r.amount || 50, 'heal'); if (g) g.big = true; this.lastRewardT = this.time; this.bus.emit('reward:phase', { reward: r.reward, at: r.at_hp }); }   // v3.12：魔王 85%／15% 掉大雞腿
         if (r.reward === 'level_orb') { this.dropGem(e.x + dx / d * 2.5, e.z + dz / d * 2.5, 0, 'level', { magnet: true }); this.bus.emit('reward:phase', { reward: r.reward, at: r.at_hp }); }
       }

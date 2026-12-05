@@ -74,7 +74,10 @@ export class Hud {
       else if (e.kind === 'altar') this.toast('✨ 前方出現回復祭壇', undefined, 1);
       else if (e.name) this.toast(`❗ ${e.name}${e.desc && !e.fallback ? `：${e.desc}` : ''}`, 3.2);
     });
-    b.on('reward:phase', () => this.toast('✨ 魔王掉落升級球！', 2.5));
+    b.on('reward:phase', (e) => {
+      if (e.reward === 'boss_chest_bonus') { const ups = (e.upgrades || []).map((u) => `${u.card?.icon || ''}${u.card?.name || u.id} Lv${u.level}`).join('、'); this.toast(`👑 魔王寶箱 +${e.n}${ups ? `｜${ups}` : ''}`, 3, 2.4, true); return; }
+      if (e.reward === 'level_orb') this.toast('✨ 魔王掉落升級球！', 2.5);
+    });
     b.on('wave:surge', (e) => { this.surgeUntil = (sim.time || 0) + (e?.duration || (e?.mini ? 5 : 12)); });
     b.on('wave:surge', (e) => this.toast(e?.mini ? '⚠️ 一群怪物從前方衝過來！' : '⚠️ 怪物大舉湧來！', 2.5, 3));
     b.on('event:chest', (e) => e.reason === 'first' && this.toast('🎁 前方出現寶箱！', 2.5));
