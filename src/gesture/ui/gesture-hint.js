@@ -64,7 +64,7 @@ function rightProgress(s) {
     case "archer": return c.power || 0;
     case "rogue": return c.loadProgress || 0;
     case "sword": return c.rift ? 1 : 0;
-    case "priest": return c.prayProgress || 0;
+    case "priest": return c.pushing ? c.pushProgress : c.prayProgress || 0;
   }
   return 0;
 }

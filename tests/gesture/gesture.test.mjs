@@ -948,3 +948,38 @@ test("牧師：合十中斷後身體往前靠（手變大）不會誤放聖光�
   for (const f of timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.15 }, { R: "open", L: "open", Rpos: push, Lpos: pushL, secs: 1.0 }])) g.feed(f);
   assert.deepEqual(ev.filter(e => e.type === "cast").map(c => c.skill), ["lance"], "冷卻中推著：等冷卻好放聖光矛，不改放聖光環");
 });
+
+test("牧師（第10輪）：聖光矛等太久自動取消；推掌後握拳或縮回不放任何技能", () => {
+  const push = u => ({ cx: 0.5, cy: 0.5, s: 0.18 * (1 + 0.5 * Math.min(1, u * 3)) }), pushL = u => ({ cx: 0.515, cy: 0.5, s: 0.18 * (1 + 0.5 * Math.min(1, u * 3)) });
+  // 冷卻很長：推著等 > LANCE_WAIT 應取消，不放聖光矛也不放聖光環
+  const ev = [];
+  const g = createGestureInput({ onCommand: c => ev.push(c), storage: memStore(), classId: "priest" });
+  g.tune({ lanceCd: 9 });
+  for (const f of timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.15 }, { R: "open", L: "open", Rpos: push, Lpos: pushL, secs: 1.5 }, { R: "open", L: "open", secs: 0.4 }])) g.feed(f);
+  assert.equal(ev.filter(e => e.type === "cast").length, 0, "等太久取消");
+  // 推掌等待中改握拳：不放
+  const ev2 = [];
+  const g2 = createGestureInput({ onCommand: c => ev2.push(c), storage: memStore(), classId: "priest" });
+  g2.tune({ lanceCd: 9 });
+  const big = () => ({ cx: 0.5, cy: 0.5, s: 0.27 }), bigL = () => ({ cx: 0.515, cy: 0.5, s: 0.27 });
+  for (const f of timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.15 }, { R: "open", L: "open", Rpos: push, Lpos: pushL, secs: 0.3 }, { R: "fist", L: "fist", Rpos: big, Lpos: bigL, secs: 0.3 }])) g2.feed(f);
+  g2.tune({ lanceCd: 0 });
+  for (const f of timeline([{ R: "fist", L: "fist", Rpos: big, Lpos: bigL, secs: 0.5 }], { t0: 2000 })) g2.feed(f);
+  assert.equal(ev2.filter(e => e.type === "cast").length, 0, "握拳取消");
+  // 推掌等待中縮回：不放聖光環
+  const ev3 = [];
+  const g3 = createGestureInput({ onCommand: c => ev3.push(c), storage: memStore(), classId: "priest" });
+  g3.tune({ lanceCd: 9 });
+  for (const f of timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.15 }, { R: "open", L: "open", Rpos: push, Lpos: pushL, secs: 0.3 }, { R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 1.0 }])) g3.feed(f);
+  assert.equal(ev3.filter(e => e.type === "cast" && e.skill === "lance").length, 0, "縮回不放聖光矛");
+});
+
+test("牧師（第10輪）：握拳／指人往前推不算聖光矛；慢推 0.6 秒仍算", () => {
+  const push = u => ({ cx: 0.5, cy: 0.5, s: 0.18 * (1 + 0.5 * u) }), pushL = u => ({ cx: 0.515, cy: 0.5, s: 0.18 * (1 + 0.5 * u) });
+  const fist = run(timeline([{ R: "fist", L: "fist", Rpos: PR, Lpos: PL, secs: 0.1 }, { R: "fist", L: "fist", Rpos: push, Lpos: pushL, secs: 0.3 }, { R: "open", L: "open", secs: 0.4 }]), { classId: "priest" });
+  assert.equal(fist.casts.filter(c => c.skill === "lance").length, 0, "握拳推");
+  const point = run(timeline([{ R: "point", L: "point", Rpos: PR, Lpos: PL, secs: 0.1 }, { R: "point", L: "point", Rpos: push, Lpos: pushL, secs: 0.3 }, { R: "open", L: "open", secs: 0.4 }]), { classId: "priest" });
+  assert.equal(point.casts.filter(c => c.skill === "lance").length, 0, "指人推");
+  const slow = run(timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.15 }, { R: "open", L: "open", Rpos: push, Lpos: pushL, secs: 0.6 }, { R: "open", L: "open", secs: 0.4 }]), { classId: "priest" });
+  assert.deepEqual(slow.casts.map(c => c.skill), ["lance"], "慢推");
+});
