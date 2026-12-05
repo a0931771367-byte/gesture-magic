@@ -1,229 +1,229 @@
 {
-  "schemaVersion": 1,
-  "classes": [
+ "schemaVersion": 1,
+ "classes": [
+  {
+   "id": "mage",
+   "name": "忍者",
+   "unlock": "start",
+   "difficulty": 2,
+   "stats": {
+    "max_hp": 110,
+    "move_speed": 6.0,
+    "armor": 0,
+    "crit": 0.05,
+    "regen": 0.3,
+    "boss_damage": 0
+   },
+   "skills": [
     {
-      "id": "mage",
-      "name": "忍者",
-      "unlock": "start",
-      "difficulty": 2,
-      "stats": {
-        "max_hp": 110,
-        "move_speed": 6.0,
-        "armor": 0,
-        "crit": 0.05,
-        "regen": 0.3,
-        "boss_damage": 0
-      },
-      "skills": [
-        {
-          "id": "fire",
-          "name": "火球",
-          "seals": [
-            "fist"
-          ],
-          "key": "1",
-          "stats": {
-            "damage": 38,
-            "cooldown": 1.0,
-            "radius": 4.5,
-            "speed": 22,
-            "range": 32
-          },
-          "role": "最大範圍爆炸"
-        },
-        {
-          "id": "lightning",
-          "name": "落雷",
-          "seals": [
-            "vline"
-          ],
-          "key": "2",
-          "stats": {
-            "damage": 90,
-            "cooldown": 1.2,
-            "radius": 0.6,
-            "range": 36
-          },
-          "role": "單體最高傷，自動鎖最近/準心敵人，瞬間命中"
-        },
-        {
-          "id": "wind",
-          "name": "風刃",
-          "seals": [
-            "hline"
-          ],
-          "key": "3",
-          "stats": {
-            "damage": 30,
-            "cooldown": 0.8,
-            "width": 1.6,
-            "speed": 30,
-            "range": 26,
-            "pierce": 99
-          },
-          "role": "直線貫穿"
-        },
-        {
-          "id": "ice",
-          "name": "冰牆",
-          "seals": [
-            "tri"
-          ],
-          "key": "4",
-          "stats": {
-            "damage": 8,
-            "cooldown": 6.0,
-            "length": 8,
-            "duration": 5.0,
-            "freeze": 4.0
-          },
-          "role": "畫三角形，冰牆阻擋並凍住怪 4 秒（魔王凍結時間 x0.25）"
-        },
-        {
-          "id": "meteor",
-          "name": "隕石",
-          "seals": [
-            "fist_hold"
-          ],
-          "key": "Space",
-          "ultimate": true,
-          "stats": {
-            "damage": 140,
-            "radius": 12,
-            "energy_cost": 60,
-            "delay": 0.8,
-            "boss_damage_mul": 0.5
-          },
-          "role": "大招，擊殺 1 隻 +1 能量"
-        }
-      ]
+     "id": "fire",
+     "name": "火球",
+     "seals": [
+      "fist"
+     ],
+     "key": "1",
+     "stats": {
+      "damage": 38,
+      "cooldown": 1.0,
+      "radius": 4.5,
+      "speed": 22,
+      "range": 32
+     },
+     "role": "最大範圍爆炸"
     },
     {
-      "id": "sword",
-      "name": "魔劍士",
-      "unlock": "c3_boss",
-      "difficulty": 2,
-      "stats": {
-        "max_hp": 120,
-        "move_speed": 5.8,
-        "armor": 1.5,
-        "crit": 0.05,
-        "regen": 0.4,
-        "boss_damage": 0.6
-      },
-      "skills": [
-        {
-          "id": "rift",
-          "name": "空間斬",
-          "key": "RMB",
-          "stats": {
-            "damage": 48,
-            "cooldown": 0.9,
-            "max_length": 10,
-            "width": 1.4,
-            "draw_time_max": 1.5
-          },
-          "role": "畫一條線，線上全部斬斷"
-        }
-      ]
+     "id": "lightning",
+     "name": "落雷",
+     "seals": [
+      "vline"
+     ],
+     "key": "2",
+     "stats": {
+      "damage": 90,
+      "cooldown": 1.2,
+      "radius": 0.6,
+      "range": 36
+     },
+     "role": "單體最高傷，自動鎖最近/準心敵人，瞬間命中"
     },
     {
-      "id": "rogue",
-      "name": "流氓",
-      "unlock": "c1_boss",
-      "difficulty": 1,
-      "stats": {
-        "max_hp": 115,
-        "move_speed": 6.6,
-        "armor": 0,
-        "crit": 0.08,
-        "regen": 0.3,
-        "boss_damage": 0.8
-      },
-      "skills": [
-        {
-          "id": "booger",
-          "name": "鼻屎炸彈",
-          "key": "LMB",
-          "stats": {
-            "damage": 15,
-            "cooldown": 0.3,
-            "radius": 2.2,
-            "speed": 24,
-            "range": 24
-          },
-          "role": "彈指連發，碰到就爆"
-        }
-      ]
+     "id": "wind",
+     "name": "風刃",
+     "seals": [
+      "hline"
+     ],
+     "key": "3",
+     "stats": {
+      "damage": 30,
+      "cooldown": 0.8,
+      "width": 1.6,
+      "speed": 30,
+      "range": 26,
+      "pierce": 99
+     },
+     "role": "直線貫穿"
     },
     {
-      "id": "archer",
-      "name": "弓箭手",
-      "unlock": "c2_boss",
-      "difficulty": 3,
-      "stats": {
-        "max_hp": 125,
-        "move_speed": 6.2,
-        "armor": 1.0,
-        "crit": 0.12,
-        "regen": 0.4,
-        "boss_damage": 0.5
-      },
-      "skills": [
-        {
-          "id": "arrow",
-          "name": "光之箭",
-          "key": "LMB(hold)",
-          "stats": {
-            "damage": 18,
-            "damage_full": 78,
-            "charge_time": 0.9,
-            "cooldown": 0.25,
-            "speed": 60,
-            "range": 55,
-            "pierce": 3,
-            "pierce_full": 99,
-            "full_charge_aim_assist_deg": 8
-          },
-          "role": "蓄力線性增傷，未拉滿也能貫穿 3 隻，拉滿變無限貫穿金箭"
-        }
-      ]
+     "id": "ice",
+     "name": "冰牆",
+     "seals": [
+      "tri"
+     ],
+     "key": "4",
+     "stats": {
+      "damage": 8,
+      "cooldown": 6.0,
+      "length": 8,
+      "duration": 5.0,
+      "freeze": 4.0
+     },
+     "role": "畫三角形，冰牆阻擋並凍住怪 4 秒（魔王凍結時間 x0.25）"
     },
     {
-      "id": "priest",
-      "name": "牧師",
-      "unlock": "p_1",
-      "difficulty": 1,
-      "stats": {
-        "max_hp": 105,
-        "move_speed": 5.9,
-        "armor": 0.5,
-        "crit": 0.05,
-        "regen": 0.8,
-        "boss_damage": 0.6,
-        "heal_power": 1.0
-      },
-      "skills": [
-        {
-          "id": "holy",
-          "name": "聖光環",
-          "seals": [
-            "pray"
-          ],
-          "key": "LMB",
-          "stats": {
-            "damage": 26,
-            "cooldown": 0.9,
-            "radius": 6.0,
-            "knockback": 4,
-            "heal_base": 2,
-            "heal_per_hit": 1,
-            "heal_cap": 8,
-            "seal_hold_time": 0.4
-          },
-          "role": "雙手合十，以自己為中心擴散聖光：傷害周圍的怪並擊退，每打中 1 隻回 1 HP（每次上限 8＋基礎 2）"
-        }
-      ]
+     "id": "meteor",
+     "name": "隕石",
+     "seals": [
+      "fist_hold"
+     ],
+     "key": "Space",
+     "ultimate": true,
+     "stats": {
+      "damage": 140,
+      "radius": 12,
+      "energy_cost": 60,
+      "delay": 0.8,
+      "boss_damage_mul": 0.5
+     },
+     "role": "大招，擊殺 1 隻 +1 能量"
     }
-  ]
+   ]
+  },
+  {
+   "id": "sword",
+   "name": "魔劍士",
+   "unlock": "c3_boss",
+   "difficulty": 2,
+   "stats": {
+    "max_hp": 120,
+    "move_speed": 5.8,
+    "armor": 1.5,
+    "crit": 0.05,
+    "regen": 0.4,
+    "boss_damage": 0.4
+   },
+   "skills": [
+    {
+     "id": "rift",
+     "name": "空間斬",
+     "key": "RMB",
+     "stats": {
+      "damage": 48,
+      "cooldown": 0.9,
+      "max_length": 10,
+      "width": 1.4,
+      "draw_time_max": 1.5
+     },
+     "role": "畫一條線，線上全部斬斷"
+    }
+   ]
+  },
+  {
+   "id": "rogue",
+   "name": "流氓",
+   "unlock": "c1_boss",
+   "difficulty": 1,
+   "stats": {
+    "max_hp": 115,
+    "move_speed": 6.6,
+    "armor": 0,
+    "crit": 0.08,
+    "regen": 0.3,
+    "boss_damage": 0.5
+   },
+   "skills": [
+    {
+     "id": "booger",
+     "name": "鼻屎炸彈",
+     "key": "LMB",
+     "stats": {
+      "damage": 15,
+      "cooldown": 0.3,
+      "radius": 2.2,
+      "speed": 24,
+      "range": 24
+     },
+     "role": "彈指連發，碰到就爆"
+    }
+   ]
+  },
+  {
+   "id": "archer",
+   "name": "弓箭手",
+   "unlock": "c2_boss",
+   "difficulty": 3,
+   "stats": {
+    "max_hp": 125,
+    "move_speed": 6.2,
+    "armor": 1.0,
+    "crit": 0.12,
+    "regen": 0.4,
+    "boss_damage": 0.7
+   },
+   "skills": [
+    {
+     "id": "arrow",
+     "name": "光之箭",
+     "key": "LMB(hold)",
+     "stats": {
+      "damage": 18,
+      "damage_full": 78,
+      "charge_time": 0.9,
+      "cooldown": 0.25,
+      "speed": 60,
+      "range": 55,
+      "pierce": 3,
+      "pierce_full": 99,
+      "full_charge_aim_assist_deg": 8
+     },
+     "role": "蓄力線性增傷，未拉滿也能貫穿 3 隻，拉滿變無限貫穿金箭"
+    }
+   ]
+  },
+  {
+   "id": "priest",
+   "name": "牧師",
+   "unlock": "p_1",
+   "difficulty": 1,
+   "stats": {
+    "max_hp": 105,
+    "move_speed": 5.9,
+    "armor": 0.5,
+    "crit": 0.05,
+    "regen": 0.8,
+    "boss_damage": 1.0,
+    "heal_power": 1.0
+   },
+   "skills": [
+    {
+     "id": "holy",
+     "name": "聖光環",
+     "seals": [
+      "pray"
+     ],
+     "key": "LMB",
+     "stats": {
+      "damage": 26,
+      "cooldown": 0.9,
+      "radius": 6.0,
+      "knockback": 4,
+      "heal_base": 2,
+      "heal_per_hit": 1,
+      "heal_cap": 8,
+      "seal_hold_time": 0.4
+     },
+     "role": "雙手合十，以自己為中心擴散聖光：傷害周圍的怪並擊退，每打中 1 隻回 1 HP（每次上限 8＋基礎 2）"
+    }
+   ]
+  }
+ ]
 }
