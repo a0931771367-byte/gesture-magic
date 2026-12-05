@@ -28,7 +28,7 @@
      "hpMul": 1.0,
      "pattern": "front_arc",
      "wave": 0,
-     "xpMul": 0.74
+     "xpMul": 0.88
     },
     {
      "t": [
@@ -41,7 +41,7 @@
      "hpMul": 1.0,
      "pattern": "front_arc",
      "wave": 1,
-     "xpMul": 0.74
+     "xpMul": 0.88
     },
     {
      "t": [
@@ -54,7 +54,7 @@
      "hpMul": 1.0,
      "pattern": "front_arc",
      "wave": 1,
-     "xpMul": 0.74
+     "xpMul": 0.88
     },
     {
      "t": [
@@ -67,7 +67,7 @@
      "hpMul": 1.0,
      "pattern": "front_arc",
      "wave": 1,
-     "xpMul": 1.06
+     "xpMul": 1.25
     },
     {
      "t": [
@@ -80,7 +80,7 @@
      "hpMul": 1.0,
      "pattern": "front_arc",
      "wave": 1,
-     "xpMul": 1.06
+     "xpMul": 1.25
     },
     {
      "t": [
@@ -93,7 +93,7 @@
      "hpMul": 1.0,
      "pattern": "front_arc",
      "wave": 1,
-     "xpMul": 1.06
+     "xpMul": 1.25
     },
     {
      "t": [
@@ -106,7 +106,7 @@
      "hpMul": 1.2,
      "pattern": "front_arc",
      "wave": 2,
-     "xpMul": 1.06
+     "xpMul": 1.25
     },
     {
      "t": [
@@ -119,7 +119,7 @@
      "hpMul": 1.2,
      "pattern": "front_arc",
      "wave": 2,
-     "xpMul": 1.43
+     "xpMul": 1.69
     },
     {
      "t": [
@@ -132,7 +132,7 @@
      "hpMul": 1.2,
      "pattern": "front_arc",
      "wave": 2,
-     "xpMul": 1.43
+     "xpMul": 1.69
     },
     {
      "t": [
@@ -145,7 +145,7 @@
      "hpMul": 1.2,
      "pattern": "front_arc",
      "wave": 2,
-     "xpMul": 1.43
+     "xpMul": 1.69
     },
     {
      "t": [
@@ -158,7 +158,7 @@
      "hpMul": 1.2,
      "pattern": "front_arc",
      "wave": 2,
-     "xpMul": 1.43
+     "xpMul": 1.69
     },
     {
      "t": [
@@ -171,7 +171,7 @@
      "hpMul": 1.8,
      "pattern": "front_arc",
      "wave": 3,
-     "xpMul": 1.29
+     "xpMul": 1.52
     },
     {
      "t": [
@@ -184,7 +184,7 @@
      "hpMul": 1.8,
      "pattern": "front_arc",
      "wave": 3,
-     "xpMul": 0.95
+     "xpMul": 1.12
     },
     {
      "t": [
@@ -197,7 +197,7 @@
      "hpMul": 1.8,
      "pattern": "front_arc",
      "wave": 3,
-     "xpMul": 1.1
+     "xpMul": 1.29
     },
     {
      "t": [
@@ -210,7 +210,7 @@
      "hpMul": 1.0,
      "pattern": "ring",
      "wave": 1,
-     "xpMul": 0.74
+     "xpMul": 0.88
     },
     {
      "t": [
@@ -224,7 +224,7 @@
      "pattern": "front_arc",
      "wave": 2,
      "max_alive": 4,
-     "xpMul": 1.06
+     "xpMul": 1.25
     },
     {
      "t": [
@@ -237,7 +237,7 @@
      "hpMul": 1.2,
      "pattern": "ring",
      "wave": 2,
-     "xpMul": 1.43
+     "xpMul": 1.69
     },
     {
      "t": [
@@ -250,7 +250,7 @@
      "hpMul": 1.2,
      "pattern": "front_arc",
      "wave": 2,
-     "xpMul": 1.43
+     "xpMul": 1.69
     },
     {
      "t": [
@@ -263,7 +263,7 @@
      "hpMul": 1.8,
      "pattern": "ring",
      "wave": 3,
-     "xpMul": 1.43
+     "xpMul": 1.69
     },
     {
      "t": [
@@ -276,7 +276,7 @@
      "pattern": "ring",
      "wave": 1,
      "surge": true,
-     "xpMul": 1.06
+     "xpMul": 1.25
     },
     {
      "t": [
@@ -289,7 +289,7 @@
      "pattern": "ring",
      "wave": 2,
      "surge": true,
-     "xpMul": 1.43
+     "xpMul": 1.69
     },
     {
      "t": [
@@ -302,7 +302,7 @@
      "pattern": "ring",
      "wave": 3,
      "surge": true,
-     "xpMul": 2.44
+     "xpMul": 2.88
     },
     {
      "type": "elite",
@@ -449,7 +449,7 @@
      "hpMul": 1.8,
      "pattern": "ring",
      "wave": 4,
-     "xpMul": 1.22
+     "xpMul": 1.44
     },
     {
      "t": [
@@ -461,7 +461,7 @@
      "hpMul": 1.8,
      "pattern": "ring",
      "wave": 4,
-     "xpMul": 1.22
+     "xpMul": 1.44
     },
     {
      "t": [
@@ -473,7 +473,7 @@
      "hpMul": 1.8,
      "pattern": "ring",
      "wave": 4,
-     "xpMul": 1.22
+     "xpMul": 1.44
     },
     {
      "type": "boss",
