@@ -1,8 +1,8 @@
 {
  "schemaVersion": 1,
- "version": 10,
+ "version": 11,
  "narrator": "老忍者・艾德",
- "_note": "故事劇情部 v10。intro/outro 每行是字串，或 {gesture, keyboard, byClass?}；現有程式直接可讀（byClass 沒接時退回通用版）。其他欄位與串接規則見 story/STORY.md，參考實作 story/storyRuntime.js。",
+ "_note": "故事劇情部 v11。intro/outro 每行是字串，或 {gesture, keyboard, byClass?}；現有程式直接可讀（byClass 沒接時退回通用版）。其他欄位與串接規則見 story/STORY.md，參考實作 story/storyRuntime.js。",
  "title": "三印之誓",
  "chapters": {
   "0": {
@@ -152,20 +152,41 @@
   "f_1": "壁畫上的手，一隻是我，一隻是魔王。一百年前我們是結印者，等不到第三隻手，他撐不住放手，掉進了虛無。這些年他一直想從縫裡爬回來。我沒說，是怕你知道結印者也會撐不住。",
   "f_boss": "湯煮好了，大家都回來了。這次，你、我、還有他的手，都握住了。",
   "repeat": [
-   "你媽媽躲在鄰村，叫你記得吃飯。",
-   "諾雅說，害怕的時候她就雙手合十。",
+   {
+    "gesture": "你媽媽躲在鄰村，叫你記得吃飯。",
+    "keyboard": "你媽媽躲在鄰村，叫你記得吃飯。",
+    "byClass": {
+     "rogue": "",
+     "archer": "",
+     "sword": "",
+     "priest": ""
+    }
+   },
+   {
+    "gesture": "諾雅說，害怕的時候她就雙手合十。",
+    "keyboard": "諾雅說，害怕的時候她就雙手合十。",
+    "byClass": {
+     "priest": ""
+    }
+   },
    "手痠了就甩一甩，再出發！",
    "今天的怪物，好像比昨天多。",
    "裝備換了嗎？換了再去。",
-   "你媽託我煮了湯，打完回來喝。",
+   {
+    "gesture": "你媽託我煮了湯，打完回來喝。",
+    "keyboard": "你媽託我煮了湯，打完回來喝。",
+    "byClass": {
+     "rogue": "",
+     "archer": "",
+     "sword": "",
+     "priest": ""
+    }
+   },
    "你的印，比上次更亮了。"
   ]
  },
  "stages": {
   "p_1": {
-   "preFight": [
-    1
-   ],
    "introShort": {
     "gesture": "村子還在燒，結印吧！",
     "keyboard": "村子還在燒，結印吧！",
@@ -182,8 +203,8 @@
      }
     },
     {
-     "gesture": "媽媽在喊：快跑！別回頭！",
-     "keyboard": "媽媽在喊：快跑！別回頭！",
+     "gesture": "媽媽躲在鐘樓，守住這裡！",
+     "keyboard": "媽媽躲在鐘樓，守住這裡！",
      "byClass": {
       "priest": "鐘樓的鐘，還在響！"
      }
@@ -529,7 +550,13 @@
    },
    "enrage": {
     "speaker": "雷恩",
-    "text": "快！趁我還記得自己是誰！"
+    "text": "快！趁我還記得自己是誰！",
+    "byClass": {
+     "sword": {
+      "speaker": "黑影",
+      "text": "放手吧，你三年前就想放了！"
+     }
+    }
    },
    "defeat": {
     "text": "騎士的黑影碎了！"
@@ -555,8 +582,11 @@
  "events": {
   "_rule": "priority 3＝會影響存活，2＝有獎勵要搶，1＝閒聊（突襲中延後或丟掉）。顯示這句時，請取代 hud 原本的「❗ name：desc」，不要兩則都出。",
   "bell_tower": {
-   "text": "諾雅被困在鐘樓！守住 15 秒！",
-   "priority": 2
+   "text": "諾雅和村民被困在鐘樓！守住 15 秒！",
+   "priority": 2,
+   "byClass": {
+    "priest": "鐘樓快倒了！守住 15 秒！"
+   }
   },
   "slime_rain": {
    "text": "天上下史萊姆了！避開紅圈！",
