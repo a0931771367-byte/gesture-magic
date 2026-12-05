@@ -249,11 +249,11 @@ function distToSeg(px, pz, a, b) {
   return Math.hypot(px - (a.x + vx * t), pz - (a.z + vz * t));
 }
 
-// 光矛：20m 內血量最高的 n 隻（不重複），進化後落點爆炸
+// 光矛：25m 內的魔王優先，再來是 20m 內血量最高的（n 隻不重複），進化後落點爆炸
 function holySmite(sim, st, n) {
   const p = sim.player, list = [];
-  for (const e of sim.enemies.active) { if (e.dying || Math.hypot(e.x - p.x, e.z - p.z) > 20) continue; list.push(e); }
-  list.sort((a, b) => b.hp - a.hp);
+  for (const e of sim.enemies.active) { if (e.dying) continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (d > (e.boss ? 25 : 20)) continue; list.push(e); }
+  list.sort((a, b) => (b.boss ? 1 : 0) - (a.boss ? 1 : 0) || b.hp - a.hp);   // v3.11：25m 內有魔王先打魔王，其餘打血量最高的
   const src = { skill: 'holy_smite', killHeal: st.smite_kill_heal || 0 };
   for (const e of list.slice(0, n)) {
     if (st.smite_aoe_radius) sim.damageArea(e.x, e.z, st.smite_aoe_radius, st.smite_damage, { ...src, knock: 6 });
