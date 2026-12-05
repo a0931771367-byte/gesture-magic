@@ -1477,6 +1477,390 @@
    "target": "arrow"
   },
   {
+   "id": "priest_radiance",
+   "kind": "skill",
+   "name": "聖光擴張",
+   "desc": "聖光環範圍變大",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "radius",
+      "op": "mul",
+      "value": 0.12,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "radius",
+      "op": "mul",
+      "value": 0.12,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "radius",
+      "op": "mul",
+      "value": 0.12,
+      "target": "holy"
+     },
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.1,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "radius",
+      "op": "mul",
+      "value": 0.12,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "radius",
+      "op": "mul",
+      "value": 0.15,
+      "target": "holy"
+     },
+     {
+      "stat": "knockback",
+      "op": "mul",
+      "value": 0.5,
+      "target": "holy"
+     }
+    ]
+   ],
+   "class": "priest",
+   "target": "holy"
+  },
+  {
+   "id": "priest_mend",
+   "kind": "skill",
+   "name": "治癒之光",
+   "desc": "聖光環回血更多",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "heal_per_hit",
+      "op": "add",
+      "value": 0.5,
+      "target": "holy"
+     },
+     {
+      "stat": "heal_cap",
+      "op": "add",
+      "value": 2,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "heal_base",
+      "op": "add",
+      "value": 1,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "heal_per_hit",
+      "op": "add",
+      "value": 0.5,
+      "target": "holy"
+     },
+     {
+      "stat": "heal_cap",
+      "op": "add",
+      "value": 2,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "heal_base",
+      "op": "add",
+      "value": 1,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "heal_per_hit",
+      "op": "add",
+      "value": 1,
+      "target": "holy"
+     },
+     {
+      "stat": "heal_cap",
+      "op": "add",
+      "value": 4,
+      "target": "holy"
+     }
+    ]
+   ],
+   "class": "priest",
+   "target": "holy"
+  },
+  {
+   "id": "priest_smite",
+   "kind": "skill",
+   "name": "審判之矛",
+   "desc": "每次聖光環同時射出一支光矛打最遠 20 公尺內最強的怪",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "smite_damage",
+      "op": "set",
+      "value": 45,
+      "target": "holy"
+     },
+     {
+      "stat": "smite_count",
+      "op": "set",
+      "value": 1,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "smite_damage",
+      "op": "set",
+      "value": 60,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "smite_count",
+      "op": "set",
+      "value": 2,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "smite_damage",
+      "op": "set",
+      "value": 80,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "smite_count",
+      "op": "set",
+      "value": 3,
+      "target": "holy"
+     },
+     {
+      "stat": "smite_damage",
+      "op": "set",
+      "value": 100,
+      "target": "holy"
+     }
+    ]
+   ],
+   "class": "priest",
+   "target": "holy"
+  },
+  {
+   "id": "priest_sanctuary",
+   "kind": "skill",
+   "name": "聖域",
+   "desc": "聖光環在腳下留下聖域，裡面的怪持續受傷、你持續回血",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "zone_dps",
+      "op": "set",
+      "value": 10,
+      "target": "holy"
+     },
+     {
+      "stat": "zone_heal_ps",
+      "op": "set",
+      "value": 1.0,
+      "target": "holy"
+     },
+     {
+      "stat": "zone_time",
+      "op": "set",
+      "value": 2.0,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "zone_dps",
+      "op": "set",
+      "value": 14,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "zone_time",
+      "op": "set",
+      "value": 3.0,
+      "target": "holy"
+     },
+     {
+      "stat": "zone_heal_ps",
+      "op": "set",
+      "value": 1.5,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "zone_dps",
+      "op": "set",
+      "value": 19,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "zone_dps",
+      "op": "set",
+      "value": 25,
+      "target": "holy"
+     },
+     {
+      "stat": "zone_heal_ps",
+      "op": "set",
+      "value": 2.0,
+      "target": "holy"
+     }
+    ]
+   ],
+   "class": "priest",
+   "target": "holy"
+  },
+  {
+   "id": "priest_aegis",
+   "kind": "skill",
+   "name": "神聖護盾",
+   "desc": "滿血時多出來的回血變成護盾",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "overheal_shield_cap",
+      "op": "set",
+      "value": 0.1,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "overheal_shield_cap",
+      "op": "set",
+      "value": 0.15,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "overheal_shield_cap",
+      "op": "set",
+      "value": 0.2,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "overheal_shield_cap",
+      "op": "set",
+      "value": 0.25,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "overheal_shield_cap",
+      "op": "set",
+      "value": 0.3,
+      "target": "holy"
+     },
+     {
+      "stat": "shield_burst",
+      "op": "set",
+      "value": 40,
+      "target": "holy"
+     }
+    ]
+   ],
+   "class": "priest",
+   "target": "holy"
+  },
+  {
+   "id": "priest_devotion",
+   "kind": "skill",
+   "name": "虔誠",
+   "desc": "合十更快，冷卻縮短",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "seal_hold_time",
+      "op": "mul",
+      "value": -0.15,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.08,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "seal_hold_time",
+      "op": "mul",
+      "value": -0.15,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.08,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "seal_hold_time",
+      "op": "mul",
+      "value": -0.15,
+      "target": "holy"
+     },
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.1,
+      "target": "holy"
+     }
+    ]
+   ],
+   "class": "priest",
+   "target": "holy"
+  },
+  {
    "id": "auto_orbs",
    "kind": "auto",
    "name": "環繞光球",
@@ -2268,6 +2652,94 @@
    ]
   },
   {
+   "id": "stat_leech",
+   "kind": "stat",
+   "name": "吸血",
+   "desc": "每擊殺 1 隻回 0.4 HP（每秒上限 6）",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "kill_heal",
+      "op": "add",
+      "value": 0.4
+     }
+    ],
+    [
+     {
+      "stat": "kill_heal",
+      "op": "add",
+      "value": 0.4
+     }
+    ],
+    [
+     {
+      "stat": "kill_heal",
+      "op": "add",
+      "value": 0.4
+     }
+    ],
+    [
+     {
+      "stat": "kill_heal",
+      "op": "add",
+      "value": 0.4
+     }
+    ],
+    [
+     {
+      "stat": "kill_heal",
+      "op": "add",
+      "value": 0.4
+     }
+    ]
+   ]
+  },
+  {
+   "id": "stat_regen",
+   "kind": "stat",
+   "name": "再生",
+   "desc": "每秒回血 +0.4",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "regen",
+      "op": "add",
+      "value": 0.4
+     }
+    ],
+    [
+     {
+      "stat": "regen",
+      "op": "add",
+      "value": 0.4
+     }
+    ],
+    [
+     {
+      "stat": "regen",
+      "op": "add",
+      "value": 0.4
+     }
+    ],
+    [
+     {
+      "stat": "regen",
+      "op": "add",
+      "value": 0.4
+     }
+    ],
+    [
+     {
+      "stat": "regen",
+      "op": "add",
+      "value": 0.4
+     }
+    ]
+   ]
+  },
+  {
    "id": "stat_growth",
    "kind": "stat",
    "name": "成長",
@@ -2558,6 +3030,68 @@
      "op": "set",
      "value": 60,
      "target": "arrow"
+    }
+   ]
+  },
+  {
+   "id": "evo_divine_judgement",
+   "name": "神罰",
+   "class": "priest",
+   "requires": [
+    "priest_smite@5",
+    "stat_precision@1"
+   ],
+   "replaces": "priest_smite",
+   "desc": "光矛變成天降光柱，命中處爆炸，擊殺回 3 HP",
+   "mods": [
+    {
+     "stat": "smite_aoe_radius",
+     "op": "set",
+     "value": 3.0,
+     "target": "holy"
+    },
+    {
+     "stat": "smite_damage",
+     "op": "mul",
+     "value": 0.5,
+     "target": "holy"
+    },
+    {
+     "stat": "smite_kill_heal",
+     "op": "set",
+     "value": 3,
+     "target": "holy"
+    }
+   ]
+  },
+  {
+   "id": "evo_holy_sanctum",
+   "name": "神聖領域",
+   "class": "priest",
+   "requires": [
+    "priest_sanctuary@5",
+    "stat_area@1"
+   ],
+   "replaces": "priest_sanctuary",
+   "desc": "聖域跟著你走，範圍 x1.5，怪在裡面減速 30%",
+   "mods": [
+    {
+     "stat": "zone_follow",
+     "op": "set",
+     "value": 1,
+     "target": "holy"
+    },
+    {
+     "stat": "zone_radius_mul",
+     "op": "set",
+     "value": 1.5,
+     "target": "holy"
+    },
+    {
+     "stat": "zone_slow",
+     "op": "set",
+     "value": 0.3,
+     "target": "holy"
     }
    ]
   }
