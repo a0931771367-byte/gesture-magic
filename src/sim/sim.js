@@ -252,6 +252,7 @@ export class Sim {
     if (e.frozen > 0 && e.frozenAmp) amount *= 1 + e.frozenAmp;
     if (e.boss && p.stats.boss_damage) amount *= 1 + p.stats.boss_damage;   // 設計部 v2.5：職業對魔王加成
     if (e.boss && src.skill) { const bm = this.skills.get(src.skill)?.stats.boss_damage_mul; if (bm != null) amount *= bm; }   // v2.7：招式對魔王倍率（隕石 0.5）
+    if (this.overflowDmg && src.owner !== 'enemy') amount *= 1 + this.overflowDmg;   // v3.18 滿溢之力
     if (e.markT > 0) amount *= 1 + e.markAmp;   // 弓箭手獵人標記：易傷
     if (src.status) this.applyStatus(e, src.status);
     // 設計部 v2.4 fatigue：魔王戰超過 start 秒後受傷每秒 +damage_taken_per_sec，上限 max_bonus
@@ -640,7 +641,7 @@ export class Sim {
       return this.openChest(g);
     }
     if (g.kind === 'gold') { const v = Math.round(g.value * (p.stats.gold_gain || 1)); p.chestGold += v; this.bus.emit('gold:pickup', { value: v }); return; }
-    if (g.kind === 'level') { p.xp = Math.max(p.xp, p.xpNext); if (!this.sharedPick()) this.lastLevelT = -99; this.tryLevelUp(); return; }   // v3.8：共用間隔時升級球也要排隊   // 升級球：剛好升一級
+    if (g.kind === 'level') { p.xp = Math.max(p.xp, p.xpNext); this.orbLevel = true; if (!this.sharedPick()) this.lastLevelT = -99; this.tryLevelUp(); return; }   // v3.8：共用間隔時升級球也要排隊   // 升級球：剛好升一級
     if (g.kind === 'heal') { this.lastHealPickupT = this.time; this.lastRewardT = this.time; this.pityOut = false; const v = this.healPlayer(g.value, { src: 'pickup', quiet: true }); this.bus.emit('heal:pickup', { value: Math.round(v), big: g.big }); return; }
     p.xp += g.value * (p.stats.xp_gain || 1);
     this.bus.emit('gem:pickup', { id: g.id, value: g.value });
@@ -650,8 +651,15 @@ export class Sim {
   tryLevelUp() {
     const p = this.player, gap = this.pickGap();
     while (p.xp >= p.xpNext) {
-      if (gap && this.time - (this.lastLevelT ?? -99) < gap) return;
-      if (this.sharedPick() && !this.pickReady(this.levelQueued)) { this.levelQueued = true; return; }
+      const blocked = (gap && this.time - (this.lastLevelT ?? -99) < gap) || (this.sharedPick() && !this.pickReady(this.levelQueued));
+      if (blocked) {
+        // v3.18 levelup_queue_max 0：還在選卡下限內的這一級不排隊，改發滿溢獎勵（升級球除外，照舊排隊）
+        const nd = this.cfg.no_downtime_rules || {};
+        if (nd.levelup_queue_max === 0 && nd.overflow_reward && !this.orbLevel) { p.xp -= p.xpNext; this.overflowReward(nd.overflow_reward); continue; }
+        if (gap && this.time - (this.lastLevelT ?? -99) < gap) return;
+        this.levelQueued = true; return;
+      }
+      this.orbLevel = false;
       this.levelQueued = false;
       p.xp -= p.xpNext; p.level++; this.pendingLevels++; this.lastLevelT = this.time; this.lastLevelUpAt = this.time; this.levelOrbOut = false;
       p.xpNext = xpForLevel(this.data.progression.xp_curve, p.level);
@@ -661,6 +669,15 @@ export class Sim {
       if (this.cfg.levelup_heal_pct) this.healPlayer(p.maxHp * this.cfg.levelup_heal_pct, { src: 'levelup' });
       if (this.cfg.gem_magnet_level_up) for (const o of this.gems.active) if (o.kind === 'xp') o.magnet = true;
     }
+  }
+  overflowReward(r) {
+    const p = this.player;
+    this.overflowDmg = (this.overflowDmg || 0) + (r.damage_mul || 0);
+    if (r.gold) p.chestGold += r.gold;
+    if (r.heal) this.healPlayer(r.heal, { src: 'overflow', quiet: true });
+    this.stats.overflows = (this.stats.overflows || 0) + 1;
+    this.lastRewardT = this.time;
+    this.bus.emit('reward:overflow', { toast: r.toast, total: this.overflowDmg, gold: r.gold || 0 });
   }
   // v3.12 chest_queue_merge：排隊的多個寶箱合成一次（升級次數相加、金幣相加、品質取最好的）
   openChests(list) {

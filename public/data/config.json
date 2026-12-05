@@ -123,11 +123,19 @@
  ],
  "no_downtime_rules": {
   "max_seconds_without_reward": 30,
-  "max_seconds_without_levelup": 17,
+  "max_seconds_without_levelup": 13,
   "levelup_pity_jitter": [
    0,
-   3
+   2
   ],
+  "pity_orb_auto_collect": true,
+  "levelup_queue_max": 0,
+  "overflow_reward": {
+   "damage_mul": 0.01,
+   "gold": 3,
+   "heal": 5,
+   "toast": "滿溢之力：傷害 +1%"
+  },
   "min_enemies_on_field": 25,
   "min_enemies_curve": [
    [

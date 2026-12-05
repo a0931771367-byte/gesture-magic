@@ -56,6 +56,18 @@ describe('升級與技能卡', async () => {
     while (sim.state === 'levelup') sim.choose(1);
     expect(sim.state).toBe('playing'); expect(sim.cards.owned.size).toBeGreaterThan(0);
   });
+  it('v3.18 選卡下限內再升級：不排隊，改發滿溢之力（傷害 +1%、金幣、回血）', () => {
+    const sim = new Sim({ data, classId: 'mage', stageId: 'sandbox', seed: 3 });
+    const ov = []; sim.bus.on('reward:overflow', (e) => ov.push(e));
+    sim.dropGem(sim.player.x, sim.player.z, 100);
+    sim.update(1 / 60);
+    while (sim.state === 'levelup') sim.choose(1);
+    const lv = sim.player.level, n = ov.length;
+    sim.dropGem(sim.player.x, sim.player.z, sim.player.xpNext);
+    sim.update(1 / 60);
+    expect(sim.state).toBe('playing'); expect(sim.player.level).toBe(lv);
+    expect(ov.length).toBe(n + 1); expect(sim.overflowDmg).toBeCloseTo(0.01 * (n + 1)); expect(sim.levelQueued).toBeFalsy();
+  });
   it('分裂火球滿級 + 擴散法典 → 寶箱進化成太陽爆發', () => {
     const sim = new Sim({ data, classId: 'mage', stageId: 'sandbox', seed: 3 });
     for (let i = 0; i < 5; i++) sim.cards.add('mage_fire_split');
