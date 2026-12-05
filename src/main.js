@@ -70,7 +70,7 @@ function showTown() {
 
 async function startRun({ classId, stageId, input }) {
   const { data, store } = game;
-  game.runConfig = { classId, stageId, input }; game.camWait = false; clearTimeout(game.camT);   // 上一局等攝影機的計時不帶到這局 game.bossFocus = null; game.slowmo = 0;
+  game.runConfig = { classId, stageId, input }; game.bossFocus = null; game.slowmo = 0; game.camWait = false; clearTimeout(game.camT);   // 上一局等攝影機的計時不帶到這局
   game.screens.clear();
   const save = store.get();
   const sim = new Sim({ data, classId, stageId, metaMods: metaMods(save, data, classId), seed: Q.has('seed') ? qn('seed') : undefined });
@@ -101,7 +101,7 @@ async function startRun({ classId, stageId, input }) {
   const chap = data.story?.chapters?.[String(sim.stage.chapter ?? '')];
   const chapFirst = chap && [...data.stages.values()].find((s2) => s2.chapter === sim.stage.chapter)?.id === stageId;
   game.hud.splash(chapFirst ? `${chap.title}・${chap.subtitle}` : sim.stage.name || stageId, '#ffd36b');
-  if (chapFirst) setTimeout(() => game.sim === sim && game.hud.tq?.push({ text: `📍 ${sim.stage.name || stageId}`, sec: 2.5, life: 25 }), 1800);
+  if (chapFirst && !seen && (sim.stage.name || stageId) !== chap.subtitle) setTimeout(() => game.sim === sim && game.hud.tq?.push({ text: `📍 ${sim.stage.name || stageId}`, sec: 2.5, life: 6 }), 1800);   // 第一次來才提示關卡名；和章節副標一樣就不重複
   const fullIntro = introLines(data.story, stageId, { input, classId, seen });
   const tut0 = tutFor(input), firstTime = tut0.some((t) => /:0$/.test(t.key));
   const intro = fullIntro.slice(0, firstTime ? 1 : tut0.length ? 2 : 3);   // 這個職業的攻擊還沒教：劇情只留 1 句、馬上教攻擊；其他教學留 2 句
