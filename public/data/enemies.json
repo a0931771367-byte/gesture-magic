@@ -1032,7 +1032,8 @@
     "max_bonus": 3.0,
     "show_ui": "魔王露出破綻！"
    },
-   "max_hp_loss_per_sec": 0.035
+   "max_hp_loss_per_sec": 0.035,
+   "max_hp_loss_scales_with_fatigue": true
   },
   {
    "id": "guardian_forest",
@@ -1143,7 +1144,8 @@
     "max_bonus": 3.0,
     "show_ui": "魔王露出破綻！"
    },
-   "max_hp_loss_per_sec": 0.035
+   "max_hp_loss_per_sec": 0.035,
+   "max_hp_loss_scales_with_fatigue": true
   },
   {
    "id": "guardian_desert",
@@ -1254,7 +1256,8 @@
     "max_bonus": 3.0,
     "show_ui": "魔王露出破綻！"
    },
-   "max_hp_loss_per_sec": 0.035
+   "max_hp_loss_per_sec": 0.035,
+   "max_hp_loss_scales_with_fatigue": true
   },
   {
    "id": "guardian_frost",
@@ -1365,7 +1368,8 @@
     "max_bonus": 3.0,
     "show_ui": "魔王露出破綻！"
    },
-   "max_hp_loss_per_sec": 0.035
+   "max_hp_loss_per_sec": 0.035,
+   "max_hp_loss_scales_with_fatigue": true
   },
   {
    "id": "guardian_void",
@@ -1476,7 +1480,8 @@
     "max_bonus": 3.0,
     "show_ui": "魔王露出破綻！"
    },
-   "max_hp_loss_per_sec": 0.035
+   "max_hp_loss_per_sec": 0.035,
+   "max_hp_loss_scales_with_fatigue": true
   },
   {
    "id": "boss_slime_king",
@@ -1584,7 +1589,8 @@
     "max_bonus": 3.0,
     "show_ui": "魔王露出破綻！"
    },
-   "max_hp_loss_per_sec": 0.035
+   "max_hp_loss_per_sec": 0.035,
+   "max_hp_loss_scales_with_fatigue": true
   },
   {
    "id": "boss_ancient_treant",
@@ -1693,7 +1699,8 @@
     "max_bonus": 3.0,
     "show_ui": "魔王露出破綻！"
    },
-   "max_hp_loss_per_sec": 0.035
+   "max_hp_loss_per_sec": 0.035,
+   "max_hp_loss_scales_with_fatigue": true
   },
   {
    "id": "boss_sand_bat_queen",
@@ -1806,7 +1813,8 @@
     "max_bonus": 3.0,
     "show_ui": "魔王露出破綻！"
    },
-   "max_hp_loss_per_sec": 0.035
+   "max_hp_loss_per_sec": 0.035,
+   "max_hp_loss_scales_with_fatigue": true
   },
   {
    "id": "boss_fallen_knight",
@@ -1919,7 +1927,8 @@
     "max_bonus": 3.0,
     "show_ui": "魔王露出破綻！"
    },
-   "max_hp_loss_per_sec": 0.035
+   "max_hp_loss_per_sec": 0.035,
+   "max_hp_loss_scales_with_fatigue": true
   },
   {
    "id": "boss_void_lord",
@@ -2060,7 +2069,8 @@
     "max_bonus": 3.0,
     "show_ui": "魔王露出破綻！"
    },
-   "max_hp_loss_per_sec": 0.035
+   "max_hp_loss_per_sec": 0.035,
+   "max_hp_loss_scales_with_fatigue": true
   },
   {
    "id": "treasure_imp",

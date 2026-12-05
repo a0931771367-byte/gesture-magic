@@ -240,14 +240,15 @@ export class Sim {
     if (src.status) this.applyStatus(e, src.status);
     // 設計部 v2.4 fatigue：魔王戰超過 start 秒後受傷每秒 +damage_taken_per_sec，上限 max_bonus
     const fg = e.def.fatigue;
-    if (fg && e.boss && e.age > (fg.start ?? 60)) amount *= 1 + Math.min(fg.max_bonus ?? 2, (e.age - (fg.start ?? 60)) * (fg.damage_taken_per_sec ?? 0.04));
+    const fBonus = fg && e.boss && e.age > (fg.start ?? 60) ? Math.min(fg.max_bonus ?? 2, (e.age - (fg.start ?? 60)) * (fg.damage_taken_per_sec ?? 0.04)) : 0;
+    amount *= 1 + fBonus;
     amount = Math.max(1, Math.round(amount));
     // 設計部 v3.9 max_hp_loss_per_sec：魔王／守關者每秒最多掉這個比例的最大血量（所有倍率算完才套；超出的不算）
     const cap = e.def.max_hp_loss_per_sec;
     if (cap && !src.ignoreCap) {   // ignoreCap：測試／劇情強制擊殺用
       const sec = Math.floor(this.time);
       if (e.capSec !== sec) { e.capSec = sec; e.capUsed = 0; }
-      const room = Math.max(0, e.maxHp * cap - e.capUsed);
+      const room = Math.max(0, e.maxHp * cap * (e.def.max_hp_loss_scales_with_fatigue ? 1 + fBonus : 1) - e.capUsed);   // v3.10：上限隨疲憊加成提高
       if (room < 1) { e.flash = 0.12; return 0; }
       amount = Math.min(amount, Math.round(room)); e.capUsed += amount;
     }
