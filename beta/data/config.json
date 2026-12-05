@@ -123,7 +123,11 @@
  ],
  "no_downtime_rules": {
   "max_seconds_without_reward": 30,
-  "max_seconds_without_levelup": 22,
+  "max_seconds_without_levelup": 18,
+  "levelup_pity_jitter": [
+   0,
+   3
+  ],
   "min_enemies_on_field": 25,
   "min_enemies_curve": [
    [
@@ -161,13 +165,16 @@
   ],
   "topup_per_second": 8,
   "levelup_min_interval": 11,
+  "levelup_min_interval_jitter": 1.5,
   "pick_screen_shared_interval": true,
   "chest_queue_merge": 2,
   "boss_reward_max_gap": 20,
   "reward_pacing": {
    "pace_interval": 14,
    "chest_queue_max": 2,
-   "flush_on_boss_spawn": true
+   "flush_on_boss_spawn": true,
+   "chest_overflow": "upgrade_quality",
+   "boss_fight_bypass_pace": true
   },
   "boss_min_enemies": 15
  }
