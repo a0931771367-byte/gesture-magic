@@ -52,7 +52,7 @@ function rightAction(s) {
     case "mage": return c.meteorProgress > 0.15 ? `隕石 ${Math.round(c.meteorProgress * 100)}%` : c.armed ? `${SKILL_NAME[c.armed]}就緒` : c.stage === "ready" ? (c.seq.length ? "結印中" : "預備") : "忍者";
     case "archer": return c.drawing ? `拉弓 ${Math.round(c.power * 100)}%` : "弓箭手";
     case "sword": return c.rift ? "空間斬就緒" : c.drawing ? "劃裂縫" : "魔劍士";
-    case "rogue": return c.loaded ? "鼻屎上膛" : "流氓";
+    case "rogue": return c.loaded ? "鼻屎上膛" : "飛賊";
     case "priest": return c.praying ? `合十 ${Math.round((c.prayProgress || 0) * 100)}%` : "牧師";
   }
   return "";
