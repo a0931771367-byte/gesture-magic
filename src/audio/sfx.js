@@ -15,11 +15,17 @@ function tone(f0, f1, dur, type = 'sine', amp = 1) {
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(amp, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  return { o, g, end: t + dur };
+}
+let startTone = null;
+function cut(h) {   // 把還在響的音 12ms 內淡出停掉
+  if (!h || !ac || ac.currentTime >= h.end) return;
+  const t = ac.currentTime; try { h.g.gain.cancelScheduledValues(t); h.g.gain.setValueAtTime(h.g.gain.value, t); h.g.gain.exponentialRampToValueAtTime(0.0001, t + 0.012); h.o.stop(t + 0.015); } catch { /* 已停 */ }
 }
 export const sfx = {
   ready: () => tone(880, 1320, 0.12, 'sine', 0.7),          // 合十完成
-  pushStart: () => tone(440, 660, 0.1, 'triangle', 0.5),   // 開始推
-  fire: () => tone(520, 1560, 0.22, 'sawtooth', 0.45),      // 聖光矛射出（上揚）
+  pushStart: () => { startTone = tone(440, 660, 0.1, 'triangle', 0.5); },   // 開始推
+  fire: () => { cut(startTone); startTone = null; tone(520, 1560, 0.22, 'sawtooth', 0.45); },   // 射出時切掉還在響的「開始推」      // 聖光矛射出（上揚）
   cancel: () => tone(220, 140, 0.16, 'square', 0.35),       // 取消（低沉）
   setVolume: (v) => { vol = v; if (master) master.gain.value = Math.max(0, Math.min(1, v)) * 0.1; },
 };

@@ -189,9 +189,9 @@ function wireCommands() {
       const live = game.sim?.state === 'playing';   // 結算畫面、城鎮裡不出聲
       if (c.skill === 'holy' && c.cast && live) sfx.ready();
       if (c.skill === 'lance') {
-        if (c.fired) { clearTimeout(pc.startT); pc.committed = false; if (live) sfx.fire(); }
-        else if (c.cancelled) { clearTimeout(pc.startT); if ((pc.committed || pc.waiting) && live) sfx.cancel(); pc.committed = false; }   // 只有推掌確定過才有取消音
-        else if (c.committed) { pc.committed = true; clearTimeout(pc.startT); pc.startT = setTimeout(() => { if (pc.committed && game.sim?.state === 'playing') sfx.pushStart(); }, 60); }   // 延後 60ms：快推緊接著射出就只響射出
+        if (c.fired) { pc.committed = false; if (live) sfx.fire(); }
+        else if (c.cancelled) { if (pc.committed && live) sfx.cancel(); pc.committed = false; }   // 只有推掌確定過（或進了冷卻等待）才有取消音
+        else if (c.committed || (c.waiting && !pc.committed)) { pc.committed = true; if (live) sfx.pushStart(); }   // 冷卻中快推直接進等待：也補一個開始推
       }
     }
     else if (c.skill === 'choose' && game.sim?.state === 'levelup') game.screens.setChooseProgress(c.index, c.power ?? 0);

@@ -91,10 +91,10 @@ export function createPriest() {
       const g0 = s.grow; s.grow = sm / s.size0; s.maxGrow = Math.max(s.maxGrow, s.grow);
       s.growRate = 0.6 * s.growRate + 0.4 * ((s.grow - g0) / Math.max(ctx.dt, 1e-3));
       const pp = Math.min(1, Math.max(0, (s.grow - 1) / (PUSH_GROW - 1)));
-      const willFire = s.grow >= PUSH_GROW && (s.over || 0) >= 1;   // 這一幀就會射出：不另外發「開始推」（避免兩個音疊在一起）
+      const rn = s.raw.length, rawOk = rn >= 2 && s.raw[rn - 1] / s.size0 >= 1.3 && s.raw[rn - 2] / s.size0 >= 1.3;
+      const willFire = (s.grow >= PUSH_GROW && (s.over || 0) >= 1) || rawOk;   // 這一幀就會射出：不另外發「開始推」（避免兩個音疊在一起）
       const commit = !s.committed && !willFire && s.maxGrow >= NOT_PUSH_MAX; if (commit) s.committed = true;   // 推掌確定（不會再回到合十）
       ctx.emit({ type: "charge", skill: "lance", power: pp, committed: commit });
-      const rn = s.raw.length, rawOk = rn >= 2 && s.raw[rn - 1] / s.size0 >= 1.3 && s.raw[rn - 2] / s.size0 >= 1.3;
       s.over = s.grow >= PUSH_GROW ? (s.over || 0) + 1 : 0; if (rawOk) s.over = 2;
       if (s.over >= 2) {   // 連續兩幀超過才算推到（單幀雜訊不算）
         if (s.lanceCd <= 0.15) { fireLance(ctx); return; }
