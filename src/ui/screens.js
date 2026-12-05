@@ -215,6 +215,7 @@ export class Screens {
       ${meta.levelsGained ? `<div class="gain">冒險者等級 +${meta.levelsGained}！獲得天賦點</div>` : ''}
       ${items.length ? `<div class="gain">🎁 裝備：${items.map(esc).join('、')}${meta.autoEquipped?.length ? `（已自動裝上：${meta.autoEquipped.map(esc).join('、')}）` : ''}</div>` : ''}
       ${unlockNames.length ? `<div class="gain">🔓 解鎖：${unlockNames.map(esc).join('、')}</div>` : ''}
+      ${result.edLines?.length ? `<div class="edres">${result.edLines.map((l) => `<p>${esc(/^艾德|：/.test(l) ? l : `艾德：「${l}」`)}</p>`).join('')}</div>` : ''}
       ${result.victory ? '' : '<div class="sub">死亡也保留全部金幣與已開寶箱的裝備</div>'}
       <div class="row">${nextSt ? `<button class="primary" data-next>下一關：${esc(nextSt.name)}（N）</button>` : ''}<button class="${nextSt ? '' : 'primary'}" data-c>回城（Enter）</button><button data-again>再來一局（R）</button></div>
     </div></div>`));

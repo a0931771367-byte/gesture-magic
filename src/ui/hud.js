@@ -48,6 +48,7 @@ export class Hud {
     const story = sim.data?.story;
     b.on('boss:spawn', (e) => { this.tq.drop('preboss'); this.tq.suspend(); const bt = bossToast(story, e.enemy, 'spawn'); if (bt) this.tq.push({ ...bt, delay: 2.2 }); });   // 大字「XXX 出現了！」演完再出台詞（遊戲時間）
     // 狂暴：只出一則大字，有劇情台詞就用台詞取代「魔王狂暴了！」
+    b.on('boss:half', (e) => { const bt = bossToast(story, e.enemy, 'half'); if (bt) this.tq.push({ ...bt, tag: 'half', boss: e.id }); });   // 第 6 輪：魔王半血台詞
     b.on('boss:enrage', (e) => { const en = sim.enemies?.active?.find?.((x) => x.id === e.id); const bt = en && bossToast(story, en.type || en.def?.id, 'enrage'); this.splash(bt ? `${bt.speaker ? `${bt.speaker}：` : ''}${bt.text}` : '魔王狂暴了！', '#ff4a4a'); });
     b.on('boss:spawn', (e) => { this.el.toast.classList.remove('show'); this.toastT = 0; this.splash(`${e.name} 出現了！`, '#ff6a6a', 'boss'); this.root.classList.add('boss-intro'); setTimeout(() => this.root.classList.remove('boss-intro'), 2600); });
     b.on('elite:spawn', (e) => (/^treasure_imp/.test(e.enemy) ? this.tq.push({ text: `💰 ${e.name}！打倒它掉寶箱`, life: 15 }) : this.toast(`⚠️ 精英：${e.name}`, undefined, 3)));

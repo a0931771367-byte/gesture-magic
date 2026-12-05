@@ -22,6 +22,17 @@ const EVENT_KINDS = {
     sim.spawnZone({ kind: 'defend', x: info.x, z: info.z, r: P.radius ?? 5.5, life: P.time_limit ?? 45, need: P.defend_time ?? 15, prog: 0, rate: P.spawn_rate ?? 5, enemy: fb.enemy || 'slime', hpMul: fb.hpMul ?? 1, drops: P.drops || fb.drops_last || { chest: 1, quality: 'gold' }, name: ev.name });
     info.defend = P.defend_time ?? 15;
   },
+  // 點亮霧燈（設計部 v3.3）：附近出現 lanterns 盞燈，每盞站 2.5 秒點亮；time_limit 秒內全亮掉寶箱
+  wisp_lanterns(sim, ev, info) {
+    const P = ev.params || {}, n = Math.max(1, Math.min(5, P.lanterns ?? 3)), p = sim.player, grp = { left: n, drops: P.drops || { chest: 1, quality: 'gold' }, name: ev.name };
+    const base = p.yaw + sim.rng.range(-0.5, 0.5);
+    for (let i = 0; i < n; i++) {
+      const a = base + (i - (n - 1) / 2) * 0.9, d = sim.rng.range(10, 15);
+      let x = p.x - Math.sin(a) * d, z = p.z - Math.cos(a) * d; const r = Math.hypot(x, z), lim = sim.arena - 4; if (r > lim) { x *= lim / r; z *= lim / r; }
+      sim.spawnZone({ kind: 'defend', x, z, r: 2.4, life: P.time_limit ?? 20, need: 2.5, prog: 0, rate: 0, enemy: 'slime', hpMul: 1, drops: null, name: ev.name, lanternGroup: grp });
+    }
+    info.defend = 2.5;
+  },
   // 虛無日蝕：一段時間內怪物加倍、經驗加倍，撐過去掉寶箱
   void_eclipse(sim, ev, info) {
     const P = ev.params || {};
@@ -207,7 +218,7 @@ export class Sim {
       id: this.nextId++, type, def, x, z, y: def.fly ? (typeof def.fly === 'number' ? def.fly : 1.8) : 0, vx: 0, vz: 0, kx: 0, kz: 0,
       hp, maxHp: hp, r: def.r ?? def.radius ?? 0.6, speed: def.speed ?? 2.5, dmg: Math.round((def.damage ?? 5) * (this.stage.damageMul ?? 1)),
       phase: 0, skillT: {}, usedOnce: {}, enraged: false, drops: def.drops, fuseT: 0, xpMul, prDone: 0,
-      frozen: 0, fatigued: false, poisonT: 0, poisonStacks: 0, poisonAcc: 0, markT: 0, markAmp: 0, poisonSpread: false, markSpread: false, slow: 0, slowT: 0, flash: 0, state: 'walk', timer: rng.range(0, 1), shotT: rng.range(0.5, def.shot_cooldown || 2),
+      frozen: 0, fatigued: false, halfDone: false, poisonT: 0, poisonStacks: 0, poisonAcc: 0, markT: 0, markAmp: 0, poisonSpread: false, markSpread: false, slow: 0, slowT: 0, flash: 0, state: 'walk', timer: rng.range(0, 1), shotT: rng.range(0.5, def.shot_cooldown || 2),
       summonT: 6, dirX: 0, dirZ: 0, age: 0, frozenAmp: 0, dashSpeed: 0, anim: rng.range(0, 10), dying: 0, elite: !!def.elite, boss: !!def.boss, group: null, summonAcc: 0,
     });
     this.bus.emit('enemy:spawn', { id: e.id, type, x, z, elite: e.elite, boss: e.boss });
@@ -238,9 +249,11 @@ export class Sim {
     if (pr && e.prDone < pr.length && e.hp > 0) {
       while (e.prDone < pr.length && e.hp / e.maxHp <= pr[e.prDone].at_hp) {
         const r = pr[e.prDone++], p2 = this.player, dx = p2.x - e.x, dz = p2.z - e.z, d = Math.hypot(dx, dz) || 1;
+        if (r.reward === 'chest') { this.dropGem(e.x + dx / d * 3, e.z + dz / d * 3, 0, 'chest', { source: 'phase', quality: r.quality || 'silver' }); this.bus.emit('reward:phase', { reward: r.reward, at: r.at_hp }); }   // v3.3：魔王半血掉寶箱
         if (r.reward === 'level_orb') { this.dropGem(e.x + dx / d * 2.5, e.z + dz / d * 2.5, 0, 'level', { magnet: true }); this.bus.emit('reward:phase', { reward: r.reward, at: r.at_hp }); }
       }
     }
+    if (e.boss && !e.halfDone && e.hp > 0 && e.hp <= e.maxHp * 0.5) { e.halfDone = true; this.bus.emit('boss:half', { id: e.id, enemy: e.type }); }
     if (e.hp <= 0) this.killEnemy(e, src);
     return amount;
   }
@@ -472,7 +485,7 @@ export class Sim {
     const z = this.zones.acquire();
     if (!z) return null;
     z.hitT.clear();
-    Object.assign(z, { id: this.nextId++, t: 0, life: 5, tick: 0.5, fired: false, moveBoss: null, acc: 0, delay: 0, spawn: null, spawnHp: 1, dps: 0, enemyDps: 0, done: false, inside: false, prog: 0 }, o);
+    Object.assign(z, { id: this.nextId++, t: 0, life: 5, tick: 0.5, fired: false, moveBoss: null, acc: 0, delay: 0, spawn: null, spawnHp: 1, dps: 0, enemyDps: 0, done: false, inside: false, prog: 0, lanternGroup: null }, o);
     this.bus.emit('zone:spawn', z);
     return z;
   }
@@ -513,7 +526,7 @@ export class Sim {
       if (near) { near.value += value; return near; }
     }
     // 每局寶箱上限（不含魔王前與魔王大寶箱）：超過改掉一袋金幣，避免後期章節寶箱多到不稀奇
-    if (kind === 'chest' && extra.source !== 'pre_boss' && extra.source !== 'boss') {
+    if (kind === 'chest' && extra.source !== 'pre_boss' && extra.source !== 'boss' && extra.source !== 'phase') {
       this.chestsDropped = (this.chestsDropped || 0) + 1;
       if (this.chestsDropped > (this.cfg.max_chests_per_run ?? 5)) { kind = 'gold'; value = 15; extra = {}; }
     }
@@ -762,6 +775,8 @@ const ZONE_UPDATE = {
     while (z.acc >= 1) { z.acc -= 1; const a = sim.rng.range(0, Math.PI * 2), r = z.r + sim.rng.range(10, 14); sim.spawnEnemy(z.enemy, { x: z.x + Math.cos(a) * r, z: z.z + Math.sin(a) * r, hpMul: z.hpMul * (sim.stage.hpMul ?? 1), xpMul: 0.6 }); }
     if (z.prog >= z.need) {
       z.done = true; z.life = z.t + 0.8;
+      const g = z.lanternGroup;
+      if (g) { if (--g.left > 0) { sim.bus.emit('event:progress', { name: z.name, left: g.left }); return; } if (g.drops?.chest) sim.dropGem(z.x, z.z, 0, 'chest', { source: 'event', quality: g.drops.quality || 'gold' }); sim.bus.emit('event:cleared', { name: z.name, quality: g.drops?.quality }); return; }
       if (z.drops?.chest) sim.dropGem(z.x, z.z, 0, 'chest', { source: 'event', quality: z.drops.quality || 'gold' });
       sim.bus.emit('event:cleared', { name: z.name, quality: z.drops?.quality });
     }

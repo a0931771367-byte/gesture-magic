@@ -91,7 +91,11 @@ async function startRun({ classId, stageId, input }) {
   const firstClear = !save.clearedStages.includes(stageId);
   const tutFor = (inp) => pendingTutorial(data.story, { classId, input: inp, taught, moveMode });
   game.hud.onStoryDone = (key) => store.update((s) => { s.taught = [...new Set([...(s.taught || []), key])]; });
-  game.hud.splash(sim.stage.name || stageId, '#ffd36b');
+  // 第 6 輪：每章第一關先出章節卡（例如「第一章・會呼吸的霧」）
+  const chap = data.story?.chapters?.[String(sim.stage.chapter ?? '')];
+  const chapFirst = chap && [...data.stages.values()].find((s2) => s2.chapter === sim.stage.chapter)?.id === stageId;
+  game.hud.splash(chapFirst ? `${chap.title}・${chap.subtitle}` : sim.stage.name || stageId, '#ffd36b');
+  if (chapFirst) setTimeout(() => game.sim === sim && game.hud.toast?.(`📍 ${sim.stage.name || stageId}`, 2.5), 1800);
   const fullIntro = introLines(data.story, stageId, { input, classId, seen });
   const intro = fullIntro.slice(0, tutFor(input).length ? 2 : 3);   // 有教學要接：劇情先留 2 句
   if (intro[0]) intro[0] = { ...intro[0], onStart: () => store.update((s) => { s.storySeenIntro = [...new Set([...(s.storySeenIntro || []), stageId])]; }) };   // 第 1 句真的出現才算看過開場
@@ -125,7 +129,9 @@ function endRun(result) {
   // 劇情部：勝利＝outro（第一次打倒最終魔王再接結局字幕）；死亡＝打到魔王報剩餘血量，否則章節提示（不連續同一句）
   const defeat = result.victory ? '' : defeatLine(story, { chapter: stInfo?.chapter ?? 0, vars: bossAlive ? { bossHp: Math.max(1, Math.round(bossAlive.hp / bossAlive.maxHp * 100)) } : {}, last: game.lastDefeat });
   if (defeat) game.lastDefeat = defeat;
-  game.screens.showResult({ ...result, outro: result.victory ? [...outroLines(story, result.stage, rc), ...endingLines(story, { stageId: result.stage, firstClear })] : [defeat].filter(Boolean) }, metaOut, (again) => {
+  // 第 6 輪：按「下一關」直接走的人也看得到艾德的串場句與新夥伴加入句
+  const edLines = result.victory ? [...(metaOut.newUnlocks || []).map((u) => story?.classes?.[u]?.unlock).filter(Boolean), story?.town?.[result.stage]].filter(Boolean) : [];
+  game.screens.showResult({ ...result, edLines, outro: result.victory ? [...outroLines(story, result.stage, rc), ...endingLines(story, { stageId: result.stage, firstClear })] : [defeat].filter(Boolean) }, metaOut, (again) => {
     if (again === 'next' && result.nextStage) startRun({ ...game.runConfig, stageId: result.nextStage });
     else if (again) startRun(game.runConfig);
     else { game.sim = null; game.view.detach(); showTown(); }

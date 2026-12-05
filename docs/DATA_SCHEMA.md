@@ -75,11 +75,11 @@
   - `on_death.spawn/count`：死亡分裂。
   - `fly`、`knockback_resist`(0–1)、`freeze_resist`(0–1，魔王 0.75＝凍結時間 x0.25)。
 - 精英：`elite: true`、`drops.chest`、`scale`。
-- 魔王／守關者：`boss: true`（守關者另有 `guardian: true`）、`phase_overrides[]`（與 phases 對齊：`min_enemies` 該階段最少在場數、`summon {enemy,count,interval}` 定時召喚）、`enrage_after`（出場幾秒後狂暴）、`hp_scaling`（出場時依玩家進化次數與等級縮放血量，公式見欄位內 formula）、`fatigue`（戰鬥超過 start 秒後，受到的傷害每秒加 damage_taken_per_sec，最多 max_bonus，並顯示 show_ui 提示）、`phase_rewards[]`（血量降到 `at_hp` 時掉 `reward`；`level_orb`＝撿到剛好升一級的經驗球）、`phases[]`（`until_hp` 血量比例以上使用的 `skills`）、`skills{}`（每招參數）。
+- 魔王／守關者：`boss: true`（守關者另有 `guardian: true`）、`phase_overrides[]`（與 phases 對齊：`min_enemies` 該階段最少在場數、`summon {enemy,count,interval}` 定時召喚）、`enrage_after`（出場幾秒後狂暴）、`hp_scaling`（出場時依玩家進化次數與等級縮放血量，公式見欄位內 formula）、`fatigue`（戰鬥超過 start 秒後，受到的傷害每秒加 damage_taken_per_sec，最多 max_bonus，並顯示 show_ui 提示）、`phase_rewards[]`（血量降到 `at_hp` 時掉 `reward`；`level_orb`＝撿到剛好升一級的經驗球；`chest`＋`quality`＝掉寶箱）、`phases[]`（`until_hp` 血量比例以上使用的 `skills`）、`skills{}`（每招參數）。
 - 實際血量 ＝ `hp × 副本 hpMul × 事件 hpMul`；實際傷害 ＝ `damage × 副本 damageMul`。
 
 ### waves.json
-`stages{stageId}`：`chapter` `name` `theme` `hpMul` `damageMul` `densityMul` `mechanic`（地形機制）`boss` `duration_target` `rewards` `profile`（本章波形名稱，顯示用）`min_enemies_curve`（本副本的保底曲線，優先於 config）`events[]`。
+`stages{stageId}`：`chapter` `name` `theme` `hpMul` `damageMul` `densityMul` `mechanic`（地形機制）`boss` `duration_target` `rewards` `boss_time`（本副本魔王出場秒數：一般 180、章節魔王副本 120，優先於 config）`profile`（本章波形名稱，顯示用）`min_enemies_curve`（本副本的保底曲線，優先於 config）`events[]`。
 
 寶箱品質：`drops.quality` 或 chest 事件的 `quality`＝`bronze`/`silver`/`gold`/`boss`，對應 config.chest_qualities 的升級次數。專屬事件帶 `signature: true`，fallback 可帶 `drops_last`（最後一隻掉的寶箱）。
 
