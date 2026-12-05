@@ -162,6 +162,8 @@
   "topup_per_second": 8,
   "levelup_min_interval": 8,
   "pick_screen_shared_interval": true,
+  "chest_queue_merge": 2,
+  "boss_reward_max_gap": 20,
   "boss_min_enemies": 15
  }
 }

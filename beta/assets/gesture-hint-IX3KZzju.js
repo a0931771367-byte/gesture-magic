@@ -1,4 +1,4 @@
-import{t as e}from"./rolldown-runtime-P3Pd_6ND.js";import{a as t,i as n,n as r,o as i}from"./hand-preview-Cb7lRiHr.js";import{o as a,r as o,s}from"./mage-DvncztKR.js";var c=e({mountGestureHint:()=>p}),l=`
+import{t as e}from"./rolldown-runtime-P3Pd_6ND.js";import{a as t,i as n,n as r,o as i}from"./hand-preview-BohHluS-.js";import{o as a,r as o,s}from"./mage-DvncztKR.js";var c=e({mountGestureHint:()=>p}),l=`
 .gh{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;
   font:600 24px/1.25 system-ui,"Noto Sans TC",sans-serif;color:#fff;pointer-events:none;text-shadow:0 2px 4px #000a;z-index:20}
 .gh-row{display:flex;gap:12px}
