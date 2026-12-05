@@ -1,4 +1,4 @@
-// 城鎮＝村莊廢墟旁的冒險者營地：營火、老巫師艾德（看得見的角色）、帳篷。
+// 城鎮＝村莊廢墟旁的冒險者營地：營火、老忍者艾德（看得見的角色）、帳篷。
 // 每通關一關，營地就多一樣東西（progress = 已通關數），讓「解鎖」看得見。
 import * as THREE from 'three';
 import { Particles } from './fx.js';
@@ -18,16 +18,26 @@ function tent(color, s = 1) {
   return g;
 }
 
-// 艾德：低多邊形的老巫師（長袍、鬍子、尖帽、法杖頂端發光）
+// 艾德：低多邊形的老忍者（深藍忍者服、紅頭帶與圍巾、白髮髻與長鬍子、背上的刀、竹杖，手邊飄著藍白靈火）
 function wizard() {
   const g = new THREE.Group();
-  const robe = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.7, 7), flat(0x3a3aa0)); robe.position.y = 0.85; g.add(robe);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 8, 6), flat(0xf0c8a0)); head.position.y = 1.86; g.add(head);
-  const beard = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.6, 6), flat(0xeeeeee)); beard.position.set(0, 1.55, 0.16); beard.rotation.x = Math.PI; g.add(beard);
-  const hat = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.95, 7), flat(0x2a2a80)); hat.position.y = 2.38; hat.rotation.z = 0.15; g.add(hat);
-  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.06, 10), flat(0x2a2a80)); brim.position.y = 2.0; g.add(brim);
-  const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 2.3, 5), flat(0x6a4a2a)); staff.position.set(0.55, 1.15, 0.1); staff.rotation.z = -0.08; g.add(staff);
-  const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.14, 0), new THREE.MeshBasicMaterial({ color: 0x9fe6ff })); orb.position.set(0.64, 2.35, 0.1); g.add(orb);
+  const ink = flat(0x23264a), dark = flat(0x16182e), red = flat(0xb0283a), skin = flat(0xe8bf98), white = flat(0xeeeeee);
+  const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.46, 0.95, 7), ink); legs.position.y = 0.48; g.add(legs);           // 寬褲（袴）
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 0.75, 7), dark); body.position.y = 1.3; body.rotation.x = 0.12; g.add(body); // 上衣，微微駝背
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.1, 8), red); belt.position.y = 0.98; g.add(belt);
+  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.07, 4, 8), red); scarf.position.set(0, 1.66, 0.04); scarf.rotation.x = Math.PI / 2; g.add(scarf);
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.5, 0.04), red); tail.position.set(-0.2, 1.42, -0.28); tail.rotation.set(0.5, 0, 0.35); g.add(tail); // 圍巾尾巴
+  for (const sx of [-1, 1]) { const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.62, 5), dark); arm.position.set(sx * 0.42, 1.28, 0.08); arm.rotation.z = sx * 0.35; g.add(arm); }
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 6), skin); head.position.y = 1.9; g.add(head);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.07, 9), red); band.position.y = 1.98; g.add(band);       // 頭帶
+  const brow = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.05), white); brow.position.set(0, 1.93, 0.21); g.add(brow);      // 白眉
+  const beard = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.62, 6), white); beard.position.set(0, 1.56, 0.17); beard.rotation.x = Math.PI + 0.1; g.add(beard);
+  const hat = new THREE.Mesh(new THREE.DodecahedronGeometry(0.12, 0), white); hat.position.set(0, 2.18, -0.06); g.add(hat);   // 白髮髻
+  const sheath = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.05, 0.07), flat(0x111111)); sheath.position.set(0.05, 1.45, -0.34); sheath.rotation.z = 0.7; g.add(sheath); // 背上的刀
+  const hilt = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.26, 0.06), red); hilt.position.set(-0.33, 1.84, -0.34); hilt.rotation.z = 0.7; g.add(hilt);
+  const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 1.55, 5), flat(0x8a9a4a)); staff.position.set(0.58, 0.78, 0.14); staff.rotation.z = -0.06; g.add(staff); // 竹杖
+  for (const y of [0.45, 0.85, 1.25]) { const node = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 5), flat(0x6a7a34)); node.position.set(0.58 + (y - 0.78) * 0.06, y, 0.14); g.add(node); }
+  const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.13, 0), new THREE.MeshBasicMaterial({ color: 0x9fe6ff })); orb.position.set(-0.62, 1.55, 0.2); g.add(orb); // 靈火
   const light = new THREE.PointLight(0x9fe6ff, 1.2, 6); light.position.copy(orb.position); g.add(light);
   g.userData.orb = orb; g.userData.head = head; g.userData.hat = hat;
   return g;
@@ -103,9 +113,9 @@ export function buildCamp(scene, progress = 0) {
       while (emberT > 0.05) { emberT -= 0.05; const f = fires[Math.floor(Math.random() * fires.length)]; parts.burst(f.x + (Math.random() - 0.5) * 0.6, 0.6, f.z + (Math.random() - 0.5) * 0.6, Math.random() < 0.5 ? 0xffb050 : 0xff7020, 1, 0.8, 1.6, 0.45, -1.5); }
       if (glowRing) { const k = 0.6 + 0.4 * Math.sin(t * 3); glowRing.material.opacity = 0.5 + 0.4 * k; glowRing.scale.setScalar(1 + 0.08 * k); glowLight.intensity = 1.2 + k * 1.5; if (Math.random() < 0.4) parts.burst(newest.x + (Math.random() - 0.5) * 2, 0.3, newest.z + (Math.random() - 0.5) * 2, 0xffe08a, 1, 0.6, 1.8, 0.4, -2.2); }
       parts.update(dt);
-      // 艾德：呼吸般的上下、法杖光球脈動、偶爾點頭
+      // 艾德：呼吸般的上下、靈火脈動並上下飄、偶爾點頭
       ed.position.y = Math.sin(t * 1.6) * 0.02;
-      ed.userData.orb.scale.setScalar(1 + Math.sin(t * 3) * 0.15);
+      ed.userData.orb.scale.setScalar(1 + Math.sin(t * 3) * 0.15); ed.userData.orb.position.y = 1.55 + Math.sin(t * 2.2) * 0.08; ed.userData.orb.rotation.y = t * 2;
       ed.userData.head.rotation.x = Math.max(0, Math.sin(t * 0.7)) * 0.15;
       if (flag) { const p = flag.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, Math.sin(t * 4 + x * 4) * 0.08 * (x + 0.6)); } p.needsUpdate = true; }
     },

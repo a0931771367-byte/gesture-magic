@@ -1,5 +1,5 @@
 // 怪物看板圖集：每種怪 4 格（0 走路A、1 走路B、2 受傷、3 死亡），格子 128px，8 欄。
-// 美術部交圖：在 enemies.json 加 "sprite": { "src": "assets/enemies/slime.png", "frames": 4 }
+// 美術部交圖：在 enemies.json 加 "sprite": { "src": "assets/enemies/slime.png", "frames": 4 }（或簡寫 "enemies/slime.png"；魔王放 bosses/）
 //   PNG 為橫向 4 格（同上順序，每格正方形、去背），載入時會自動縮放進圖集；沒有 sprite 就用程式畫的暫定圖。
 import * as THREE from 'three';
 
@@ -21,7 +21,11 @@ export async function buildEnemyAtlas(enemies, baseUrl = './') {
       const [x, y] = cell(f);
       if (img) {
         const n = def.sprite.frames || FRAMES, fw = img.width / n, src = Math.min(f, n - 1);
+        // 精英／守關者共用一般怪的圖：外圈加金色（精英）或紅色（守關者）光暈，一眼分得出來
+        const glow = def.boss && !def.sprite.src.includes('bosses/') ? '#ff4a3a' : def.elite && def.id.startsWith('elite_') ? '#ffd34a' : null;
+        if (glow) { g.save(); g.beginPath(); g.rect(x, y, CELL, CELL); g.clip(); g.shadowColor = glow; g.shadowBlur = 14; }
         g.drawImage(img, src * fw, 0, fw, img.height, x, y, CELL, CELL);
+        if (glow) { g.drawImage(img, src * fw, 0, fw, img.height, x, y, CELL, CELL); g.restore(); }
       } else drawPlaceholder(g, x, y, def, f);
     }
   }));
