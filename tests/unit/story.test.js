@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
-import { pickLine, introLines, outroLines, endingLines, townLines, defeatLine, endlessDefeatLine, bossToast, eventToast, ToastQueue } from '../../src/story/storyRuntime.js';
+import { pickLine, introLines, outroLines, endingLines, townLines, defeatLine, endlessDefeatLine, bossToast, eventToast, ToastQueue, pendingTutorial, tutorialLines, triggerTutorials } from '../../src/story/storyRuntime.js';
+import { Hud } from '../../src/ui/hud.js';
 const story = JSON.parse(fs.readFileSync(new URL('../../public/data/story.json', import.meta.url)));
 const waves = JSON.parse(fs.readFileSync(new URL('../../public/data/waves.json', import.meta.url)));
 const classes = JSON.parse(fs.readFileSync(new URL('../../public/data/classes.json', import.meta.url)));
@@ -29,21 +30,53 @@ describe('story.json 完整性', () => {
 });
 
 describe('開場與教學', () => {
-  it('法師第一次：劇情 1 句＋教學 2 句（3.5 秒）', () => {
-    const r = introLines(story, 'p_1', { input: 'gesture', classId: 'mage' });
-    expect(r.lines).toHaveLength(3); expect(r.lines[1].hold).toBe(3.5); expect(r.lines[1].text).toContain('✌️'); expect(r.taughtKeys).toEqual(['mage:gesture:0', 'mage:gesture:1']);
+  it('第一次：劇情最多 2 句（最重要的在第 1 句），教學 2 句另外接', () => {
+    const tut = pendingTutorial(story, { classId: 'mage', input: 'gesture' });
+    expect(tut.map((t) => t.key)).toEqual(['all:gesture:move:proto', 'mage:gesture:0']);
+    const intro = introLines(story, 'p_1', { input: 'gesture', classId: 'mage', withTutorial: true });
+    expect(intro).toHaveLength(2); expect(intro[0].text).toContain('手心');
+    expect(tutorialLines(tut)[1]).toMatchObject({ hold: 3.5, key: 'mage:gesture:0' });
+    expect(pendingTutorial(story, { classId: 'mage', input: 'keyboard' })[1].text).toContain('Shift');   // 法師第 2 步就是閃避
   });
   it('新職業第一次上場，就算副本看過也教得到', () => {
-    const r = introLines(story, 'c1_s1', { input: 'keyboard', classId: 'sword', seen: true });
-    expect(r.lines.map((l) => l.text)).toEqual([story.stages.c1_s1.introShort, '按住左鍵拖曳，畫線斬！', '線拖越長，斬得越多！']);
+    expect(pendingTutorial(story, { classId: 'sword', input: 'keyboard' }).map((t) => t.text)).toEqual(['按住左鍵拖曳，畫線斬！', '按 Shift 閃避！']);
+    expect(introLines(story, 'c1_s1', { seen: true, withTutorial: true })).toHaveLength(1);
   });
-  it('看過開場、教完操作：只播一句', () => {
-    const taught = story.tutorials.mage.map((_, i) => `mage:keyboard:${i}`);
-    expect(introLines(story, 'c1_s1', { seen: true, taught }).lines).toHaveLength(1);
+  it('看過開場、教完操作：只播一句；隕石改成能量夠時才教', () => {
+    const taught = ['all:gesture:move:proto', ...story.tutorials.mage.map((_, i) => `mage:keyboard:${i}`)];
+    expect(pendingTutorial(story, { classId: 'mage', input: 'keyboard', taught })).toEqual([]);
+    expect(triggerTutorials(story, { classId: 'mage', input: 'keyboard' })[0]).toMatchObject({ when: 'energy_ready', key: 'mage:keyboard:meteor' });
   });
-  it('第一次打倒最終魔王才接結局字幕', () => {
+  it('第一次打倒最終魔王才接結局字幕；遊戲內 outro 只在第一次通關播第 1 句', () => {
     expect(endingLines(story, { stageId: 'f_boss', firstClear: true }).length).toBeGreaterThan(5);
     expect(endingLines(story, { stageId: 'f_boss', firstClear: false })).toEqual([]);
+    expect(outroLines(story, 'c1_boss', { inGame: true, firstClear: true })).toHaveLength(1);
+    expect(outroLines(story, 'c1_boss', { inGame: true, firstClear: false })).toHaveLength(0);
+    expect(outroLines(story, 'c1_boss')).toHaveLength(2);
+  });
+});
+
+describe('HUD 字幕（遊戲時間、播完才記教過）', () => {
+  const fake = () => { const h = Object.create(Hud.prototype); h.el = { story: { innerHTML: '' } }; return h; };
+  it('選卡期間字幕不走；被打斷的教學句可見時間 ≥ 3 秒；播完才回呼', () => {
+    const h = fake(), done = [];
+    h.onStoryDone = (k) => done.push(k);
+    h.storyLines([{ text: '劇情', hold: 2.4 }], 2.4, 0);
+    h.appendStory([{ text: '教學', hold: 3.5, key: 'k1' }]);
+    let seen = 0; const tick = (sec, frozen) => { for (let i = 0; i < sec / 0.05; i++) { h.tickStory(frozen ? 0 : 0.05); if (!frozen && h.el.story.innerHTML.includes('教學')) seen += 0.05; } };
+    tick(3.5); expect(done).toEqual([]);
+    tick(10, true);                 // 選卡 10 秒
+    h.extendStory();
+    tick(8);
+    expect(seen).toBeGreaterThanOrEqual(3); expect(done).toEqual(['k1']);
+  });
+  it('教學句沒播完就結束這局：不回呼', () => {
+    const h = fake(), done = []; h.onStoryDone = (k) => done.push(k);
+    h.storyLines([{ text: '教學', hold: 3.5, key: 'k1' }], 2.4, 0);
+    for (let i = 0; i < 30; i++) h.tickStory(0.05);
+    h.storyLines([{ text: '下一局' }], 2.4, 0);
+    for (let i = 0; i < 100; i++) h.tickStory(0.05);
+    expect(done).toEqual([]);
   });
 });
 
@@ -57,7 +90,8 @@ describe('結算與城鎮', () => {
     expect(townLines(story, { lastCleared: 'c1_boss', seenTown: ['c1_boss'], rand: () => 0 }).lines[0]).toBe(story.town.repeat[0]);
   });
   it('死亡句：打到魔王報血量；魔王前不連續同一句', () => {
-    expect(defeatLine(story, { vars: { bossHp: 12 } })).toContain('12%');
+    expect(defeatLine(story, { vars: { bossHp: 12 } })).toContain('再一次就倒了');
+    expect(defeatLine(story, { vars: { bossHp: 90 } })).toContain('多升幾級');
     const a = defeatLine(story, { chapter: 3, rand: () => 0 }); expect(a).toContain('冰面');
     expect(defeatLine(story, { chapter: 3, last: a, rand: () => 0 })).not.toBe(a);
     expect(endlessDefeatLine(story, { record: true, vars: { time: '6:02' } })).toContain('6:02');
@@ -66,6 +100,11 @@ describe('結算與城鎮', () => {
 });
 
 describe('提示佇列', () => {
+  it('魔王出場後不再出「魔王就要來了」', () => {
+    const q = new ToastQueue(); q.push({ text: '🎁 前方出現寶箱——魔王就要來了', sec: 3, tag: 'preboss', noResume: true });
+    run(q, 1); q.drop('preboss'); q.suspend();
+    expect(run(q, 10).some((x) => x.text.includes('魔王就要來了'))).toBe(false);
+  });
   it('4 秒寶箱提示後緊接存活警告：立刻插隊，寶箱之後補完', () => {
     const q = new ToastQueue();
     q.push({ text: '金寶箱｜升級很多東西', sec: 4, priority: 2, keep: true });

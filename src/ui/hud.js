@@ -46,10 +46,10 @@ export class Hud {
     const b = sim.bus;
     b.on('player:hurt', (e) => { this.hurtA = 0.8 * (this.settings.hurtVignette ?? 1); this.hurtFrom = e.fromX != null ? { x: e.fromX, z: e.fromZ } : null; });
     const story = sim.data?.story;
-    b.on('boss:spawn', (e) => { this.tq.suspend(); const bt = bossToast(story, e.enemy, 'spawn'); if (bt) this.tq.push({ ...bt, delay: 2.7 }); });   // 大字「XXX 出現了！」演完再出台詞（遊戲時間）
+    b.on('boss:spawn', (e) => { this.tq.drop('preboss'); this.tq.suspend(); const bt = bossToast(story, e.enemy, 'spawn'); if (bt) this.tq.push({ ...bt, delay: 2.7 }); });   // 大字「XXX 出現了！」演完再出台詞（遊戲時間）
     b.on('boss:enrage', (e) => { const en = sim.enemies?.active?.find?.((x) => x.id === e.id); const bt = en && bossToast(story, en.type || en.def?.id, 'enrage'); if (bt) this.tq.push({ ...bt, tag: 'enrage', boss: e.id, delay: 1.5 }); });
     b.on('boss:spawn', (e) => { this.el.toast.classList.remove('show'); this.toastT = 0; this.splash(`${e.name} 出現了！`, '#ff6a6a', 'boss'); this.root.classList.add('boss-intro'); setTimeout(() => this.root.classList.remove('boss-intro'), 2600); });
-    b.on('elite:spawn', (e) => this.toast(`⚠️ 精英：${e.name}`, undefined, 3));
+    b.on('elite:spawn', (e) => (/^treasure_imp/.test(e.enemy) ? this.tq.push({ text: `💰 ${e.name}！打倒它掉寶箱`, life: 15 }) : this.toast(`⚠️ 精英：${e.name}`, undefined, 3)));
     b.on('chest:open', (e) => {
       // 同一張卡連升多級合併成「Lv1→4」
       const byId = new Map(); for (const u of e.upgrades || []) { const o = byId.get(u.id); if (o) o.to = u.level; else byId.set(u.id, { u, from: u.level - 1, to: u.level }); }
@@ -57,9 +57,9 @@ export class Hud {
       const head = { bronze: '🟫 銅寶箱', silver: '⬜ 銀寶箱', gold: '🟨 金寶箱', boss: '👑 魔王大寶箱' }[e.quality] || '🎁 寶箱';
       const body = [e.evolution ? `${e.evolution.icon} 進化！${e.evolution.name}` : '', ups ? `升級 ${ups}` : '', e.item ? `裝備：${e.item.name}` : '', `+${e.gold} 金幣`].filter(Boolean).join('　');
       if (e.quality === 'boss') { setTimeout(() => this.chestBanner(head, body), 1800); return; }   // 先讓「擊敗 XXX！」大字出完
-      this.toast(`${head}｜${body}`, e.quality === 'gold' ? 4 : 3, 2, true);
+      this.toast(`${head}｜${body}`, e.quality === 'gold' ? 4 : 3, e.evolution ? 2.6 : 2, true);   // 有進化的排在魔王台詞前
     });
-    b.on('event:cleared', (e) => this.toast(`✅ ${e.name || '事件'}完成！掉落${{ bronze: '銅', silver: '銀', gold: '金' }[e.quality] || ''}寶箱`, 3));
+    b.on('event:cleared', (e) => this.tq.push({ text: `✅ ${e.name || '事件'}完成！掉落${{ bronze: '銅', silver: '銀', gold: '金' }[e.quality] || ''}寶箱`, sec: 3, life: 12 }));
     b.on('reward:guarantee', () => this.toast('✨ 升級球出現了！', 2));
     b.on('boss:fatigue', (ev) => ev.text && this.splash(ev.text, '#ffd84a'));
     b.on('boss:enrage', () => this.splash('魔王狂暴了！', '#ff4a4a'));
@@ -71,11 +71,11 @@ export class Hud {
       else if (e.name) this.toast(`❗ ${e.name}${e.desc && !e.fallback ? `：${e.desc}` : ''}`, 3.2);
     });
     b.on('reward:phase', () => this.toast('✨ 魔王掉落升級球！', 2.5));
-    b.on('wave:surge', (e) => { this.surgeUntil = (sim.time || 0) + (e?.duration || 12); });
+    b.on('wave:surge', (e) => { this.surgeUntil = (sim.time || 0) + (e?.duration || (e?.mini ? 5 : 12)); });
     b.on('wave:surge', (e) => this.toast(e?.mini ? '⚠️ 一群怪物從前方衝過來！' : '⚠️ 怪物大舉湧來！', 2.5, 3));
     b.on('event:chest', (e) => e.reason === 'first' && this.toast('🎁 前方出現寶箱！', 2.5));
-    b.on('event:chest', (e) => e.reason === 'pre_boss' && this.toast('🎁 前方出現寶箱——魔王就要來了', 3));
-    b.on('event:altar', (e) => this.toast(`💚 祭壇回復 ${e.heal} 生命`));
+    b.on('event:chest', (e) => e.reason === 'pre_boss' && this.tq.push({ text: '🎁 前方出現寶箱——魔王就要來了', sec: 3, tag: 'preboss', noResume: true }));
+    b.on('event:altar', (e) => this.tq.push({ text: `💚 祭壇回復 ${e.heal} 生命`, life: 12 }));
     b.on('skill:notready', (e) => { const s = this.skillEls.get(e.skill); if (s) { s.root.classList.remove('deny'); void s.root.offsetWidth; s.root.classList.add('deny'); } });
     b.on('skill:cast', (e) => { const s = this.skillEls.get(e.skill); if (s) { s.root.classList.remove('fire'); void s.root.offsetWidth; s.root.classList.add('fire'); } });
     b.on('boss:defeated', (e) => this.splash(`擊敗 ${e.name || '魔王'}！`, '#ffd36b'));
@@ -95,6 +95,7 @@ export class Hud {
   setChoosing(on) {
     this.choosing = !!on; this.root.classList.toggle('choosing', this.choosing);
     if (on) { this.el.toast.classList.remove('show'); this.toastT = 0; this.tq?.suspend(); }
+    else this.extendStory();
   }
   // 選完卡的回饋：「已選：XXX Lv2」
   picked(card, level) {
@@ -103,24 +104,43 @@ export class Hud {
     el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
   }
   // 開場劇情：一句一句淡入（用遊戲時間計，選卡／暫停時會停住）
+  // 行可以是字串或 {text, hold, key}（劇情部：教學句 hold 3.5 秒，帶 key 的句子完整播完才呼叫 onStoryDone(key)）
   storyLines(lines = [], gap = 1.6, start = 1.2) {
-    // 行可以是字串或 {text, hold}（劇情部：教學句 hold 3.5 秒）
-    let at = start; this.storyQ = lines.map((l, i) => { const t = typeof l === 'string' ? l : l.text, g = typeof l === 'string' ? gap : l.hold ?? gap; const o = { t, at, until: at + g - 0.15 + (i === lines.length - 1 ? 1.2 : 0) }; at += g; return o; });   // 一次一句，最後一句多停一下
-    this.storyT = 0; this.el.story.innerHTML = '';
+    this.storyQ = []; this.storyT = 0; this.el.story.innerHTML = ''; this.lastStory = '';
+    this.appendStory(lines, gap, start);
+  }
+  appendStory(lines = [], gap = 2.4, start = null) {
+    const q = this.storyQ || (this.storyQ = []);
+    const last = q[q.length - 1];
+    if (last) last.until -= last.tail || 0, last.tail = 0;               // 前一批的最後一句不用再多停
+    let at = start ?? Math.max((this.storyT || 0) + 0.3, last ? last.until + 0.15 : 0);
+    lines.forEach((l, i) => { const t = typeof l === 'string' ? l : l.text, g = typeof l === 'string' ? gap : l.hold ?? gap, tail = i === lines.length - 1 ? 1.2 : 0; q.push({ t, at, until: at + g - 0.15 + tail, tail, key: l?.key }); at += g; });
   }
   tickStory(dt) {
     if (!this.storyQ?.length) return;
     this.storyT += dt;
     let html = '';
-    for (const l of this.storyQ) if (this.storyT >= l.at && this.storyT < l.until) html += `<div>${l.t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</div>`;
+    for (const l of this.storyQ) {
+      if (this.storyT >= l.at && this.storyT < l.until) html += `<div>${l.t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</div>`;
+      if (!l.done && this.storyT >= l.until) { l.done = true; if (l.key) this.onStoryDone?.(l.key); }
+    }
     if (html !== this.lastStory) { this.lastStory = html; this.el.story.innerHTML = html; }
-    if (this.storyT > this.storyQ[this.storyQ.length - 1].until) { this.storyQ = null; this.el.story.innerHTML = ''; }
+    if (this.storyT > this.storyQ[this.storyQ.length - 1].until) { this.storyQ = null; this.el.story.innerHTML = ''; this.lastStory = ''; }
   }
+  // 選卡結束：正在顯示的那句剩不到 1.5 秒就補足，後面的句子一起往後推
+  extendStory(min = 1.5) {
+    const q = this.storyQ; if (!q) return;
+    const i = q.findIndex((l) => this.storyT >= l.at && this.storyT < l.until);
+    if (i < 0) return;
+    const d = min - (q[i].until - this.storyT);
+    if (d > 0) for (let j = i; j < q.length; j++) { if (j > i) q[j].at += d; q[j].until += d; }
+  }
+  /** 條件教學（例如第一次能量夠放隕石）：[{key, when, text}] */
+  setTriggers(list = []) { this.triggers = list; }
   // 淡出淡入轉身：黑幕眨一下（0.18 秒）
   blink() { const b = this.root.querySelector('.blink'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
   // 劇情部建議：所有 toast 進同一個佇列，一次一則、間隔 2.5 秒、選卡／開場字幕時延後、過時的丟掉
   toast(text, sec, priority = 2, keep = false) { this.tq?.push({ text, sec, priority, keep }); }
-  retextStory(lines) { (this.storyQ || []).forEach((l, i) => { if (lines[i]) l.t = lines[i].text; }); }
   showToastItem(it) { const e = (t) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); this.el.toast.innerHTML = (it.speaker ? `<small class="spk">${e(it.speaker)}</small>` : '') + e(it.text); this.el.toast.classList.add('show'); this.toastT = it.left; }
 
   update(dt, view, aim) {
@@ -151,7 +171,15 @@ export class Hud {
       d.hidden = !v; if (v) d.innerHTML = `🔔 ${dz.name || '守護據點'}　<b>${Math.floor(dz.prog)} / ${dz.need} 秒</b>${dz.inside ? '' : '　<span>回到金色圈內！</span>'}<i style="width:${dz.prog / dz.need * 100}%"></i>`;
     });
     this.hurtA = Math.max(0, this.hurtA - dt * 1.6); el.hurt.style.opacity = this.hurtA.toFixed(2);
-    this.tickStory(dt);
+    const frozenNow = this.choosing || this.sim?.state !== 'playing';
+    this.tickStory(frozenNow ? 0 : dt);   // 劇情部：字幕用遊戲時間，選卡、暫停時停住
+    if (this.triggers?.length && !frozenNow) {
+      const need = this.sim.skills?.get?.('meteor')?.stats?.energy;
+      this.triggers = this.triggers.filter((tr) => {
+        if (tr.when === 'energy_ready' && need && this.sim.player.energy >= need) { this.tq.push({ text: tr.text, priority: 2.5, keep: true }); this.onStoryDone?.(tr.key); return false; }
+        return true;
+      });
+    }
     set('shield', !!this.sim.player.shield, (v) => this.root.classList.toggle('shielded', v));
     if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) el.toast.classList.remove('show'); }
     const frozen = this.choosing || this.sim?.state !== 'playing';   // 選卡、暫停：佇列時間停住

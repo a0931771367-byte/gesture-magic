@@ -14,31 +14,38 @@ export const taughtKey = (classId, input, step) => `${classId}:${input}:${step}`
 
 /**
  * 這局要教的操作：該職業×輸入方式還沒教過的前 max 步（跟副本無關，換職業第一次上場一定教得到）。
- * 回傳 [{key, text}]，播出後請把 key 記進存檔 taught[]。
+ * 手勢模式先教左手移動（所有職業共用一步，依移動模式 proto／joystick）。
+ * 回傳 [{key, text}]；請在那句「完整播完」後才把 key 記進存檔 taught[]。
  */
-export function pendingTutorial(story, { classId, input, taught = [], max = 2 }) {
-  const steps = story?.tutorials?.[classId] || [];
-  const out = [];
-  steps.forEach((l, i) => { const key = taughtKey(classId, input, i); if (out.length < max && !taught.includes(key)) out.push({ key, text: pickLine(l, input, classId) }); });
-  return out.filter((x) => x.text);
+export function pendingTutorial(story, { classId, input, taught = [], max = 2, moveMode = 'proto' }) {
+  const T = story?.tutorials || {};
+  const steps = [];
+  if (input === 'gesture' && T._move?.[moveMode]) steps.push({ key: `all:gesture:move:${moveMode}`, line: T._move[moveMode] });
+  (T[classId] || []).forEach((l, i) => steps.push({ key: taughtKey(classId, input, i), line: l }));
+  return steps.filter((x) => !taught.includes(x.key)).slice(0, max).map((x) => ({ key: x.key, text: pickLine(x.line, input, classId) })).filter((x) => x.text);
 }
 
-/**
- * 開場字幕。看過這關的開場（seen）就只播 introShort；有沒教過的操作時插進教學句（停 3.5 秒），
- * 教學有 2 句時劇情只留第 1 句，總數最多 3 句。回傳 { lines:[{text, hold}], taughtKeys:[] }。
- */
-export function introLines(story, stageId, { input = 'keyboard', classId = 'mage', seen = false, taught = [] } = {}) {
+/** 依條件觸發的一次性教學（例如第一次能量夠放隕石）。回傳 [{key, when, text}] */
+export function triggerTutorials(story, { classId, input, taught = [] }) {
+  return Object.entries(story?.tutorial_triggers?.[classId] || {}).map(([id, t]) => ({ key: `${classId}:${input}:${id}`, when: t.when, text: pickLine(t.line, input, classId) }))
+    .filter((x) => x.text && !taught.includes(x.key));
+}
+
+/** 開場劇情句。看過這關的開場就只播 introShort；有教學要接在後面時劇情最多留 2 句（每關最重要的句子放第 1 句）。 */
+export function introLines(story, stageId, { input = 'keyboard', classId = 'mage', seen = false, withTutorial = false } = {}) {
   const st = story?.stages?.[stageId];
-  if (!st) return { lines: [], taughtKeys: [] };
-  const tut = pendingTutorial(story, { classId, input, taught });
-  let base = seen && st.introShort ? [st.introShort] : (st.intro || []);
-  base = base.map((l) => pickLine(l, input, classId)).filter(Boolean).slice(0, Math.max(1, 3 - tut.length));
-  return { lines: [...base.map((text) => ({ text, hold: 2.4 })), ...tut.map((t) => ({ text: t.text, hold: 3.5 }))], taughtKeys: tut.map((t) => t.key) };
+  if (!st) return [];
+  const base = seen && st.introShort ? [st.introShort] : (st.intro || []);
+  return base.map((l) => pickLine(l, input, classId)).filter(Boolean).slice(0, withTutorial ? 2 : 3).map((text) => ({ text, hold: 2.4 }));
 }
 
-/** 魔王倒下：主線只播 outro，不出 bosses.defeat（避免同一句出現兩次） */
-export function outroLines(story, stageId, { input, classId } = {}) {
-  return (story?.stages?.[stageId]?.outro || []).map((l) => pickLine(l, input, classId)).filter(Boolean);
+/** 教學句（停 3.5 秒，播完才算教過） */
+export const tutorialLines = (tut) => tut.map((t) => ({ text: t.text, hold: 3.5, key: t.key }));
+
+/** 魔王倒下：主線只播 outro，不出 bosses.defeat。inGame＝遊戲內字幕：只有第一次通關播第 1 句，完整兩句留給結算畫面 */
+export function outroLines(story, stageId, { input, classId, inGame = false, firstClear = true } = {}) {
+  const L = (story?.stages?.[stageId]?.outro || []).map((l) => pickLine(l, input, classId)).filter(Boolean);
+  return inGame ? (firstClear ? L.slice(0, 1) : []) : L;
 }
 
 /** 第一次打倒最終魔王：outro 後接 ending 字幕 */
@@ -72,8 +79,10 @@ export function defeatLine(story, { chapter = 0, vars = {}, last = '', rand = Ma
   const d = story?.defeat;
   if (!d) return '';
   if (Array.isArray(d)) return pickNot(d, last, rand);
-  const withVars = (d.withVars || []).filter((t) => hasAll(t, vars));
-  if (withVars.length) return fill(withVars[Math.floor(rand() * withVars.length)], vars);
+  // withVars：字串或 {text, min, max}（bossHp 在範圍內才用）
+  const withVars = (d.withVars || []).map((t) => (typeof t === 'string' ? { text: t } : t))
+    .filter((t) => hasAll(t.text, vars) && (vars.bossHp == null || ((t.min ?? 0) <= vars.bossHp && vars.bossHp <= (t.max ?? 100))));
+  if (withVars.length) return fill(pickNot(withVars.map((t) => t.text), last, rand), vars);
   return pickNot([d.byChapter?.[chapter], ...(d.any || [])].filter(Boolean), last, rand);
 }
 
@@ -101,27 +110,29 @@ export function eventToast(story, kind, { duration } = {}) {
   const v = story?.events?.[kind];
   if (!v) return null;
   const o = typeof v === 'string' ? { text: v, priority: 2 } : { text: v.text, priority: v.priority ?? 2 };
-  if (duration) o.life = Math.max(4, duration - 5);
+  o.life = duration ? Math.max(4, duration - 5) : 10;   // 地圖事件至少持續 15 秒，10 秒內的提示都還有用
   return o;
 }
 
 /**
  * 一次只顯示一則的提示佇列（時間用遊戲時間；選卡、暫停時呼叫端傳 dt=0 並 blocked）。
  * - 優先度高的先出；兩則之間隔 gap（0.7 秒）。
- * - 停留 1.2＋0.12×字數秒，上限 3.5；呼叫端給的 sec 取較大者，上限 4.5。
+ * - 停留 0.16×字數秒，最少 1.8、上限 4；呼叫端給的 sec 取較大者，上限 4.5。
  * - 存活警告（3）可以插隊：打斷正在顯示的 <3 項目，被打斷的放回佇列最前面、剩下的時間保留；
- *   存活警告 1.5 秒內先後到：併成一則（最多三則）。
- * - 同時（0.4 秒內）進來的兩則一般提示合併成一則。
- * - 過期：存活警告 2.5 秒、一般 5 秒、閒聊 8 秒；給了 life（事件持續時間）就用 life；keep 不丟。
+ *   存活警告 1.5 秒內先後到：併成一則（合併後 24 字內，超過就排隊）。
+ * - 同時（0.4 秒內）進來的兩則一般提示合併成一則（24 字內）。
+ * - noResume：被打斷就不補播（例如「魔王就要來了」）。
+ * - 過期：存活警告 4 秒、一般 5 秒、閒聊 8 秒；給了 life（事件持續時間）就用 life；keep 不丟。
+ * - 存活警告遇到正在顯示、已看 1.5 秒的另一則警告：讓位（舊的剩餘時間之後補完）。
  * - 突襲中閒聊（1）延後。
  * - delay：幾秒後才可以出（魔王台詞等大字演完）。
  * - suspend()：畫面被別的東西蓋住（選卡、魔王登場大字）時，把正在顯示的放回佇列。
  */
 export class ToastQueue {
-  constructor({ gap = 0.7, wait = { 1: 8, 2: 5, 2.5: 99, 3: 2.5 } } = {}) {
-    Object.assign(this, { gap, wait, q: [], t: 0, cooldown: 0, showing: null });
+  constructor({ gap = 0.7, wait = { 1: 8, 2: 5, 2.5: 99, 2.6: 99, 3: 4 }, mergeMax = 24 } = {}) {
+    Object.assign(this, { gap, wait, mergeMax, q: [], t: 0, cooldown: 0, showing: null });
   }
-  static dwell(it) { const len = [...it.text].length + (it.speaker ? [...it.speaker].length : 0); return Math.min(it.sec ? 4.5 : 3.5, Math.max(it.sec || 0, 1.2 + 0.12 * len)); }
+  static dwell(it) { const len = [...it.text].length + (it.speaker ? [...it.speaker].length : 0); return Math.min(it.sec ? 4.5 : 4, Math.max(it.sec || 0, 1.8, 0.16 * len)); }
   push(item) {
     if (!item?.text) return;
     if (item.tag === 'enrage') this.q = this.q.filter((x) => !(x.tag === 'half' && x.boss === item.boss));
@@ -130,8 +141,10 @@ export class ToastQueue {
   suspend() {
     if (!this.showing) return;
     const s = this.showing; this.showing = null;
-    if (s.left > 0.6) this.q.unshift({ ...s, at: this.t, keep: true, resumed: true });
+    if (s.left > 0.6 && !s.noResume) this.q.unshift({ ...s, at: this.t, keep: true, resumed: true });
   }
+  /** 拿掉某個 tag 的提示（例如魔王出場後「魔王就要來了」就不該再出） */
+  drop(tag) { this.q = this.q.filter((x) => x.tag !== tag); if (this.showing?.tag === tag) this.showing = null; }
   expired(x) { if (x.keep) return false; const w = x.life ?? this.wait[x.priority] ?? 5; return this.t - x.at > w; }
   /** 回傳這一 frame 要開始顯示的提示（或 null）。顯示由呼叫端負責；回傳物件的 left＝要停幾秒 */
   update(dt, { blocked = false, surge = false } = {}) {
@@ -145,18 +158,19 @@ export class ToastQueue {
     ready.sort((a, b) => (b.priority >= 3) - (a.priority >= 3) || (b.resumed ? 1 : 0) - (a.resumed ? 1 : 0) || b.priority - a.priority || a.at - b.at);
     let cand = ready[0];
     if (this.showing) {
-      if (cand.priority >= 3 && this.showing.priority >= 3 && this.t - this.showing.shownAt < 1.5 && (this.showing.merged || 0) < 2) {   // 兩則存活警告幾乎同時：併成一則
+      if (cand.priority >= 3 && this.showing.priority >= 3 && this.t - this.showing.shownAt < 1.5 && [...this.showing.text].length + [...cand.text].length <= this.mergeMax) {   // 兩則存活警告幾乎同時：併成一則
         this.q.splice(this.q.indexOf(cand), 1);
         const text = `${this.showing.text}　${cand.text}`;
         this.showing = { ...this.showing, text, merged: (this.showing.merged || 0) + 1, left: ToastQueue.dwell({ text }), _k2: cand._k };
         return this.showing;
       }
-      if (!(cand.priority >= 3 && this.showing.priority < 3)) return null;
+      const dangerOverDanger = cand.priority >= 3 && this.showing.priority >= 3 && this.t - this.showing.shownAt >= 1.5;   // 前一則警告已看 1.5 秒：讓位
+      if (!(cand.priority >= 3 && this.showing.priority < 3) && !dangerOverDanger) return null;
       this.suspend();                                  // 存活警告插隊
     } else if (this.cooldown > 0 && cand.priority < 3) return null;
     this.q.splice(this.q.indexOf(cand), 1);
     if (cand.priority <= 2 && !cand.resumed) {        // 同時進來的一般提示合併
-      const mate = this.q.find((x) => x.priority <= 2 && !x.speaker && !x.resumed && x.at <= this.t && Math.abs(x.at - cand.at) < 0.4 && [...x.text].length + [...cand.text].length <= 30);
+      const mate = this.q.find((x) => x.priority <= 2 && !x.speaker && !x.resumed && x.at <= this.t && Math.abs(x.at - cand.at) < 0.4 && [...x.text].length + [...cand.text].length <= this.mergeMax);
       if (mate) { this.q.splice(this.q.indexOf(mate), 1); cand = { ...cand, text: `${cand.text}　${mate.text}`, sec: Math.max(cand.sec || 0, mate.sec || 0) || undefined, _k2: mate._k }; }
     }
     this.showing = { ...cand, shownAt: this.t, left: cand.resumed ? cand.left : ToastQueue.dwell(cand) };
