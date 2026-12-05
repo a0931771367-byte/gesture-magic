@@ -134,7 +134,8 @@
    "damage_mul": 0.01,
    "gold": 3,
    "heal": 5,
-   "toast": "滿溢之力：傷害 +1%"
+   "toast": "滿溢之力：傷害 +1%",
+   "streak_upgrade_chest": 3
   },
   "min_enemies_on_field": 25,
   "min_enemies_curve": [
