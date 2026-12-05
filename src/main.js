@@ -78,7 +78,7 @@ async function startRun({ classId, stageId, input }) {
   game.sim = sim; game.acc = 0;
   await game.view.attach(sim, data);
   game.hud.root.hidden = false;
-  game.hud.setup(sim, save.settings);
+  game.hud.setup(sim, save.settings); game.hud.prayCharge = null;
   game.hud.setSelected(game.keyboard.selected());
   game.bot = Q.has('autoplay') || Q.has('stress') ? createBot(sim) : null;
   game.perf.reset();
@@ -135,7 +135,7 @@ function endRun(result) {
   game.pendingClassUnlock = metaOut.newUnlocks?.find((u) => game.data.classes.has(u)) || null;
   const rc = game.runConfig || {}, story = game.data.story, stInfo = game.data.stages.get(result.stage);
   window.__lastResult = { ...result, perf: game.perf.report() };
-  game.hud.setChoosing(false);
+  game.hud.setChoosing(false); game.hud.prayCharge = null;
   // 劇情部：勝利＝outro（第一次打倒最終魔王再接結局字幕）；死亡＝打到魔王報剩餘血量，否則章節提示（不連續同一句）
   const defeat = result.victory ? '' : defeatLine(story, { chapter: stInfo?.chapter ?? 0, vars: bossAlive ? { bossHp: Math.max(1, Math.round(bossAlive.hp / bossAlive.maxHp * 100)) } : {}, last: game.lastDefeat });
   if (defeat) game.lastDefeat = defeat;
@@ -186,8 +186,13 @@ function wireCommands() {
       const prevH = pc.holy, prevL = pc.lance;
       if (c.skill === 'holy') pc.holy = c.power ?? 0; else { pc.lance = c.power ?? 0; pc.waiting = !!c.waiting; if (c.fired) pc.flash = 1; }
       // 第 11 輪第三次複審：聲音只跟「確定」的事件走——真的放出聖光環、推掌確定（不會再回到合十）、射出、取消
-      if (c.skill === 'holy' && c.cast) sfx.ready();
-      if (c.skill === 'lance') { if (c.fired) sfx.fire(); else if (c.cancelled && prevL > 0.05) sfx.cancel(); else if (c.committed) sfx.pushStart(); }
+      const live = game.sim?.state === 'playing';   // 結算畫面、城鎮裡不出聲
+      if (c.skill === 'holy' && c.cast && live) sfx.ready();
+      if (c.skill === 'lance') {
+        if (c.fired) { clearTimeout(pc.startT); pc.committed = false; if (live) sfx.fire(); }
+        else if (c.cancelled) { clearTimeout(pc.startT); if ((pc.committed || pc.waiting) && live) sfx.cancel(); pc.committed = false; }   // 只有推掌確定過才有取消音
+        else if (c.committed) { pc.committed = true; clearTimeout(pc.startT); pc.startT = setTimeout(() => { if (pc.committed && game.sim?.state === 'playing') sfx.pushStart(); }, 60); }   // 延後 60ms：快推緊接著射出就只響射出
+      }
     }
     else if (c.skill === 'choose' && game.sim?.state === 'levelup') game.screens.setChooseProgress(c.index, c.power ?? 0);
   });

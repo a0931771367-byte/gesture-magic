@@ -1028,3 +1028,16 @@ test("牧師（第11輪複審）：每手 2% 大小雜訊下，站著合十＝�
   assert.ok((count(t => 1 + 0.2 * Math.min(1, Math.max(0, (t - 0.2) / 0.3)), 1.2).lance || 0) <= 1, "推到 1.2 倍停住");
   assert.equal(count(t => 1 - 0.07 * Math.max(0, 1 - t / 0.2), 1.2).holy, 40, "手勢調正");
 });
+
+test("牧師（第11輪）：暫停恢復時雙手正合十，恢復後繼續合十仍會放聖光環（不被選單保留手勢擋住）", () => {
+  const ev = [];
+  const g = createGestureInput({ onCommand: c => ev.push(c), storage: memStore(), classId: "priest" });
+  const a = timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.2 }]);
+  for (const f of a) g.feed(f);
+  g.setMenu(true);
+  const b = timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.3 }], { t0: a.at(-1).t + 33 });
+  for (const f of b) g.feed(f);
+  g.setMenu(false);
+  for (const f of timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 1.0 }], { t0: b.at(-1).t + 33 })) g.feed(f);
+  assert.deepEqual(ev.filter(e => e.type === "cast").map(e => e.skill), ["holy"]);
+});

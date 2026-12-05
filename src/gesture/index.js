@@ -213,7 +213,7 @@ export function createGestureInput({
     setMoveMode(m) { movement.mode = m; },
     get moveMode() { return movement.mode; },
     // 開關選單都把職業狀態清掉：選單前結好的印不會在選完卡後放出去，選卡比的 ☝️ 也不會接成隕石的印
-    setMenu(on) { const was = menu; menu = !!on; choose = newChoose(); recog.reset(); menuHeld = was && !menu && H.R.present && H.R.stable !== "none" ? H.R.stable : null; },
+    setMenu(on) { const was = menu; menu = !!on; choose = newChoose(); recog.reset(); menuHeld = was && !menu && H.R.present && H.R.stable !== "none" && !(recog.id === "priest" && H.R.stable === "open") ? H.R.stable : null; },   // 第 11 輪：牧師合十（右手 open）不擋，否則恢復後合十會被凍住
     setSwapHands(on) { if (source && "swap" in source) source.swap = !!on; },
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     /** 每一幀原始手部資料（校準、除錯畫面用）。 */
