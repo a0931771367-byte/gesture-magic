@@ -153,6 +153,29 @@
    "min_chapter": 2
   },
   {
+   "id": "w_censer",
+   "slot": "weapon",
+   "class": "priest",
+   "name": "聖香爐",
+   "main": {
+    "stat": "damage",
+    "op": "mul",
+    "value": 0.05
+   }
+  },
+  {
+   "id": "w_censer_sun",
+   "slot": "weapon",
+   "class": "priest",
+   "name": "日輪聖印",
+   "main": {
+    "stat": "heal_power",
+    "op": "mul",
+    "value": 0.08
+   },
+   "min_chapter": 2
+  },
+  {
    "id": "a_robe",
    "slot": "armor",
    "name": "布袍",
@@ -453,13 +476,27 @@
    ]
   },
   {
+   "id": "lg_holy_echo",
+   "name": "迴響聖光",
+   "class": "priest",
+   "desc": "聖光環 0.5 秒後在原地再擴散一次（50% 傷害，不回血）",
+   "mods": [
+    {
+     "stat": "echo",
+     "op": "set",
+     "value": 0.5,
+     "target": "holy"
+    }
+   ]
+  },
+  {
    "id": "lg_vampire",
    "name": "血之契約",
    "desc": "擊殺回 1 生命（每秒上限 5）",
    "mods": [
     {
-     "stat": "heal_on_kill",
-     "op": "set",
+     "stat": "kill_heal",
+     "op": "add",
      "value": 1
     }
    ]

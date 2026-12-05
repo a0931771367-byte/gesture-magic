@@ -229,6 +229,10 @@ export class Effects {
     } else if (kind === 'rain') {
       this.rings.take(zone.life, x, 0.09, z, 0x7ff0ff, (it, k) => { it.s = r; it.a = on() ? 0.6 * Math.min(1, (1 - k) * 6) : 0; });
       this.discs.take(zone.life, x, 0.06, z, 0x7ff0ff, (it, k) => { it.s = r; it.a = on() ? 0.12 : 0; if (on()) for (let i = 0; i < 2; i++) { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * r; this.particles.burst(x + Math.cos(a) * d, 6, z + Math.sin(a) * d, 0x7ff0ff, 1, 0.5, 0.35, 0.35, 40); } });
+    } else if (kind === 'sanctum') {   // 牧師聖域：金色地面光圈（zone_follow 時跟著玩家）
+      const follow = (it) => { if (zone.follow && on()) { it.x = zone.x; it.z = zone.z; } };
+      this.rings.take(zone.life, x, 0.09, z, 0xffe9a0, (it, k) => { follow(it); it.s = zone.r; it.a = on() ? 0.55 * Math.min(1, (1 - k) * 6) : 0; });
+      this.discs.take(zone.life, x, 0.06, z, 0xfff3b0, (it, k) => { follow(it); it.s = zone.r; it.a = on() ? 0.16 : 0; if (on() && Math.random() < 0.25) this.particles.burst(it.x + (Math.random() - 0.5) * zone.r * 1.4, 0.2, it.z + (Math.random() - 0.5) * zone.r * 1.4, 0xfff3b0, 1, 0.6, 1.0, 0.5, -2); });
     } else if (kind === 'rift_linger') {
       this.rift(zone.points, zone.life, 0.45);
     }

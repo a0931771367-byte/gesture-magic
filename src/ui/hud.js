@@ -159,7 +159,7 @@ export class Hud {
     set('lv', s.level, (v) => (el.lv.textContent = `Lv ${v}`));
     set('time', Math.floor(s.time), () => (el.timer.textContent = fmt(s.time)));
     set('kills', s.kills, (v) => (el.kills.textContent = `💀 ${v}`));
-    set('hp', Math.ceil(s.hp), (v) => { el.hp.style.width = `${Math.max(0, v / s.maxHp * 100)}%`; el.hpTxt.textContent = `${Math.max(0, v)} / ${s.maxHp}`; el.hp.parentElement.classList.toggle('low', v < s.maxHp * 0.3); });
+    set('hp', Math.ceil(s.hp) * 1000 + Math.ceil(s.shield || 0), () => { const v = Math.ceil(s.hp), sh = Math.ceil(s.shield || 0); el.hp.style.width = `${Math.max(0, v / s.maxHp * 100)}%`; el.hpTxt.textContent = `${Math.max(0, v)} / ${s.maxHp}${sh > 0 ? `  🛡${sh}` : ''}`; el.hp.parentElement.classList.toggle('low', v < s.maxHp * 0.3); });
     set('energy', s.energy, (v) => { el.energyBar.style.width = `${v / s.energyMax * 100}%`; el.energyTxt.textContent = v >= s.energyMax ? '空白鍵施放！' : `${v}/${s.energyMax}`; el.energy.classList.toggle('full', v >= s.energyMax); });
     for (const [id, c] of Object.entries(s.cooldowns)) {
       const e = this.skillEls.get(id); if (!e) continue;

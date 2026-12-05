@@ -107,7 +107,7 @@ export class Sim {
 
     const pc = this.cfg.player || {};
     this.player = {
-      x: 0, z: 0, yaw: 0, shield: null, hp: 1, maxHp: 1, invuln: 0, level: 1, xp: 0, xpNext: xpForLevel(data.progression.xp_curve, 1),
+      x: 0, z: 0, yaw: 0, shield: null, holyShield: 0, shieldBurst: 0, hp: 1, maxHp: 1, invuln: 0, level: 1, xp: 0, xpNext: xpForLevel(data.progression.xp_curve, 1),
       energy: 0, kills: 0, gold: 0, chestGold: 0, revivesUsed: 0, dmgTaken: 0, stats: {}, base: { ...pc, ...this.classDef.base },
     };
     this.pendingLevels = 0; this.choice = null; this.timers = [];
@@ -123,7 +123,7 @@ export class Sim {
   recomputeStats() {
     this._mods = [...this.metaMods, ...this.cards.mods()];
     const p = this.player, before = p.maxHp;
-    const keys = ['max_hp', 'move_speed', 'turn_speed', 'pickup_radius', 'crit_chance', 'crit_damage', 'regen', 'armor', 'xp_gain', 'gold_gain', 'revive', 'invuln', 'low_hp_damage', 'heal_on_kill', 'boss_damage'];
+    const keys = ['max_hp', 'move_speed', 'turn_speed', 'pickup_radius', 'crit_chance', 'crit_damage', 'regen', 'armor', 'xp_gain', 'gold_gain', 'revive', 'invuln', 'low_hp_damage', 'heal_on_kill', 'kill_heal', 'heal_power', 'boss_damage'];
     const base = { crit_damage: 1.5, ...p.base, pickup_radius: p.base.pickup_radius ?? this.cfg.pickup_radius ?? 2.5, xp_gain: 1, gold_gain: 1 };
     for (const k of keys) p.stats[k] = computeStat(base[k] ?? 0, this._mods, k);
     p.maxHp = Math.round(p.stats.max_hp || 100);
@@ -155,7 +155,7 @@ export class Sim {
     if (d > this.arena - 1) { p.x *= (this.arena - 1) / d; p.z *= (this.arena - 1) / d; }
     this.pushOutObstacles(p);
     p.invuln = Math.max(0, p.invuln - dt); if (p.parryT > 0) p.parryT -= dt;
-    if (p.stats.regen) p.hp = Math.min(p.maxHp, p.hp + p.stats.regen * dt);
+    if (p.stats.regen) this.healPlayer(p.stats.regen * dt, { src: 'regen', quiet: true });
 
     if (this.victoryAt == null) this.director.update(dt, this.time);
     for (const sk of this.skills.values()) sk.cd = Math.max(0, sk.cd - dt);
@@ -262,6 +262,44 @@ export class Sim {
     if (st.poison) { e.poisonStacks = Math.min(st.stacks || 3, (e.poisonStacks || 0) + 1); e.poisonT = 3; e.poisonDps = st.poison; e.poisonSpread = st.spread; }
     if (st.mark) { e.markT = 4; e.markAmp = st.mark; e.markSpread = st.markSpread; }
   }
+  // 回血：所有回血都經過這裡（乘 heal_power；牧師的神聖護盾把滿血後多的量存成護盾）
+  healPlayer(amount, o = {}) {
+    const p = this.player;
+    if (!(amount > 0) || this.state === 'ended') return 0;
+    amount *= p.stats.heal_power || 1;
+    const room = p.maxHp - p.hp, got = Math.min(room, amount);
+    p.hp += got;
+    const cap = this.skills.get('holy')?.stats.overheal_shield_cap;
+    if (cap && amount > got) {
+      const max = p.maxHp * cap, before = p.holyShield || 0;
+      p.holyShield = Math.min(max, before + amount - got);
+      p.shieldBurst = this.skills.get('holy').stats.shield_burst || 0;
+      if (p.holyShield - before >= 1 || (before < 1 && p.holyShield >= 1)) this.bus.emit('player:holyshield', { value: p.holyShield });
+    }
+    this.stats.healed = (this.stats.healed || 0) + got;
+    if (!o.quiet && got >= 1) this.bus.emit('player:heal', { value: Math.round(got), src: o.src });
+    return got;
+  }
+  // 擊殺回血：每秒上限 kill_heal_cap_per_sec
+  killHeal(v) {
+    const cap = this.cfg.kill_heal_cap_per_sec ?? 5, sec = Math.floor(this.time);
+    if (this._khSec !== sec) { this._khSec = sec; this._khUsed = 0; }
+    const amt = Math.min(v, cap - this._khUsed);
+    if (amt <= 0) return;
+    this._khUsed += amt;
+    this.healPlayer(amt, { src: 'kill', quiet: true });
+  }
+  // 雞腿掉落：基本機率、精英／寶藏小鬼必掉大雞腿、坦克型另有機率、低血保底
+  rollHealDrop(e) {
+    const cfg = this.cfg, hd = cfg.heal_drops || {}, p = this.player, amt = cfg.heal_drop_amount ?? 25;
+    if (e.boss) return;
+    const x = e.x + 0.4, z = e.z - 0.4;
+    if (hd.elite_heal && (e.elite || e.def.archetype === 'treasure')) { const g = this.dropGem(x, z, hd.elite_heal, 'heal'); if (g) g.big = true; return; }
+    const pity = hd.low_hp_pity;
+    if (pity && !this.pityOut && p.hp < p.maxHp * pity.hp_below && this.time - (this.lastHealPickupT ?? 0) > pity.seconds) { const g = this.dropGem(x, z, amt, 'heal'); if (g) { g.pity = true; this.pityOut = true; } return; }
+    if (hd.tank_heal_chance && e.def.archetype === 'tank' && this.rng.chance(hd.tank_heal_chance)) { this.dropGem(x, z, amt, 'heal'); return; }
+    if (cfg.heal_drop_chance && this.rng.chance(cfg.heal_drop_chance)) this.dropGem(x, z, amt, 'heal');
+  }
   killEnemy(e, src = {}) {
     const p = this.player;
     p.kills++;
@@ -279,8 +317,9 @@ export class Sim {
     let dropGold = 0;
     if (e.drops?.gold) { dropGold = Math.round(this.rng.range(e.drops.gold[0], e.drops.gold[1])); this.player.chestGold += dropGold; }
     if (cfg.gold_drop_chance && this.rng.chance(cfg.gold_drop_chance)) this.dropGem(e.x - 0.5, e.z + 0.3, 1, 'gold');
-    if (cfg.heal_drop_chance && this.rng.chance(cfg.heal_drop_chance)) this.dropGem(e.x + 0.4, e.z - 0.4, cfg.heal_drop_amount ?? 25, 'heal');
-    if (p.stats.heal_on_kill) p.hp = Math.min(p.maxHp, p.hp + p.stats.heal_on_kill);
+    this.rollHealDrop(e);
+    const kh = (p.stats.kill_heal || 0) + (p.stats.heal_on_kill || 0) + (src.killHeal || 0);
+    if (kh > 0) this.killHeal(kh);
     this.bus.emit('enemy:die', { id: e.id, type: e.type, x: e.x, y: e.y, z: e.z, elite: e.elite, boss: e.boss, skill: src.skill, name: e.def.name });
     this.enemies.release(e);
     // 中毒／標記擴散：死掉時傳給附近 3 公尺內的怪
@@ -362,6 +401,12 @@ export class Sim {
     }
     dmg *= interpCurve(this.cfg.early_game?.enemy_damage_mul, this.time, 1);   // 新手保護：前 60 秒怪物傷害較低
     dmg = Math.max(1, Math.round(dmg - (p.stats.armor || 0)));
+    if (p.holyShield > 0) {   // 牧師神聖護盾：溢出回血存成的護盾先吸收
+      const a = Math.min(p.holyShield, dmg); p.holyShield -= a; dmg -= a;
+      if (p.holyShield <= 0) { p.holyShield = 0; if (p.shieldBurst) { this.damageArea(p.x, p.z, 4.5, p.shieldBurst, { skill: 'holy', knock: 12, noCrit: true }); this.bus.emit('fx:nova', { x: p.x, z: p.z, r: 4.5, color: 0xfff3b0 }); } this.bus.emit('player:holyshield', { value: 0, broke: true }); }
+      else this.bus.emit('player:holyshield', { value: p.holyShield });
+      if (dmg <= 0) { p.invuln = 0.2; return; }
+    }
     p.hp -= dmg; p.dmgTaken += dmg; p.invuln = p.stats.invuln || this.cfg.player?.invuln || 0.45;
     this.bus.emit('player:hurt', { amount: dmg, hp: p.hp, fromX: src.x, fromZ: src.z });
     if (p.hp <= 0) {
@@ -538,8 +583,10 @@ export class Sim {
   }
   updateGems(dt) {
     const p = this.player, R = (p.stats.pickup_radius || 2.5) * interpCurve(this.cfg.early_game?.pickup_radius_mul, this.time, 1), sp = this.cfg.gem_magnet_speed ?? 16;
+    const despawn = this.cfg.heal_drops?.heal_pickup_despawn;
     this.gems.forEach((g) => {
       g.t += dt;
+      if (despawn && g.kind === 'heal' && !g.magnet && g.t > despawn) { if (g.pity) this.pityOut = false; this.gems.release(g); return; }
       const dx = p.x - g.x, dz = p.z - g.z, d = Math.hypot(dx, dz);
       if (d < R || g.magnet) { g.magnet = true; const v = (sp + g.t * 4) * dt / (d || 1); g.x += dx * Math.min(1, v); g.z += dz * Math.min(1, v); }
       if (d < 0.7) { this.pickup(g); this.gems.release(g); }
@@ -551,7 +598,7 @@ export class Sim {
     if (g.kind === 'chest') { this.lastRewardT = this.time; this.stats.chestsOpened = (this.stats.chestsOpened || 0) + 1; return this.openChest(g); }
     if (g.kind === 'gold') { const v = Math.round(g.value * (p.stats.gold_gain || 1)); p.chestGold += v; this.bus.emit('gold:pickup', { value: v }); return; }
     if (g.kind === 'level') { p.xp = Math.max(p.xp, p.xpNext); this.lastLevelT = -99; this.tryLevelUp(); return; }   // 升級球：剛好升一級
-    if (g.kind === 'heal') { p.hp = Math.min(p.maxHp, p.hp + g.value); this.bus.emit('heal:pickup', { value: g.value }); return; }
+    if (g.kind === 'heal') { this.lastHealPickupT = this.time; this.pityOut = false; const v = this.healPlayer(g.value, { src: 'pickup', quiet: true }); this.bus.emit('heal:pickup', { value: Math.round(v), big: g.big }); return; }
     p.xp += g.value * (p.stats.xp_gain || 1);
     this.bus.emit('gem:pickup', { id: g.id, value: g.value });
     this.tryLevelUp();
@@ -566,6 +613,7 @@ export class Sim {
       this.stats.levelTimes.push(this.time);
       this.lastRewardT = this.time;
       this.bus.emit('player:levelup', { level: p.level });
+      if (this.cfg.levelup_heal_pct) this.healPlayer(p.maxHp * this.cfg.levelup_heal_pct, { src: 'levelup' });
       if (this.cfg.gem_magnet_level_up) for (const o of this.gems.active) if (o.kind === 'xp') o.magnet = true;
     }
   }
@@ -691,7 +739,7 @@ export class Sim {
   snapshot() {
     const p = this.player;
     return {
-      time: this.time, duration: this.duration, state: this.state, hp: p.hp, maxHp: p.maxHp, level: p.level, xp: p.xp, xpNext: p.xpNext,
+      time: this.time, duration: this.duration, state: this.state, hp: p.hp, maxHp: p.maxHp, shield: p.holyShield || 0, level: p.level, xp: p.xp, xpNext: p.xpNext,
       energy: p.energy, energyMax: this.energyMax(), kills: p.kills, enemies: this.enemies.count, cooldowns: this.cooldowns(),
       boss: this.enemies.active.find((e) => e.boss) || null,
     };
@@ -724,6 +772,15 @@ const ZONE_UPDATE = {
       });
     }
     if (ends && z.collapse) sim.bus.emit('fx:rift', { points: pts, hits: seen.size, collapse: true });
+  },
+  // 牧師聖域：裡面的怪持續受傷（可減速），玩家站在裡面持續回血；zone_follow 跟著玩家
+  sanctum(sim, z, dt) {
+    const p = sim.player;
+    if (z.follow) { z.x = p.x; z.z = p.z; }
+    z.acc = (z.acc || 0) + dt;
+    if (z.acc < z.tick) return; z.acc -= z.tick;
+    sim.grid.query(z.x, z.z, z.r + 2, (e) => { if (e.dying || Math.hypot(e.x - z.x, e.z - z.z) > z.r + e.r) return; if (z.slow) { e.slow = Math.max(e.slow, z.slow); e.slowT = z.tick + 0.1; } if (z.damage) sim.damageEnemy(e, z.damage, { skill: 'holy', noCrit: true }); });
+    if (z.heal && Math.hypot(p.x - z.x, p.z - z.z) < z.r + PLAYER_RADIUS) sim.healPlayer(z.heal, { src: 'zone', quiet: true });
   },
   // 流氓地雷：怪踩到就爆（mine_chain：爆炸引爆附近地雷）
   mine(sim, z, dt) {
@@ -805,8 +862,8 @@ const ZONE_UPDATE = {
   altar(sim, z, dt) {
     const p = sim.player;
     if (Math.hypot(p.x - z.x, p.z - z.z) < z.r + PLAYER_RADIUS) {
-      p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.35);
-      sim.bus.emit('event:altar', { x: z.x, z: z.z, heal: Math.round(p.maxHp * 0.35) });
+      const h = sim.healPlayer(p.maxHp * 0.35, { src: 'altar', quiet: true });
+      sim.bus.emit('event:altar', { x: z.x, z: z.z, heal: Math.round(h) });
       z.life = 0;
     }
   },

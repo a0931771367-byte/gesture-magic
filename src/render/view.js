@@ -6,7 +6,7 @@ import { BillboardBatch, GlowBatch } from './billboards.js';
 import { buildCamp } from './camp.js';
 import { Effects } from './fx.js';
 
-const SKILL_COLOR = { fire: 0xff8a3a, lightning: 0xcfe3ff, wind: 0x9fffd0, ice: 0x9fe6ff, meteor: 0xcfe8ff, rift: 0xd8b4ff, rift_wave: 0xd8b4ff, parry: 0xfff0c0, booger: 0x9be15d, poison: 0xb07aff, arrow: 0xffe27a, arrow_rain: 0x7ff0ff, orbit_orbs: 0xc89bff, wisp: 0x9fffe8, holy_aura: 0xfff0a0, thundercloud: 0xcfe3ff, enemy_shot: 0xff4a6a, boss_shot: 0xff3aa0 };
+const SKILL_COLOR = { fire: 0xff8a3a, lightning: 0xcfe3ff, wind: 0x9fffd0, ice: 0x9fe6ff, meteor: 0xcfe8ff, rift: 0xd8b4ff, rift_wave: 0xd8b4ff, parry: 0xfff0c0, booger: 0x9be15d, poison: 0xb07aff, arrow: 0xffe27a, arrow_rain: 0x7ff0ff, orbit_orbs: 0xc89bff, wisp: 0x9fffe8, holy_aura: 0xfff0a0, holy: 0xfff3b0, holy_smite: 0xfff7d0, thundercloud: 0xcfe3ff, enemy_shot: 0xff4a6a, boss_shot: 0xff3aa0 };
 export const EYE_HEIGHT = 1.65;
 const hashStr = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 100000; };
 const GEM_COLOR = { xp: new THREE.Color(0x5ae0ff), big: new THREE.Color(0xc58bff), gold: new THREE.Color(0xffd34a), heal: new THREE.Color(0x6aff8a), level: new THREE.Color(0xfff2a0) };
@@ -89,8 +89,12 @@ export class GameView {
       b.on('fx:ice', (e) => this.fx.iceWall(e.x, e.z, e.w, e.angle, sim.skillStats('ice')?.duration || 5)),
       b.on('fx:rift', (e) => { this.fx.rift(e.points); if (e.hits) this.addShake(0.12); }),
       b.on('fx:meteor_warn', (e) => this.fx.meteorWarn(e.x, e.z, e.r, e.delay)),
-      b.on('fx:nova', (e) => this.fx.nova(e.x, e.z, e.r)),
-      b.on('zone:spawn', (z) => { if (z.kind === 'hazard') this.fx.hazard(z.x, z.z, z.r, Math.max(0.2, z.delay || 0.8)); else if (z.kind === 'fire') this.fx.fireZone(z.x, z.z, z.r, z.life); else if (z.kind === 'defend') this.fx.defendZone(z); else if (z.kind === 'mine' || z.kind === 'pool' || z.kind === 'rain' || z.kind === 'rift_linger') this.fx.classZone(z); }),
+      b.on('fx:nova', (e) => this.fx.nova(e.x, e.z, e.r, e.color)),
+      b.on('zone:spawn', (z) => { if (z.kind === 'hazard') this.fx.hazard(z.x, z.z, z.r, Math.max(0.2, z.delay || 0.8)); else if (z.kind === 'fire') this.fx.fireZone(z.x, z.z, z.r, z.life); else if (z.kind === 'defend') this.fx.defendZone(z); else if (z.kind === 'mine' || z.kind === 'pool' || z.kind === 'rain' || z.kind === 'rift_linger' || z.kind === 'sanctum') this.fx.classZone(z); }),
+      b.on('fx:holy', (e) => { this.fx.ring(e.x, e.z, e.r, 0xffe9a0, e.echo ? 0.3 : 0.4); if (!e.echo) this.fx.particles.burst(e.x, 0.6, e.z, 0xfff3b0, 14, e.r * 1.6, 0.45, 0.5); }),   // 每 0.9 秒一次：只畫細光圈和低處光點，不鋪滿地面閃爍
+      b.on('fx:smite', (e) => { for (let i = 0; i < 8; i++) this.fx.particles.burst(e.x, 6 - i * 0.75, e.z, 0xfff7d0, 2, 0.6, 0.35, 0.4); this.fx.ring(e.x, e.z, Math.max(1.2, e.r), 0xfff7d0, 0.35); if (e.r) this.fx.explode(e.x, 0.4, e.z, e.r, 0xfff3b0, Math.hypot(e.x - sim.player.x, e.z - sim.player.z)); }),
+      b.on('player:heal', (e) => { if (e.value >= 2) this.fx.particles.burst(sim.player.x, 1.0, sim.player.z, 0x8affa0, Math.min(12, 3 + e.value), 1.5, 0.7, 0.5, -3); }),
+      b.on('player:holyshield', (e) => { if (e.broke) this.fx.ring(sim.player.x, sim.player.z, 3, 0xfff3b0, 0.4); }),
       b.on('player:parry', (e) => { if (e.blocked) { this.fx.nova(e.x, e.z, 4.5, 0xfff0c0); this.addShake(0.2); } }),
       b.on('chest:open', (e) => { if (e.source !== 'boss') return; const bp = this.lastBossPos || sim.player; this.bigChest.position.set(bp.x, 0.9, bp.z); this.bigChest.visible = true; this.bigChestT = 0; this.bigChest.userData.lid.rotation.x = 0; }),
       b.on('boss:defeated', (e) => { this.lastBossPos = { x: e.x, z: e.z }; }),
@@ -268,7 +272,7 @@ export class GameView {
       if (gem.kind === 'chest') { this.chests.push(gem); continue; }
       const gd = Math.hypot(gem.x - p.x, gem.z - p.z);
       if (gem.kind === 'level') g.push(gem.x, 0.9, gem.z, 3, 0xffe27a);
-      const s = (gem.kind === 'level' ? 2.2 : 0.8 + Math.min(1.5, gem.value * 0.15)) * Math.min(1, Math.max(0.25, (gd - 0.6) / 3));   // 快吸到身上時縮小，不擋視線
+      const s = (gem.kind === 'level' ? 2.2 : gem.big ? 2.0 : 0.8 + Math.min(1.5, gem.value * 0.15)) * Math.min(1, Math.max(0.25, (gd - 0.6) / 3));   // 快吸到身上時縮小，不擋視線
       m4.makeRotationY(t * 3 + gem.id); m4.scale(new THREE.Vector3(s, s * 1.3, s)); m4.setPosition(gem.x, 0.45 + Math.sin(t * 4 + gem.id) * 0.12, gem.z);
       gm.setMatrixAt(gi, m4); gm.setColorAt(gi++, GEM_COLOR[gem.kind] || (gem.value >= 10 ? GEM_COLOR.big : GEM_COLOR.xp));
     }

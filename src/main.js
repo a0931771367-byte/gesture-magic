@@ -57,6 +57,8 @@ function showTown() {
   game.hud.root.hidden = true;
   game.view.clearScene();
   const camp = game.view.showTownScene(game.store.get().clearedStages.length);   // 城鎮：村莊廢墟旁的營地，每通關一關多一樣東西
+  // 舊存檔：已經通關某關，但那關解鎖的職業是後來才加的（例：v3.7 牧師＝p_1）→ 補解鎖
+  { const s0 = game.store.get(), add = [...game.data.classes.values()].filter((c) => c.unlock && s0.clearedStages.includes(c.unlock) && !s0.unlockedClasses.includes(c.id)).map((c) => c.id); if (add.length) game.store.update((s) => { s.unlockedClasses = [...s.unlockedClasses, ...add]; }); }
   const sv = game.store.get(), story = game.data.story;
   const lastCleared = [...(game.data.stageOrder || [])].reverse().find((id) => sv.clearedStages.includes(id));
   const tl = townLines(story, { lastCleared, newClass: game.pendingClassUnlock, seenTown: sv.storySeenTown || [] });
@@ -85,6 +87,9 @@ async function startRun({ classId, stageId, input }) {
   });
   sim.bus.on('choice:made', () => { if (sim.state === 'playing') { game.screens.clear(); game.hud.setChoosing(false); game.gesture?.setMenu?.(false); } });
   sim.bus.on('run:end', (r) => setTimeout(() => endRun(r), r.victory ? 1600 : 1100));
+  // 牧師：卡片縮短合十時間 → 告訴手勢模組
+  const tuneGesture = () => { const h = sim.skillStats('holy')?.seal_hold_time; if (h) game.gesture?.tune?.({ holdTime: h }); };
+  sim.bus.on('player:stats', tuneGesture); tuneGesture();
   // 劇情部 v5：開場劇情先播（看過這關就只播 introShort）；教學等輸入方式確定（手勢＝攝影機好了）才接在後面，完整播完才記成教過
   const taught = save.taught || [], moveMode = save.settings?.moveMode || 'proto';
   const seen = (save.storySeenIntro || []).includes(stageId);

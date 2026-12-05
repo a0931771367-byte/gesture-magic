@@ -873,3 +873,35 @@ test("左右手分配：標籤錯很久（750ms）換到錯邊後，標籤一恢
   }
   assert.ok(wrong * 33.3 <= 300, `錯邊 ${Math.round(wrong * 33.3)}ms`);
 });
+
+// ---------------------------------------------------------------- 牧師（設計 v3.7）
+const PR = () => ({ cx: 0.5, cy: 0.5 }), PL = () => ({ cx: 0.515, cy: 0.5 });
+test("牧師：雙手合十 0.4 秒＝聖光環；一直合著不連發，分開再合才再放", () => {
+  const one = run(timeline([{ R: "open", L: "open", secs: 0.3 }, { R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 1.5 }, { R: "open", L: "open", secs: 0.3 }]), { classId: "priest" });
+  assert.deepEqual(one.casts.map(c => c.skill), ["holy"]);
+  const two = run(timeline([
+    { R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.6 }, { R: "open", L: "open", secs: 0.3 },
+    { R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.6 },
+  ]), { classId: "priest" });
+  assert.equal(two.casts.length, 2);
+  // 合十太短（0.25 秒）不放
+  const short = run(timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.25 }, { R: "open", L: "open", secs: 0.5 }]), { classId: "priest" });
+  assert.equal(short.casts.length, 0);
+});
+
+test("牧師：雙手張開但分開、雙手握拳貼在一起、單手捏住畫三角形，都不會放聖光環", () => {
+  const apart = run(timeline([{ R: "open", L: "open", secs: 1.5 }]), { classId: "priest" });
+  assert.equal(apart.casts.length, 0);
+  const fists = run(timeline([{ R: "fist", L: "fist", Rpos: PR, Lpos: PL, secs: 1.5 }]), { classId: "priest" });
+  assert.equal(fists.casts.length, 0);
+  const tri = run(timeline([{ R: "pinch", L: "open", secs: 1.2, Rpos: u => ({ cx: 0.3 + 0.2 * Math.sin(u * 6.28), cy: 0.5 + 0.2 * Math.cos(u * 6.28) }) }]), { classId: "priest" });
+  assert.equal(tri.casts.length, 0);
+});
+
+test("牧師：卡片縮短合十時間（tune holdTime）", () => {
+  const ev = [];
+  const g = createGestureInput({ onCommand: c => ev.push(c), storage: memStore(), classId: "priest" });
+  g.tune({ holdTime: 0.2 });
+  for (const f of timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.3 }])) g.feed(f);
+  assert.equal(ev.filter(e => e.type === "cast").length, 1);
+});

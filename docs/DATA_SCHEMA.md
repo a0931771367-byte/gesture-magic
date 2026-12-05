@@ -135,3 +135,13 @@
 - 自動技能：見各卡 `stats` 鍵（`count` `orbit_radius` `rot_speed` `hit_interval` `tick` `strikes` `slow` `slow_time` `charges` `burst_damage` `burst_radius` `knockback`）
 
 程式遇到不認得的 stat 請忽略並在 console 警告一次，不要當掉。
+
+## v3.7 新增欄位（回血系統、牧師）
+
+- config：`heal_drop_chance` 0.025、`heal_drop_amount` 20、`heal_drops` {`elite_heal` 精英／寶藏小鬼必掉的大雞腿回血量、`tank_heal_chance` 坦克型掉雞腿機率、`low_hp_pity` {`hp_below`,`seconds`} 低血保底：血量低於比例且這麼多秒沒撿到回血，下一隻擊殺必掉雞腿、`heal_pickup_despawn` 雞腿存在秒數}、`levelup_heal_pct` 升級回復最大生命比例、`kill_heal_cap_per_sec` 擊殺回血每秒上限。
+- 新角色屬性：`kill_heal`（add，每擊殺回血；lg_vampire 也改用這個）、`heal_power`（mul，所有回血量倍率，牧師專屬裝備會加；計算：回血 ×(1+Σheal_power mul)）。
+- 新屬性卡：`stat_leech` 吸血（kill_heal +0.4/級）、`stat_regen` 再生（regen +0.4/級）。
+- 牧師 `priest`：招式 `holy`（聖光環），手勢 `pray`＝雙手合十（兩掌相貼、指尖朝上，雙手手腕距離 < 手掌寬，持續 seal_hold_time 秒觸發）。鍵盤 LMB。
+  - holy stats：damage、cooldown、radius（以玩家為中心）、knockback、heal_base、heal_per_hit、heal_cap（每次施放回血 = heal_base + min(heal_cap, 命中數×heal_per_hit)，再乘 heal_power）、seal_hold_time。
+  - 卡片修正欄位：smite_damage／smite_count（光矛，自動瞄準 20 公尺內血量最高的怪）、zone_dps／zone_heal_ps／zone_time（聖域：留在施放位置的圓，半徑＝holy radius×0.6）、overheal_shield_cap（溢出回血轉護盾，上限＝最大生命比例）、shield_burst（護盾破掉時對周圍造成傷害）。
+  - 進化欄位：smite_aoe_radius、smite_kill_heal、zone_follow、zone_radius_mul、zone_slow；傳說詞綴 lg_holy_echo `echo`（秒數後原地再放一次 50% 傷害、不回血）。

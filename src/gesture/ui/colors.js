@@ -18,5 +18,5 @@ export const LEFT_ACTION = {
 
 export const SKILL_NAME = {
   fire: "火球", lightning: "落雷", wind: "風刃", ice: "冰牆", meteor: "隕石",
-  rift: "空間斬", booger: "鼻屎炸彈", arrow: "光之箭",
+  rift: "空間斬", booger: "鼻屎炸彈", arrow: "光之箭", holy: "聖光環",
 };

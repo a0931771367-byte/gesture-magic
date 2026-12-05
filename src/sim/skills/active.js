@@ -173,6 +173,26 @@ export const ACTIVE_SKILLS = {
       }
     },
   },
+  // ✨ 聖光環（牧師）：以自己為中心擴散，傷害並擊退周圍的怪；回血 = heal_base + min(heal_cap, 命中數×heal_per_hit)
+  //   smite_*：同時射光矛打 20m 內血量最高的怪（進化 smite_aoe_radius 落點爆炸、smite_kill_heal 擊殺回血）
+  //   zone_*：留下聖域（zone_follow 跟著走、zone_radius_mul、zone_slow）；echo：秒數後原地再放一次 50% 傷害、不回血
+  holy: {
+    cast(sim, st) {
+      const p = sim.player, r = st.radius || 6;
+      const hits = sim.damageArea(p.x, p.z, r, st.damage, { skill: 'holy', knock: st.knockback ?? 4 });
+      sim.bus.emit('fx:holy', { x: p.x, z: p.z, r, hits });
+      const heal = (st.heal_base || 0) + Math.min(st.heal_cap ?? 8, hits * (st.heal_per_hit || 0));
+      if (heal > 0) sim.healPlayer(heal, { src: 'holy' });
+      const n = Math.round(st.smite_count || 0);
+      if (n && st.smite_damage) holySmite(sim, st, n);
+      if (st.zone_time) {
+        const zr = r * 0.6 * (st.zone_radius_mul || 1);
+        if (st.zone_follow) for (const z of sim.zones.active) if (z.kind === 'sanctum' && z.follow) z.life = z.t;   // 跟著走的聖域只留一個
+        sim.spawnZone({ kind: 'sanctum', x: p.x, z: p.z, r: zr, life: st.zone_time, tick: 0.5, damage: (st.zone_dps || 0) * 0.5, heal: (st.zone_heal_ps || 0) * 0.5, slow: st.zone_slow || 0, follow: !!st.zone_follow, skill: 'holy' });
+      }
+      if (st.echo) { const x = p.x, z = p.z; sim.later(st.echo, () => { const h = sim.damageArea(x, z, r, st.damage * 0.5, { skill: 'holy', knock: (st.knockback ?? 4) * 0.5 }); sim.bus.emit('fx:holy', { x, z, r, hits: h, echo: true }); }); }
+    },
+  },
 };
 
 // 空間斬判定：回傳斬中數量。吸血每刀上限 6 隻
@@ -227,4 +247,17 @@ function distToSeg(px, pz, a, b) {
   const vx = b.x - a.x, vz = b.z - a.z, L = vx * vx + vz * vz || 1;
   const t = Math.max(0, Math.min(1, ((px - a.x) * vx + (pz - a.z) * vz) / L));
   return Math.hypot(px - (a.x + vx * t), pz - (a.z + vz * t));
+}
+
+// 光矛：20m 內血量最高的 n 隻（不重複），進化後落點爆炸
+function holySmite(sim, st, n) {
+  const p = sim.player, list = [];
+  for (const e of sim.enemies.active) { if (e.dying || Math.hypot(e.x - p.x, e.z - p.z) > 20) continue; list.push(e); }
+  list.sort((a, b) => b.hp - a.hp);
+  const src = { skill: 'holy_smite', killHeal: st.smite_kill_heal || 0 };
+  for (const e of list.slice(0, n)) {
+    if (st.smite_aoe_radius) sim.damageArea(e.x, e.z, st.smite_aoe_radius, st.smite_damage, { ...src, knock: 6 });
+    else sim.damageEnemy(e, st.smite_damage, src);
+    sim.bus.emit('fx:smite', { x: e.x, z: e.z, fromX: p.x, fromZ: p.z, r: st.smite_aoe_radius || 0 });
+  }
 }
