@@ -1040,6 +1040,8 @@
     "start": 30,
     "damage_taken_per_sec": 0.1,
     "max_bonus": 3.5,
+    "bleed_start": 40,
+    "bleed_pct_per_sec": 0.025,
     "show_ui": "魔王露出破綻！"
    },
    "max_hp_loss_per_sec": 0.035,
@@ -1163,6 +1165,8 @@
     "start": 30,
     "damage_taken_per_sec": 0.1,
     "max_bonus": 3.5,
+    "bleed_start": 40,
+    "bleed_pct_per_sec": 0.025,
     "show_ui": "魔王露出破綻！"
    },
    "max_hp_loss_per_sec": 0.035,
@@ -1286,6 +1290,8 @@
     "start": 30,
     "damage_taken_per_sec": 0.1,
     "max_bonus": 3.5,
+    "bleed_start": 40,
+    "bleed_pct_per_sec": 0.025,
     "show_ui": "魔王露出破綻！"
    },
    "max_hp_loss_per_sec": 0.035,
@@ -1409,6 +1415,8 @@
     "start": 30,
     "damage_taken_per_sec": 0.1,
     "max_bonus": 3.5,
+    "bleed_start": 40,
+    "bleed_pct_per_sec": 0.025,
     "show_ui": "魔王露出破綻！"
    },
    "max_hp_loss_per_sec": 0.035,
@@ -1532,6 +1540,8 @@
     "start": 30,
     "damage_taken_per_sec": 0.1,
     "max_bonus": 3.5,
+    "bleed_start": 40,
+    "bleed_pct_per_sec": 0.025,
     "show_ui": "魔王露出破綻！"
    },
    "max_hp_loss_per_sec": 0.035,
@@ -1652,6 +1662,8 @@
     "start": 30,
     "damage_taken_per_sec": 0.1,
     "max_bonus": 3.5,
+    "bleed_start": 40,
+    "bleed_pct_per_sec": 0.025,
     "show_ui": "魔王露出破綻！"
    },
    "max_hp_loss_per_sec": 0.035,
@@ -1773,6 +1785,8 @@
     "start": 30,
     "damage_taken_per_sec": 0.1,
     "max_bonus": 3.5,
+    "bleed_start": 40,
+    "bleed_pct_per_sec": 0.025,
     "show_ui": "魔王露出破綻！"
    },
    "max_hp_loss_per_sec": 0.035,
@@ -1898,6 +1912,8 @@
     "start": 30,
     "damage_taken_per_sec": 0.1,
     "max_bonus": 3.5,
+    "bleed_start": 40,
+    "bleed_pct_per_sec": 0.025,
     "show_ui": "魔王露出破綻！"
    },
    "max_hp_loss_per_sec": 0.035,
@@ -2023,6 +2039,8 @@
     "start": 30,
     "damage_taken_per_sec": 0.1,
     "max_bonus": 3.5,
+    "bleed_start": 40,
+    "bleed_pct_per_sec": 0.025,
     "show_ui": "魔王露出破綻！"
    },
    "max_hp_loss_per_sec": 0.035,
@@ -2176,6 +2194,8 @@
     "start": 30,
     "damage_taken_per_sec": 0.1,
     "max_bonus": 3.5,
+    "bleed_start": 40,
+    "bleed_pct_per_sec": 0.025,
     "show_ui": "魔王露出破綻！"
    },
    "max_hp_loss_per_sec": 0.035,

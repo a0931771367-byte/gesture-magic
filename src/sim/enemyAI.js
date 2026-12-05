@@ -115,6 +115,17 @@ const BEHAVIOR = {
     }
     if (!e.enraged && hpk < (def.enrage_hp ?? 0.3)) { e.enraged = true; e.dmg *= 1.4; e.speed *= 1.3; sim.bus.emit('boss:enrage', { id: e.id, reason: 'hp' }); }   // 血量 30% 狂暴：短魔王戰也看得到
     if (def.fatigue && !e.fatigued && e.age > (def.fatigue.start ?? 60)) { e.fatigued = true; sim.bus.emit('boss:fatigue', { id: e.id, text: def.fatigue.show_ui }); }
+    // 設計部 v3.13 bleed：魔王戰開打 bleed_start 秒後魔王每秒自己掉 bleed_pct_per_sec 最大血量（不受掉血上限、不吃倍率），每 0.5 秒結算一次
+    const fb = def.fatigue;
+    if (fb?.bleed_pct_per_sec && e.age > (fb.bleed_start ?? 40) && !e.dying && sim.victoryAt == null) {
+      e.bleedAcc = (e.bleedAcc || 0) + e.maxHp * fb.bleed_pct_per_sec * dt;
+      if (e.bleedAcc >= e.maxHp * fb.bleed_pct_per_sec * 0.5) {
+        const a2 = Math.round(e.bleedAcc); e.bleedAcc = 0; e.hp -= a2; sim.stats.damage += a2;
+        sim.bus.emit('enemy:hit', { id: e.id, x: e.x, y: e.y, z: e.z, amount: a2, crit: false, skill: 'bleed', elite: true });
+        if (!e.halfDone && e.hp > 0 && e.hp <= e.maxHp * 0.5) { e.halfDone = true; sim.bus.emit('boss:half', { id: e.id, enemy: e.type }); }
+        if (e.hp <= 0) { sim.killEnemy(e, { skill: 'bleed' }); return { mx: 0, mz: 0, sp: 0 }; }
+      }
+    }
     if (def.enrage_after && !e.enraged && e.age > def.enrage_after) { e.enraged = true; e.dmg *= 1.5; e.speed *= 1.35; sim.bus.emit('boss:enrage', { id: e.id }); }
     if (e.state === 'dash') { e.timer -= dt; if (e.timer <= 0) e.state = 'walk'; return { mx: e.dirX, mz: e.dirZ, sp: e.dashSpeed || 16 }; }
     if (e.state === 'windup') { e.timer -= dt; if (e.timer <= 0) { e.state = 'dash'; e.timer = 0.8; } return { mx: 0, mz: 0, sp: 0 }; }
