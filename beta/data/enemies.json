@@ -965,19 +965,19 @@
    ],
    "phase_overrides": [
     {
-     "min_enemies": 60,
+     "min_enemies": 18,
      "summon": {
       "enemy": "slime",
-      "count": 8,
-      "interval": 8
+      "count": 6,
+      "interval": 9
      }
     },
     {
-     "min_enemies": 70,
+     "min_enemies": 26,
      "summon": {
       "enemy": "bat",
-      "count": 10,
-      "interval": 7
+      "count": 8,
+      "interval": 8
      }
     }
    ],
@@ -1070,19 +1070,19 @@
    ],
    "phase_overrides": [
     {
-     "min_enemies": 60,
+     "min_enemies": 28,
      "summon": {
       "enemy": "mushroom",
-      "count": 8,
-      "interval": 8
+      "count": 6,
+      "interval": 9
      }
     },
     {
-     "min_enemies": 70,
+     "min_enemies": 36,
      "summon": {
       "enemy": "fog_wisp",
-      "count": 10,
-      "interval": 7
+      "count": 8,
+      "interval": 8
      }
     }
    ],
@@ -1175,19 +1175,19 @@
    ],
    "phase_overrides": [
     {
-     "min_enemies": 60,
+     "min_enemies": 38,
      "summon": {
       "enemy": "sand_crab",
-      "count": 8,
-      "interval": 8
+      "count": 6,
+      "interval": 9
      }
     },
     {
-     "min_enemies": 70,
+     "min_enemies": 46,
      "summon": {
       "enemy": "sand_bat",
-      "count": 10,
-      "interval": 7
+      "count": 8,
+      "interval": 8
      }
     }
    ],
@@ -1280,19 +1280,19 @@
    ],
    "phase_overrides": [
     {
-     "min_enemies": 60,
+     "min_enemies": 48,
      "summon": {
       "enemy": "ice_soldier",
-      "count": 8,
-      "interval": 8
+      "count": 6,
+      "interval": 9
      }
     },
     {
-     "min_enemies": 70,
+     "min_enemies": 56,
      "summon": {
       "enemy": "frost_crow",
-      "count": 10,
-      "interval": 7
+      "count": 8,
+      "interval": 8
      }
     }
    ],
@@ -1385,19 +1385,19 @@
    ],
    "phase_overrides": [
     {
-     "min_enemies": 60,
+     "min_enemies": 58,
      "summon": {
       "enemy": "void_spawn",
-      "count": 8,
-      "interval": 8
+      "count": 6,
+      "interval": 9
      }
     },
     {
-     "min_enemies": 70,
+     "min_enemies": 66,
      "summon": {
       "enemy": "void_eye",
-      "count": 10,
-      "interval": 7
+      "count": 8,
+      "interval": 8
      }
     }
    ],
@@ -1503,19 +1503,19 @@
    },
    "phase_overrides": [
     {
-     "min_enemies": 40,
+     "min_enemies": 18,
      "summon": {
       "enemy": "slime",
-      "count": 8,
-      "interval": 8
+      "count": 4,
+      "interval": 9
      }
     },
     {
-     "min_enemies": 50,
+     "min_enemies": 26,
      "summon": {
       "enemy": "bat",
-      "count": 11,
-      "interval": 7
+      "count": 6,
+      "interval": 8
      }
     }
    ],
@@ -1606,19 +1606,19 @@
    },
    "phase_overrides": [
     {
-     "min_enemies": 60,
+     "min_enemies": 28,
      "summon": {
       "enemy": "mushroom",
-      "count": 8,
-      "interval": 8
+      "count": 5,
+      "interval": 9
      }
     },
     {
-     "min_enemies": 70,
+     "min_enemies": 36,
      "summon": {
       "enemy": "fog_wisp",
-      "count": 11,
-      "interval": 7
+      "count": 7,
+      "interval": 8
      }
     }
    ],
@@ -1713,19 +1713,19 @@
    },
    "phase_overrides": [
     {
-     "min_enemies": 60,
+     "min_enemies": 38,
      "summon": {
       "enemy": "sand_crab",
-      "count": 8,
-      "interval": 8
+      "count": 6,
+      "interval": 9
      }
     },
     {
-     "min_enemies": 70,
+     "min_enemies": 46,
      "summon": {
       "enemy": "sand_bat",
-      "count": 11,
-      "interval": 7
+      "count": 8,
+      "interval": 8
      }
     }
    ],
@@ -1820,19 +1820,19 @@
    },
    "phase_overrides": [
     {
-     "min_enemies": 60,
+     "min_enemies": 48,
      "summon": {
       "enemy": "ice_soldier",
       "count": 8,
-      "interval": 8
+      "interval": 9
      }
     },
     {
-     "min_enemies": 70,
+     "min_enemies": 56,
      "summon": {
       "enemy": "frost_crow",
-      "count": 11,
-      "interval": 7
+      "count": 10,
+      "interval": 8
      }
     }
    ],
@@ -1947,27 +1947,27 @@
    },
    "phase_overrides": [
     {
-     "min_enemies": 60,
+     "min_enemies": 58,
      "summon": {
       "enemy": "void_spawn",
-      "count": 8,
+      "count": 10,
+      "interval": 9
+     }
+    },
+    {
+     "min_enemies": 66,
+     "summon": {
+      "enemy": "void_eye",
+      "count": 12,
       "interval": 8
      }
     },
     {
-     "min_enemies": 70,
-     "summon": {
-      "enemy": "void_eye",
-      "count": 11,
-      "interval": 7
-     }
-    },
-    {
-     "min_enemies": 80,
+     "min_enemies": 74,
      "summon": {
       "enemy": "void_spawn",
       "count": 14,
-      "interval": 6
+      "interval": 7
      }
     }
    ],

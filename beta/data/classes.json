@@ -93,7 +93,8 @@
       "damage": 140,
       "radius": 12,
       "energy_cost": 60,
-      "delay": 0.8
+      "delay": 0.8,
+      "boss_damage_mul": 0.5
      },
      "role": "大招，擊殺 1 隻 +1 能量"
     }
@@ -183,7 +184,8 @@
       "speed": 60,
       "range": 55,
       "pierce": 3,
-      "pierce_full": 99
+      "pierce_full": 99,
+      "full_charge_aim_assist_deg": 8
      },
      "role": "蓄力線性增傷，未拉滿也能貫穿 3 隻，拉滿變無限貫穿金箭"
     }
