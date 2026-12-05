@@ -197,7 +197,7 @@
      "hpMul": 1.8,
      "pattern": "front_arc",
      "wave": 3,
-     "xpMul": 0.95
+     "xpMul": 1.1
     },
     {
      "t": [
@@ -302,7 +302,7 @@
      "pattern": "ring",
      "wave": 3,
      "surge": true,
-     "xpMul": 2.12
+     "xpMul": 2.44
     },
     {
      "type": "elite",
@@ -449,7 +449,7 @@
      "hpMul": 1.8,
      "pattern": "ring",
      "wave": 4,
-     "xpMul": 1.06
+     "xpMul": 1.22
     },
     {
      "t": [
@@ -461,7 +461,7 @@
      "hpMul": 1.8,
      "pattern": "ring",
      "wave": 4,
-     "xpMul": 1.06
+     "xpMul": 1.22
     },
     {
      "t": [
@@ -473,7 +473,7 @@
      "hpMul": 1.8,
      "pattern": "ring",
      "wave": 4,
-     "xpMul": 1.06
+     "xpMul": 1.22
     },
     {
      "type": "boss",
