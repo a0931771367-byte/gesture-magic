@@ -54,6 +54,8 @@
 `skills[]`：`id`（8 個主動招之一）、`name`、`seals`（法師結印序列，對應手勢部的印名）、`key`、`ultimate`、`stats`（該招所有基礎數值）、`role`。
 
 - `armor`：每次受擊扣減的固定傷害（最低仍受 1 點）。
+- `boss_damage`：只對 boss:true 的敵人生效的傷害加成（mul），用來補單體弱的職業，不影響清怪。
+- 卡片解讀（程式部定、設計部同意）：`full_charge_hold`＝蓄到 85% 視為拉滿；`overheal_to_damage`＝滿血時每次吸血改為造成 6 倍吸血量的傷害；地雷＝只有沒打中的鼻屎變地雷，超過 mine_max 時最舊的先消失。
 - 弓箭手 `arrow`：`damage`＝最低蓄力傷害、`damage_full`＝拉滿傷害、中間線性；拉滿時 `pierce` 改用 `pierce_full`。
 - 隕石 `meteor`：`energy_cost` 能量，每擊殺 1 隻 +1。
 
@@ -115,7 +117,7 @@
 
 ## 數值名稱表（stat）
 
-**角色**：`max_hp` `move_speed` `armor` `regen`(每秒) `crit` `crit_damage`(暴擊額外倍率，基礎 0.5) `pickup_radius` `xp_gain` `gold_gain` `revives` `choices_per_level` `reroll` `low_hp_damage` `heal_on_kill` `cheat_death` `gem_burst`
+**角色**：`boss_damage`（對魔王與守關者的額外傷害，0.6＝+60%，職業基礎屬性）`max_hp` `move_speed` `armor` `regen`(每秒) `crit` `crit_damage`(暴擊額外倍率，基礎 0.5) `pickup_radius` `xp_gain` `gold_gain` `revives` `choices_per_level` `reroll` `low_hp_damage` `heal_on_kill` `cheat_death` `gem_burst`
 
 **招式通用**：`damage` `cooldown` `radius` `range` `speed` `width` `length` `pierce` `projectiles`(一次發射數) `duration`
 

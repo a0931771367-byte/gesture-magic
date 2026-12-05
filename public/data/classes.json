@@ -11,7 +11,8 @@
     "move_speed": 6.0,
     "armor": 0,
     "crit": 0.05,
-    "regen": 0
+    "regen": 0,
+    "boss_damage": 0
    },
    "skills": [
     {
@@ -108,7 +109,8 @@
     "move_speed": 5.8,
     "armor": 1.5,
     "crit": 0.05,
-    "regen": 0.1
+    "regen": 0.1,
+    "boss_damage": 0.6
    },
    "skills": [
     {
@@ -116,7 +118,7 @@
      "name": "空間斬",
      "key": "RMB",
      "stats": {
-      "damage": 40,
+      "damage": 48,
       "cooldown": 0.9,
       "max_length": 10,
       "width": 1.4,
@@ -136,7 +138,8 @@
     "move_speed": 6.6,
     "armor": 0,
     "crit": 0.08,
-    "regen": 0
+    "regen": 0,
+    "boss_damage": 0.8
    },
    "skills": [
     {
@@ -144,7 +147,7 @@
      "name": "鼻屎炸彈",
      "key": "LMB",
      "stats": {
-      "damage": 13,
+      "damage": 15,
       "cooldown": 0.3,
       "radius": 2.2,
       "speed": 24,
@@ -160,11 +163,12 @@
    "unlock": "c2_boss",
    "difficulty": 3,
    "stats": {
-    "max_hp": 95,
+    "max_hp": 115,
     "move_speed": 6.2,
-    "armor": 0,
+    "armor": 0.5,
     "crit": 0.12,
-    "regen": 0
+    "regen": 0,
+    "boss_damage": 0.5
    },
    "skills": [
     {
@@ -172,9 +176,9 @@
      "name": "光之箭",
      "key": "LMB(hold)",
      "stats": {
-      "damage": 12,
-      "damage_full": 62,
-      "charge_time": 1.1,
+      "damage": 14,
+      "damage_full": 78,
+      "charge_time": 0.9,
       "cooldown": 0.25,
       "speed": 60,
       "range": 55,

@@ -112,7 +112,7 @@ export class Sim {
   recomputeStats() {
     this._mods = [...this.metaMods, ...this.cards.mods()];
     const p = this.player, before = p.maxHp;
-    const keys = ['max_hp', 'move_speed', 'turn_speed', 'pickup_radius', 'crit_chance', 'crit_damage', 'regen', 'armor', 'xp_gain', 'gold_gain', 'revive', 'invuln', 'low_hp_damage', 'heal_on_kill'];
+    const keys = ['max_hp', 'move_speed', 'turn_speed', 'pickup_radius', 'crit_chance', 'crit_damage', 'regen', 'armor', 'xp_gain', 'gold_gain', 'revive', 'invuln', 'low_hp_damage', 'heal_on_kill', 'boss_damage'];
     const base = { crit_damage: 1.5, ...p.base, pickup_radius: p.base.pickup_radius ?? this.cfg.pickup_radius ?? 2.5, xp_gain: 1, gold_gain: 1 };
     for (const k of keys) p.stats[k] = computeStat(base[k] ?? 0, this._mods, k);
     p.maxHp = Math.round(p.stats.max_hp || 100);
@@ -221,6 +221,7 @@ export class Sim {
     if (src.alwaysCrit || (!src.noCrit && this.rng.chance(p.stats.crit_chance || 0))) { crit = true; amount *= p.stats.crit_damage || 1.5; }
     if (p.stats.low_hp_damage && p.hp < p.maxHp * 0.4) amount *= 1 + p.stats.low_hp_damage;
     if (e.frozen > 0 && e.frozenAmp) amount *= 1 + e.frozenAmp;
+    if (e.boss && p.stats.boss_damage) amount *= 1 + p.stats.boss_damage;   // 設計部 v2.5：職業對魔王加成
     if (e.markT > 0) amount *= 1 + e.markAmp;   // 弓箭手獵人標記：易傷
     if (src.status) this.applyStatus(e, src.status);
     // 設計部 v2.4 fatigue：魔王戰超過 start 秒後受傷每秒 +damage_taken_per_sec，上限 max_bonus

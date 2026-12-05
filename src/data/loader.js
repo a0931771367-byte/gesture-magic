@@ -10,14 +10,14 @@ export const STAT_ALIAS = {
   projectiles: 'count', tick: 'hit_interval', orbit_radius: 'radius', rot_speed: 'speed', strikes: 'count',
 };
 // SCHEMA 列出的所有 stat（內部名稱）；有實作效果的見 IMPLEMENTED
-export const KNOWN_STATS = new Set(`max_hp move_speed armor regen crit_chance crit_damage pickup_radius xp_gain gold_gain revive extra_choices reroll low_hp_damage heal_on_kill cheat_death gem_burst
+export const KNOWN_STATS = new Set(`max_hp move_speed armor regen crit_chance crit_damage pickup_radius xp_gain gold_gain revive extra_choices reroll low_hp_damage heal_on_kill boss_damage cheat_death gem_burst
 damage cooldown radius range speed width length pierce count duration energy delay meteor_count turn_speed invuln
 split_count split_damage burn_dps burn_time fire_trail chain chain_falloff always_crit auto_cast_interval wind_reflect_ice freeze frozen_damage_taken shatter_damage seal_hold_time free_cast_chance
 max_length linger_time linger_dps linger_slow echo_count echo_damage wave_damage wave_count lifesteal_per_hit parry_window counter_damage pull collapse_damage overheal_to_damage mirror_slash draw_time_max
 mine_time mine_max poison_dps poison_stacks poison_spread bounce big_every big_mult always_mine mine_chain poison_pool pool_radius pool_time homing
 charge_time damage_full full_charge_hold scatter_count scatter_damage scatter_on_partial scatter_recursive full_charge_crit mark_amp mark_spread rain_dps rain_radius rain_time all_full_charge fan_deg return pierce_full
 hit_interval slow slow_time charges burst_damage burst_radius knockback size`.split(/\s+/));
-export const IMPLEMENTED_STATS = new Set(`max_hp move_speed armor regen crit_chance crit_damage pickup_radius xp_gain gold_gain revive extra_choices low_hp_damage heal_on_kill
+export const IMPLEMENTED_STATS = new Set(`max_hp move_speed armor regen crit_chance crit_damage pickup_radius xp_gain gold_gain revive extra_choices low_hp_damage heal_on_kill boss_damage
 damage cooldown radius range speed width length pierce count duration energy delay meteor_count split_count split_damage burn_dps burn_time chain chain_falloff always_crit auto_cast_interval freeze frozen_damage_taken free_cast_chance
 max_length charge_time damage_full pierce_full scatter_count hit_interval slow slow_time burst_damage burst_radius knockback size`.split(/\s+/));
 
