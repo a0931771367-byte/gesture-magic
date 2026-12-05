@@ -112,7 +112,7 @@
  ],
  "no_downtime_rules": {
   "max_seconds_without_reward": 30,
-  "max_seconds_without_levelup": 25,
+  "max_seconds_without_levelup": 40,
   "min_enemies_on_field": 25,
   "min_enemies_curve": [
    [
@@ -149,7 +149,7 @@
    ]
   ],
   "topup_per_second": 8,
-  "levelup_min_interval": 1.5,
+  "levelup_min_interval": 8,
   "boss_min_enemies": 15
  }
 }
