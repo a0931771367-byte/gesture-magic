@@ -125,7 +125,15 @@ button.mini { padding: 3px 10px; font-size: .85rem; }
 .setbox { margin-top: 12px; } .setbox summary { cursor: pointer; opacity: .85; } .setbox .settings { min-width: 0; }
 /* 手勢模式：骨架預覽自己畫鏡頭畫面（已鏡像），所以 video 隱藏、canvas 不再翻轉 */
 #pip video { visibility: hidden; } #pip canvas { transform: none; }
-#gesture-hint { position: fixed; left: 50%; bottom: 112px; transform: translateX(-50%); pointer-events: none; z-index: 5; }
+/* 罐子回饋：手勢提示改成攝影機畫面上方的小提示，不擋戰場 */
+#gesture-hint { position: fixed; left: 16px; bottom: 258px; width: 240px; pointer-events: none; z-index: 5; }
+#gesture-hint .gh { position: static; transform: none; align-items: stretch; gap: 5px; font-size: 14px; }
+#gesture-hint .gh-row { gap: 5px; }
+#gesture-hint .gh-chip { flex: 1; min-width: 0; padding: 4px 8px; gap: 6px; border-radius: 9px; border-width: 2px; }
+#gesture-hint .gh-chip .ic { font-size: 18px; }
+#gesture-hint .gh-chip .sd { font-size: 12px; }
+#gesture-hint .gh-chip .bar { height: 3px; margin-top: 2px; }
+#gesture-hint .gh-next { font-size: 14px; padding: 4px 8px; border-radius: 8px; text-align: left; }
 #gesture-hint[hidden] { display: none; }
 /* ---- 第四輪：選卡稀有度、重抽、目前構築移出技能列 ---- */
 .levelup { display: flex; flex-direction: column; align-items: center; justify-content: center; }

@@ -566,7 +566,7 @@
    "theme": "forest",
    "hpMul": 0.7,
    "damageMul": 0.65,
-   "densityMul": 0.5,
+   "densityMul": 0.45,
    "mechanic": "vines",
    "boss": "guardian_forest",
    "boss_time": 180,
@@ -581,12 +581,12 @@
       13
      ],
      "enemy": "mushroom",
-     "rate": 1.44,
-     "rate_end": 1.72,
+     "rate": 1.29,
+     "rate_end": 1.55,
      "hpMul": 1.0,
      "pattern": "front_arc",
      "wave": 0,
-     "xpMul": 1.06
+     "xpMul": 1.13
     },
     {
      "t": [
@@ -594,12 +594,12 @@
       26
      ],
      "enemy": "mushroom",
-     "rate": 1.8,
-     "rate_end": 2.1,
+     "rate": 1.62,
+     "rate_end": 1.89,
      "hpMul": 1.0,
      "pattern": "front_arc",
      "wave": 1,
-     "xpMul": 1.06
+     "xpMul": 1.13
     },
     {
      "t": [
@@ -607,12 +607,12 @@
       39
      ],
      "enemy": "mushroom",
-     "rate": 2.1,
-     "rate_end": 2.25,
+     "rate": 1.89,
+     "rate_end": 2.02,
      "hpMul": 1.0,
      "pattern": "front_arc",
      "wave": 1,
-     "xpMul": 1.06
+     "xpMul": 1.13
     },
     {
      "t": [
@@ -620,12 +620,12 @@
       51
      ],
      "enemy": "mushroom",
-     "rate": 2.16,
-     "rate_end": 2.3,
+     "rate": 1.94,
+     "rate_end": 2.07,
      "hpMul": 1.0,
      "pattern": "front_arc",
      "wave": 1,
-     "xpMul": 1.51
+     "xpMul": 1.62
     },
     {
      "t": [
@@ -633,12 +633,12 @@
       64
      ],
      "enemy": "mushroom",
-     "rate": 2.2,
-     "rate_end": 2.34,
+     "rate": 1.98,
+     "rate_end": 2.1,
      "hpMul": 1.0,
      "pattern": "front_arc",
      "wave": 1,
-     "xpMul": 1.51
+     "xpMul": 1.62
     },
     {
      "t": [
@@ -646,12 +646,12 @@
       77
      ],
      "enemy": "mushroom",
-     "rate": 2.23,
-     "rate_end": 2.36,
+     "rate": 2.01,
+     "rate_end": 2.13,
      "hpMul": 1.0,
      "pattern": "front_arc",
      "wave": 1,
-     "xpMul": 1.51
+     "xpMul": 1.62
     },
     {
      "t": [
@@ -659,12 +659,12 @@
       90
      ],
      "enemy": "mushroom",
-     "rate": 2.25,
-     "rate_end": 2.45,
+     "rate": 2.02,
+     "rate_end": 2.21,
      "hpMul": 1.2,
      "pattern": "front_arc",
      "wave": 2,
-     "xpMul": 1.51
+     "xpMul": 1.62
     },
     {
      "t": [
@@ -672,12 +672,12 @@
       103
      ],
      "enemy": "mushroom",
-     "rate": 2.02,
-     "rate_end": 2.19,
+     "rate": 1.82,
+     "rate_end": 1.97,
      "hpMul": 1.2,
      "pattern": "front_arc",
      "wave": 2,
-     "xpMul": 2.04
+     "xpMul": 2.19
     },
     {
      "t": [
@@ -685,12 +685,12 @@
       116
      ],
      "enemy": "mushroom",
-     "rate": 2.12,
-     "rate_end": 2.28,
+     "rate": 1.91,
+     "rate_end": 2.05,
      "hpMul": 1.2,
      "pattern": "front_arc",
      "wave": 2,
-     "xpMul": 2.04
+     "xpMul": 2.19
     },
     {
      "t": [
@@ -698,12 +698,12 @@
       129
      ],
      "enemy": "mushroom",
-     "rate": 2.56,
-     "rate_end": 2.75,
+     "rate": 2.31,
+     "rate_end": 2.47,
      "hpMul": 1.2,
      "pattern": "front_arc",
      "wave": 2,
-     "xpMul": 2.04
+     "xpMul": 2.19
     },
     {
      "t": [
@@ -711,12 +711,12 @@
       141
      ],
      "enemy": "mushroom",
-     "rate": 3.2,
-     "rate_end": 3.41,
+     "rate": 2.88,
+     "rate_end": 3.07,
      "hpMul": 1.2,
      "pattern": "front_arc",
      "wave": 2,
-     "xpMul": 2.04
+     "xpMul": 2.19
     },
     {
      "t": [
@@ -724,12 +724,12 @@
       154
      ],
      "enemy": "mushroom",
-     "rate": 3.58,
-     "rate_end": 3.94,
+     "rate": 3.22,
+     "rate_end": 3.55,
      "hpMul": 1.8,
      "pattern": "front_arc",
      "wave": 3,
-     "xpMul": 1.83
+     "xpMul": 1.97
     },
     {
      "t": [
@@ -737,12 +737,12 @@
       167
      ],
      "enemy": "mushroom",
-     "rate": 4.12,
-     "rate_end": 4.5,
+     "rate": 3.71,
+     "rate_end": 4.05,
      "hpMul": 1.8,
      "pattern": "front_arc",
      "wave": 3,
-     "xpMul": 1.36
+     "xpMul": 1.46
     },
     {
      "t": [
@@ -750,12 +750,12 @@
       180
      ],
      "enemy": "mushroom",
-     "rate": 4.7,
-     "rate_end": 5.1,
+     "rate": 4.23,
+     "rate_end": 4.59,
      "hpMul": 1.8,
      "pattern": "front_arc",
      "wave": 3,
-     "xpMul": 1.36
+     "xpMul": 1.46
     },
     {
      "t": [
@@ -763,12 +763,12 @@
       180
      ],
      "enemy": "fog_wisp",
-     "rate": 0.5,
-     "rate_end": 0.9,
+     "rate": 0.45,
+     "rate_end": 0.81,
      "hpMul": 1.0,
      "pattern": "ring",
      "wave": 1,
-     "xpMul": 1.06
+     "xpMul": 1.13
     },
     {
      "t": [
@@ -776,12 +776,12 @@
       180
      ],
      "enemy": "moss_blob",
-     "rate": 0.12,
-     "rate_end": 0.2,
+     "rate": 0.11,
+     "rate_end": 0.18,
      "hpMul": 1.0,
      "pattern": "front_arc",
      "wave": 1,
-     "xpMul": 1.06
+     "xpMul": 1.13
     },
     {
      "t": [
@@ -789,13 +789,13 @@
       180
      ],
      "enemy": "thorn_shooter",
-     "rate": 0.1,
-     "rate_end": 0.17,
+     "rate": 0.09,
+     "rate_end": 0.16,
      "hpMul": 1.2,
      "pattern": "front_arc",
      "wave": 2,
      "max_alive": 6,
-     "xpMul": 1.51
+     "xpMul": 1.62
     },
     {
      "t": [
@@ -803,12 +803,12 @@
       180
      ],
      "enemy": "fog_wolf",
-     "rate": 0.12,
-     "rate_end": 0.25,
+     "rate": 0.11,
+     "rate_end": 0.23,
      "hpMul": 1.2,
      "pattern": "ring",
      "wave": 2,
-     "xpMul": 2.04
+     "xpMul": 2.19
     },
     {
      "t": [
@@ -816,12 +816,12 @@
       180
      ],
      "enemy": "treant_sapling",
-     "rate": 0.1,
-     "rate_end": 0.23,
+     "rate": 0.09,
+     "rate_end": 0.2,
      "hpMul": 1.2,
      "pattern": "front_arc",
      "wave": 2,
-     "xpMul": 2.04
+     "xpMul": 2.19
     },
     {
      "t": [
@@ -829,12 +829,12 @@
       180
      ],
      "enemy": "spore_pod",
-     "rate": 0.3,
-     "rate_end": 0.6,
+     "rate": 0.27,
+     "rate_end": 0.54,
      "hpMul": 1.8,
      "pattern": "ring",
      "wave": 3,
-     "xpMul": 2.04
+     "xpMul": 2.19
     },
     {
      "t": [
@@ -842,12 +842,12 @@
       36
      ],
      "enemy": "mushroom",
-     "rate": 3.5,
+     "rate": 3.15,
      "hpMul": 1.0,
      "pattern": "ring",
      "wave": 1,
      "surge": true,
-     "xpMul": 1.06
+     "xpMul": 1.13
     },
     {
      "t": [
@@ -855,12 +855,12 @@
       75
      ],
      "enemy": "fog_wisp",
-     "rate": 4.25,
+     "rate": 3.83,
      "hpMul": 1.0,
      "pattern": "ring",
      "wave": 1,
      "surge": true,
-     "xpMul": 1.51
+     "xpMul": 1.62
     },
     {
      "t": [
@@ -868,12 +868,12 @@
       152
      ],
      "enemy": "fog_wisp",
-     "rate": 5.75,
+     "rate": 5.17,
      "hpMul": 1.8,
      "pattern": "ring",
      "wave": 3,
      "surge": true,
-     "xpMul": 4.08
+     "xpMul": 4.37
     },
     {
      "t": [
@@ -881,12 +881,12 @@
       177
      ],
      "enemy": "fog_wisp",
-     "rate": 6.25,
+     "rate": 5.62,
      "hpMul": 1.8,
      "pattern": "ring",
      "wave": 3,
      "surge": true,
-     "xpMul": 3.02
+     "xpMul": 3.24
     },
     {
      "type": "elite",
@@ -925,7 +925,7 @@
      "signature": true,
      "fallback": {
       "enemy": "fog_wisp",
-      "count": 12,
+      "count": 11,
       "hpMul": 1.2,
       "pattern": "ring",
       "drops_last": {
@@ -989,7 +989,7 @@
      },
      "fallback": {
       "enemy": "spore_pod",
-      "count": 9,
+      "count": 8,
       "hpMul": 1.2,
       "pattern": "ring"
      }
@@ -1007,7 +1007,7 @@
      },
      "fallback": {
       "enemy": "mushroom",
-      "count": 9,
+      "count": 8,
       "hpMul": 1.8,
       "pattern": "ring"
      }
@@ -1015,7 +1015,7 @@
     {
      "type": "clear_field",
      "t": 180,
-     "keep": 20
+     "keep": 18
     },
     {
      "t": [
@@ -1023,12 +1023,12 @@
       300
      ],
      "enemy": "mushroom",
-     "rate": 2.25,
-     "rate_end": 3.0,
+     "rate": 2.02,
+     "rate_end": 2.7,
      "hpMul": 1.8,
      "pattern": "ring",
      "wave": 4,
-     "xpMul": 1.51
+     "xpMul": 1.62
     },
     {
      "t": [
@@ -1036,11 +1036,11 @@
       300
      ],
      "enemy": "fog_wisp",
-     "rate": 0.6,
+     "rate": 0.54,
      "hpMul": 1.8,
      "pattern": "ring",
      "wave": 4,
-     "xpMul": 1.51
+     "xpMul": 1.62
     },
     {
      "t": [
@@ -1048,11 +1048,11 @@
       300
      ],
      "enemy": "spore_pod",
-     "rate": 0.2,
+     "rate": 0.18,
      "hpMul": 1.8,
      "pattern": "ring",
      "wave": 4,
-     "xpMul": 1.51
+     "xpMul": 1.62
     },
     {
      "type": "boss",
@@ -1065,71 +1065,71 @@
    "min_enemies_curve": [
     [
      0,
-     8
+     7
     ],
     [
      13,
-     15
+     14
     ],
     [
      26,
-     19
+     17
     ],
     [
      39,
-     21
+     19
     ],
     [
      51,
-     22
+     20
     ],
     [
      64,
-     25
+     22
     ],
     [
      77,
-     28
-    ],
-    [
-     90,
      25
     ],
     [
+     90,
+     22
+    ],
+    [
      103,
-     26
+     23
     ],
     [
      116,
-     33
+     30
     ],
     [
      129,
-     41
+     37
     ],
     [
      141,
-     46
+     41
     ],
     [
      154,
-     50
+     45
     ],
     [
      167,
-     40
+     36
     ],
     [
      180,
-     30
+     27
     ],
     [
      181,
-     30
+     27
     ],
     [
      300,
-     35
+     32
     ]
    ],
    "rewards": {
@@ -2302,9 +2302,9 @@
    "chapter": 1,
    "name": "古樹巨人",
    "theme": "forest",
-   "hpMul": 0.9,
-   "damageMul": 0.85,
-   "densityMul": 0.55,
+   "hpMul": 0.8,
+   "damageMul": 0.75,
+   "densityMul": 0.4,
    "mechanic": "vines",
    "boss": "boss_ancient_treant",
    "boss_time": 120,
@@ -2319,12 +2319,12 @@
       9
      ],
      "enemy": "mushroom",
-     "rate": 1.58,
-     "rate_end": 1.9,
+     "rate": 1.15,
+     "rate_end": 1.38,
      "hpMul": 1.0,
      "pattern": "front_arc",
      "wave": 0,
-     "xpMul": 0.99
+     "xpMul": 1.23
     },
     {
      "t": [
@@ -2332,12 +2332,12 @@
       17
      ],
      "enemy": "mushroom",
-     "rate": 1.98,
-     "rate_end": 2.31,
+     "rate": 1.44,
+     "rate_end": 1.68,
      "hpMul": 1.0,
      "pattern": "front_arc",
      "wave": 1,
-     "xpMul": 0.99
+     "xpMul": 1.23
     },
     {
      "t": [
@@ -2345,12 +2345,12 @@
       26
      ],
      "enemy": "mushroom",
-     "rate": 2.31,
-     "rate_end": 2.48,
+     "rate": 1.68,
+     "rate_end": 1.8,
      "hpMul": 1.0,
      "pattern": "front_arc",
      "wave": 1,
-     "xpMul": 0.99
+     "xpMul": 1.23
     },
     {
      "t": [
@@ -2358,12 +2358,12 @@
       34
      ],
      "enemy": "mushroom",
-     "rate": 2.37,
-     "rate_end": 2.53,
+     "rate": 1.73,
+     "rate_end": 1.84,
      "hpMul": 1.0,
      "pattern": "front_arc",
      "wave": 1,
-     "xpMul": 1.41
+     "xpMul": 1.76
     },
     {
      "t": [
@@ -2371,12 +2371,12 @@
       43
      ],
      "enemy": "mushroom",
-     "rate": 2.42,
-     "rate_end": 2.57,
+     "rate": 1.76,
+     "rate_end": 1.87,
      "hpMul": 1.0,
      "pattern": "front_arc",
      "wave": 1,
-     "xpMul": 1.41
+     "xpMul": 1.76
     },
     {
      "t": [
@@ -2384,12 +2384,12 @@
       51
      ],
      "enemy": "mushroom",
-     "rate": 2.45,
-     "rate_end": 2.6,
+     "rate": 1.79,
+     "rate_end": 1.89,
      "hpMul": 1.0,
      "pattern": "front_arc",
      "wave": 1,
-     "xpMul": 1.41
+     "xpMul": 1.76
     },
     {
      "t": [
@@ -2397,12 +2397,12 @@
       60
      ],
      "enemy": "mushroom",
-     "rate": 2.48,
-     "rate_end": 2.7,
+     "rate": 1.8,
+     "rate_end": 1.96,
      "hpMul": 1.2,
      "pattern": "front_arc",
      "wave": 2,
-     "xpMul": 1.41
+     "xpMul": 1.76
     },
     {
      "t": [
@@ -2410,12 +2410,12 @@
       69
      ],
      "enemy": "mushroom",
-     "rate": 2.22,
-     "rate_end": 2.4,
+     "rate": 1.62,
+     "rate_end": 1.75,
      "hpMul": 1.2,
      "pattern": "front_arc",
      "wave": 2,
-     "xpMul": 1.9
+     "xpMul": 2.38
     },
     {
      "t": [
@@ -2423,12 +2423,12 @@
       77
      ],
      "enemy": "mushroom",
-     "rate": 2.33,
-     "rate_end": 2.51,
+     "rate": 1.7,
+     "rate_end": 1.82,
      "hpMul": 1.2,
      "pattern": "front_arc",
      "wave": 2,
-     "xpMul": 1.9
+     "xpMul": 2.38
     },
     {
      "t": [
@@ -2436,12 +2436,12 @@
       86
      ],
      "enemy": "mushroom",
-     "rate": 2.82,
-     "rate_end": 3.02,
+     "rate": 2.05,
+     "rate_end": 2.2,
      "hpMul": 1.2,
      "pattern": "front_arc",
      "wave": 2,
-     "xpMul": 1.9
+     "xpMul": 2.38
     },
     {
      "t": [
@@ -2449,12 +2449,12 @@
       94
      ],
      "enemy": "mushroom",
-     "rate": 3.52,
-     "rate_end": 3.75,
+     "rate": 2.56,
+     "rate_end": 2.73,
      "hpMul": 1.2,
      "pattern": "front_arc",
      "wave": 2,
-     "xpMul": 1.9
+     "xpMul": 2.38
     },
     {
      "t": [
@@ -2462,12 +2462,12 @@
       103
      ],
      "enemy": "mushroom",
-     "rate": 3.93,
-     "rate_end": 4.34,
+     "rate": 2.86,
+     "rate_end": 3.15,
      "hpMul": 1.8,
      "pattern": "front_arc",
      "wave": 3,
-     "xpMul": 1.71
+     "xpMul": 2.14
     },
     {
      "t": [
@@ -2475,12 +2475,12 @@
       111
      ],
      "enemy": "mushroom",
-     "rate": 4.53,
-     "rate_end": 4.95,
+     "rate": 3.3,
+     "rate_end": 3.6,
      "hpMul": 1.8,
      "pattern": "front_arc",
      "wave": 3,
-     "xpMul": 1.27
+     "xpMul": 1.58
     },
     {
      "t": [
@@ -2488,12 +2488,12 @@
       120
      ],
      "enemy": "mushroom",
-     "rate": 5.17,
-     "rate_end": 5.61,
+     "rate": 3.76,
+     "rate_end": 4.08,
      "hpMul": 1.8,
      "pattern": "front_arc",
      "wave": 3,
-     "xpMul": 1.27
+     "xpMul": 1.58
     },
     {
      "t": [
@@ -2501,12 +2501,12 @@
       120
      ],
      "enemy": "fog_wisp",
-     "rate": 0.55,
-     "rate_end": 0.99,
+     "rate": 0.4,
+     "rate_end": 0.72,
      "hpMul": 1.0,
      "pattern": "ring",
      "wave": 1,
-     "xpMul": 0.99
+     "xpMul": 1.23
     },
     {
      "t": [
@@ -2514,12 +2514,12 @@
       120
      ],
      "enemy": "moss_blob",
-     "rate": 0.14,
-     "rate_end": 0.22,
+     "rate": 0.1,
+     "rate_end": 0.16,
      "hpMul": 1.0,
      "pattern": "front_arc",
      "wave": 1,
-     "xpMul": 0.99
+     "xpMul": 1.23
     },
     {
      "t": [
@@ -2527,13 +2527,13 @@
       120
      ],
      "enemy": "thorn_shooter",
-     "rate": 0.11,
-     "rate_end": 0.19,
+     "rate": 0.08,
+     "rate_end": 0.14,
      "hpMul": 1.2,
      "pattern": "front_arc",
      "wave": 2,
      "max_alive": 4,
-     "xpMul": 1.41
+     "xpMul": 1.76
     },
     {
      "t": [
@@ -2541,12 +2541,12 @@
       120
      ],
      "enemy": "fog_wolf",
-     "rate": 0.14,
-     "rate_end": 0.28,
+     "rate": 0.1,
+     "rate_end": 0.2,
      "hpMul": 1.2,
      "pattern": "ring",
      "wave": 2,
-     "xpMul": 1.9
+     "xpMul": 2.38
     },
     {
      "t": [
@@ -2554,12 +2554,12 @@
       120
      ],
      "enemy": "treant_sapling",
-     "rate": 0.11,
-     "rate_end": 0.25,
+     "rate": 0.08,
+     "rate_end": 0.18,
      "hpMul": 1.2,
      "pattern": "front_arc",
      "wave": 2,
-     "xpMul": 1.9
+     "xpMul": 2.38
     },
     {
      "t": [
@@ -2567,12 +2567,12 @@
       120
      ],
      "enemy": "spore_pod",
-     "rate": 0.33,
-     "rate_end": 0.66,
+     "rate": 0.24,
+     "rate_end": 0.48,
      "hpMul": 1.8,
      "pattern": "ring",
      "wave": 3,
-     "xpMul": 1.9
+     "xpMul": 2.38
     },
     {
      "t": [
@@ -2580,12 +2580,12 @@
       24
      ],
      "enemy": "mushroom",
-     "rate": 3.85,
+     "rate": 2.8,
      "hpMul": 1.0,
      "pattern": "ring",
      "wave": 1,
      "surge": true,
-     "xpMul": 0.99
+     "xpMul": 1.23
     },
     {
      "t": [
@@ -2593,12 +2593,12 @@
       50
      ],
      "enemy": "fog_wisp",
-     "rate": 4.68,
+     "rate": 3.4,
      "hpMul": 1.0,
      "pattern": "ring",
      "wave": 1,
      "surge": true,
-     "xpMul": 1.41
+     "xpMul": 1.76
     },
     {
      "t": [
@@ -2606,12 +2606,12 @@
       101
      ],
      "enemy": "fog_wisp",
-     "rate": 6.33,
+     "rate": 4.6,
      "hpMul": 1.8,
      "pattern": "ring",
      "wave": 3,
      "surge": true,
-     "xpMul": 3.81
+     "xpMul": 4.75
     },
     {
      "t": [
@@ -2619,12 +2619,12 @@
       118
      ],
      "enemy": "fog_wisp",
-     "rate": 6.88,
+     "rate": 5.0,
      "hpMul": 1.8,
      "pattern": "ring",
      "wave": 3,
      "surge": true,
-     "xpMul": 2.82
+     "xpMul": 3.52
     },
     {
      "type": "elite",
@@ -2664,7 +2664,7 @@
      "signature": true,
      "fallback": {
       "enemy": "treant_sapling",
-      "count": 13,
+      "count": 10,
       "hpMul": 1.2,
       "pattern": "ring",
       "drops_last": {
@@ -2694,16 +2694,6 @@
      }
     },
     {
-     "type": "elite",
-     "t": 91,
-     "enemy": "elite_fog_wolf",
-     "hpMul": 0.7,
-     "drops": {
-      "chest": 1,
-      "quality": "silver"
-     }
-    },
-    {
      "type": "event",
      "t": 94,
      "kind": "merchant",
@@ -2729,7 +2719,7 @@
      },
      "fallback": {
       "enemy": "fog_wisp",
-      "count": 10,
+      "count": 7,
       "hpMul": 1.2,
       "pattern": "ring"
      }
@@ -2746,7 +2736,7 @@
      },
      "fallback": {
       "enemy": "spore_pod",
-      "count": 10,
+      "count": 7,
       "hpMul": 1.8,
       "pattern": "ring"
      }
@@ -2762,12 +2752,12 @@
       240
      ],
      "enemy": "mushroom",
-     "rate": 0.74,
-     "rate_end": 0.99,
+     "rate": 0.54,
+     "rate_end": 0.72,
      "hpMul": 1.8,
      "pattern": "ring",
      "wave": 4,
-     "xpMul": 1.41
+     "xpMul": 1.76
     },
     {
      "t": [
@@ -2775,11 +2765,11 @@
       240
      ],
      "enemy": "fog_wisp",
-     "rate": 0.2,
+     "rate": 0.14,
      "hpMul": 1.8,
      "pattern": "ring",
      "wave": 4,
-     "xpMul": 1.41
+     "xpMul": 1.76
     },
     {
      "t": [
@@ -2787,11 +2777,11 @@
       240
      ],
      "enemy": "spore_pod",
-     "rate": 0.07,
+     "rate": 0.05,
      "hpMul": 1.8,
      "pattern": "ring",
      "wave": 4,
-     "xpMul": 1.41
+     "xpMul": 1.76
     },
     {
      "type": "boss",
@@ -2804,59 +2794,59 @@
    "min_enemies_curve": [
     [
      0,
-     8
+     6
     ],
     [
      9,
-     16
+     12
     ],
     [
      17,
-     21
+     15
     ],
     [
      26,
-     23
+     17
     ],
     [
      34,
-     25
+     18
     ],
     [
      43,
-     28
+     20
     ],
     [
      51,
-     30
+     22
     ],
     [
      60,
-     27
+     20
     ],
     [
      69,
-     29
+     21
     ],
     [
      77,
-     37
+     27
     ],
     [
      86,
-     45
+     33
     ],
     [
      94,
-     50
+     36
     ],
     [
      103,
-     55
+     40
     ],
     [
      111,
-     44
+     32
     ],
     [
      120,
@@ -5008,16 +4998,6 @@
      "drops": {
       "chest": 1,
       "quality": "bronze"
-     }
-    },
-    {
-     "type": "elite",
-     "t": 91,
-     "enemy": "elite_dune_lizard",
-     "hpMul": 1.2,
-     "drops": {
-      "chest": 1,
-      "quality": "silver"
      }
     },
     {
@@ -7334,16 +7314,6 @@
      }
     },
     {
-     "type": "elite",
-     "t": 91,
-     "enemy": "elite_frost_hound",
-     "hpMul": 1.2,
-     "drops": {
-      "chest": 1,
-      "quality": "silver"
-     }
-    },
-    {
      "type": "event",
      "t": 94,
      "kind": "merchant",
@@ -8521,16 +8491,6 @@
      "drops": {
       "chest": 1,
       "quality": "bronze"
-     }
-    },
-    {
-     "type": "elite",
-     "t": 96,
-     "enemy": "elite_void_hound",
-     "hpMul": 1.2,
-     "drops": {
-      "chest": 1,
-      "quality": "silver"
      }
     },
     {
