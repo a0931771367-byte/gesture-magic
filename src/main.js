@@ -2,6 +2,7 @@
 // 網址參數（測試與開發用）：
 //   ?autostart=1 直接開局　?class=mage　?stage=p_1　?seed=123　?speed=4（時間倍速）
 //   ?autoplay=1 機器人自動玩　?stress=150 維持 150 隻怪＋玩家無敵（效能測試）　?debug=1 效能面板　?unlockall=1 解鎖全部職業副本
+import { sfx, unlockAudio } from './audio/sfx.js';
 import './ui/style.css';
 import { loadData } from './data/loader.js';
 import { createCommandBus } from './input/commandBus.js';
@@ -176,12 +177,16 @@ function wireCommands() {
     if (c.skill === 'arrow') game.hud.chargePower = 0;
   });
   b.on('aim', (c) => { game.aim = { x: c.x, y: c.y }; game.hud.aim = game.aim; });
+  for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, unlockAudio, { passive: true });   // 瀏覽器要求使用者操作後才能出聲
   b.on('charge', (c) => {
     if (c.skill === 'rift') game.hud.riftPreview = c.path || null;
     else if (c.skill === 'arrow') game.hud.chargePower = c.power ?? 0;
     else if (c.skill === 'holy' || c.skill === 'lance') {   // 第 11 輪：牧師合十／推掌畫面回饋
       const pc = game.hud.prayCharge || (game.hud.prayCharge = { holy: 0, lance: 0, waiting: false, flash: 0 });
+      const prevH = pc.holy, prevL = pc.lance;
       if (c.skill === 'holy') pc.holy = c.power ?? 0; else { pc.lance = c.power ?? 0; pc.waiting = !!c.waiting; if (c.fired) pc.flash = 1; }
+      if (c.skill === 'holy' && prevH < 1 && pc.holy >= 1) sfx.ready();
+      if (c.skill === 'lance') { if (c.fired) sfx.fire(); else if (c.cancelled && prevL > 0.05) sfx.cancel(); else if (!(prevL > 0) && pc.lance > 0.05) sfx.pushStart(); }
     }
     else if (c.skill === 'choose' && game.sim?.state === 'levelup') game.screens.setChooseProgress(c.index, c.power ?? 0);
   });
