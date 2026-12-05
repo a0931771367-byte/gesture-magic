@@ -140,7 +140,7 @@ function endRun(result) {
   if (defeat) game.lastDefeat = defeat;
   // 第 6 輪：按「下一關」直接走的人也看得到艾德的串場句與新夥伴加入句
   const edLines = result.victory ? [...(metaOut.newUnlocks || []).map((u) => story?.classes?.[u]?.unlock).filter(Boolean), pickLine(story?.town?.[result.stage], 'keyboard', rc.classId)].filter(Boolean) : [];
-  const ending = result.victory ? endingLines(story, { stageId: result.stage, firstClear }) : [];
+  const ending = result.victory ? endingLines(story, { stageId: result.stage, firstClear, classId: rc.classId }) : [];
   if (edLines.length && !ending.length) { game.store.update((s) => { s.storySeenTown = [...new Set([...(s.storySeenTown || []), result.stage])]; }); game.pendingClassUnlock = null; }   // 結算真的顯示了艾德句（和夥伴加入句）才記看過，回城不再整段重讀
   const rcNow = { ...rc, input: game.inputMode || rc.input };   // 攝影機失敗退回鍵盤的人，看鍵盤版句子
   const show = () => game.screens.showResult({ ...result, edLines: ending.length ? [] : edLines, outro: ending.length ? [] : result.victory ? outroLines(story, result.stage, rc) : [defeat].filter(Boolean) }, metaOut, (again) => {   // 播過全螢幕結局：結算只留數據，不再重讀

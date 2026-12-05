@@ -49,8 +49,8 @@ export function outroLines(story, stageId, { input, classId, inGame = false, fir
 }
 
 /** 第一次打倒最終魔王：outro 後接 ending 字幕 */
-export function endingLines(story, { stageId, firstClear }) {
-  return firstClear && stageId === story?.ending_stage ? (story.ending || []) : [];
+export function endingLines(story, { stageId, firstClear, classId = 'mage' }) {
+  return firstClear && stageId === story?.ending_stage ? (story.ending || []).map((l) => pickLine(l, 'keyboard', classId)).filter(Boolean) : [];   // byClass：用雷恩、諾雅打完時講自己用「你」
 }
 
 /** 城鎮旁白：解鎖職業那次＝unlock 句＋town 句都給；同一句看過就換 repeat 隨機句 */

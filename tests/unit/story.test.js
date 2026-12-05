@@ -129,6 +129,11 @@ describe('提示佇列', () => {
     const b = townLines(story, { lastCleared: 'c3_s3', seenTown: [], classId: 'mage' }).lines[0];
     expect(a).not.toContain('雷恩快撐不住'); expect(b).toContain('雷恩');
   });
+  it('結局依職業換成第一人稱', () => {
+    const e = endingLines(story, { stageId: story.ending_stage, firstClear: true, classId: 'sword' });
+    expect(e.every((l) => typeof l === 'string')).toBe(true); expect(e.join('')).toContain('你回王都前');
+    expect(endingLines(story, { stageId: story.ending_stage, firstClear: true, classId: 'mage' }).join('')).toContain('雷恩回王都前');
+  });
   it('事件、魔王台詞、城鎮閒聊都依職業換句', () => {
     expect(eventToast(story, 'bell_tower', { classId: 'priest' }).text).not.toContain('諾雅');
     expect(eventToast(story, 'bell_tower', { classId: 'mage' }).text).toContain('諾雅');
