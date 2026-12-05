@@ -179,6 +179,10 @@ function wireCommands() {
   b.on('charge', (c) => {
     if (c.skill === 'rift') game.hud.riftPreview = c.path || null;
     else if (c.skill === 'arrow') game.hud.chargePower = c.power ?? 0;
+    else if (c.skill === 'holy' || c.skill === 'lance') {   // 第 11 輪：牧師合十／推掌畫面回饋
+      const pc = game.hud.prayCharge || (game.hud.prayCharge = { holy: 0, lance: 0, waiting: false, flash: 0 });
+      if (c.skill === 'holy') pc.holy = c.power ?? 0; else { pc.lance = c.power ?? 0; pc.waiting = !!c.waiting; if (c.fired) pc.flash = 1; }
+    }
     else if (c.skill === 'choose' && game.sim?.state === 'levelup') game.screens.setChooseProgress(c.index, c.power ?? 0);
   });
   b.on('select', (c) => game.hud.setSelected(c.skill));

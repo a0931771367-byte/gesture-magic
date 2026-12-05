@@ -345,6 +345,20 @@ export class Hud {
       g.strokeStyle = 'rgba(216,180,255,.9)'; g.lineWidth = 6; g.shadowColor = '#d8b4ff'; g.shadowBlur = 16; g.beginPath();
       this.riftPreview.forEach((q, i) => (i ? g.lineTo(q.x * W, q.y * H) : g.moveTo(q.x * W, q.y * H))); g.stroke(); g.shadowBlur = 0;
     }
+    // 第 11 輪：牧師合十／推掌的畫面中央回饋（金色光環＝聖光環蓄力；往上長的光矛＝推掌進度；藍色閃爍＝聖光矛冷卻中等待）
+    const pc = this.prayCharge;
+    if (pc && (pc.holy > 0 || pc.lance > 0 || pc.flash > 0)) {
+      const cx = W / 2, cy = H * 0.62, now = performance.now() / 1000;
+      if (pc.holy > 0 && !(pc.lance > 0)) { g.strokeStyle = 'rgba(255,224,130,.9)'; g.lineWidth = 4; g.shadowColor = '#ffe082'; g.shadowBlur = 14; g.beginPath(); g.arc(cx, cy, 34, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pc.holy); g.stroke(); g.shadowBlur = 0; }
+      if (pc.lance > 0) {
+        const L = 20 + 70 * pc.lance, wait = pc.waiting, a = wait ? 0.5 + 0.5 * Math.sin(now * 14) : 1;
+        g.strokeStyle = wait ? `rgba(140,200,255,${a})` : (pc.lance >= 1 ? '#fff6c0' : 'rgba(255,240,170,.95)'); g.lineWidth = 6; g.shadowColor = wait ? '#8cc8ff' : '#fff1a8'; g.shadowBlur = 18;
+        g.beginPath(); g.moveTo(cx, cy + 30); g.lineTo(cx, cy + 30 - L); g.stroke();
+        g.beginPath(); g.moveTo(cx - 10, cy + 42 - L); g.lineTo(cx, cy + 26 - L); g.lineTo(cx + 10, cy + 42 - L); g.stroke(); g.shadowBlur = 0;
+        g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx - 14, cy - 40); g.lineTo(cx + 14, cy - 40); g.stroke();   // 推到這條線＝射出
+      }
+      if (pc.flash > 0) { g.strokeStyle = `rgba(255,250,210,${pc.flash})`; g.lineWidth = 8; g.beginPath(); g.moveTo(cx, cy + 30); g.lineTo(cx, cy - 120 * (1.2 - pc.flash)); g.stroke(); pc.flash = Math.max(0, pc.flash - 0.06); }
+    }
     if (this.chargePower > 0 && this.aim) {
       const r = 40 - this.chargePower * 24; g.strokeStyle = this.chargePower >= 1 ? '#ffd75a' : 'rgba(255,255,255,.8)'; g.lineWidth = 3;
       g.beginPath(); g.arc(this.aim.x * W, this.aim.y * H, r, 0, Math.PI * 2 * this.chargePower); g.stroke();

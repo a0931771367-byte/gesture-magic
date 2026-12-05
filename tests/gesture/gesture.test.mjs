@@ -983,3 +983,32 @@ test("牧師（第10輪）：握拳／指人往前推不算聖光矛；慢推 0.
   const slow = run(timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.15 }, { R: "open", L: "open", Rpos: push, Lpos: pushL, secs: 0.6 }, { R: "open", L: "open", secs: 0.4 }]), { classId: "priest" });
   assert.deepEqual(slow.casts.map(c => c.skill), ["lance"], "慢推");
 });
+
+test("牧師（第11輪）：聖光矛等待中跳出選單，回來合十不會直接放聖光矛", () => {
+  const push = u => ({ cx: 0.5, cy: 0.5, s: 0.18 * (1 + 0.5 * Math.min(1, u * 3)) }), pushL = u => ({ cx: 0.515, cy: 0.5, s: 0.18 * (1 + 0.5 * Math.min(1, u * 3)) });
+  const ev = [];
+  const g = createGestureInput({ onCommand: c => ev.push(c), storage: memStore(), classId: "priest" });
+  g.tune({ lanceCd: 9 });
+  const fr = timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.15 }, { R: "open", L: "open", Rpos: push, Lpos: pushL, secs: 0.3 }]);
+  for (const f of fr) g.feed(f);
+  g.setMenu(true); g.setMenu(false); g.tune({ lanceCd: 0 });
+  for (const f of timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.2 }], { t0: fr.at(-1).t + 33 })) g.feed(f);
+  assert.equal(ev.filter(e => e.type === "cast" && e.skill === "lance").length, 0);
+});
+
+test("牧師（第11輪）：合十 0.35 秒才開始推仍是聖光矛；推不夠遠取消，不改放聖光環", () => {
+  const ramp = (d, k) => u => ({ cx: 0.5 + d, cy: 0.5, s: 0.18 * (1 + k * u) });
+  const late = run(timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.35 }, { R: "open", L: "open", Rpos: ramp(0, 0.5), Lpos: ramp(0.015, 0.5), secs: 0.45 }, { R: "open", L: "open", secs: 0.4 }]), { classId: "priest" });
+  assert.deepEqual(late.casts.map(c => c.skill), ["lance"], "晚推");
+  const short = run(timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.2 }, { R: "open", L: "open", Rpos: ramp(0, 0.2), Lpos: ramp(0.015, 0.2), secs: 0.3 }, { R: "open", L: "open", Rpos: ramp(0, 0.2).bind(null, 1), Lpos: () => ({ cx: 0.515, cy: 0.5, s: 0.18 * 1.2 }), secs: 1.0 }, { R: "open", L: "open", secs: 0.4 }]), { classId: "priest" });
+  assert.equal(short.casts.length, 0, "推到 1.2 倍不放任何招");
+});
+
+test("牧師（第11輪）：卡片把合十時間縮到 0.12 秒時，合十 0.2 秒後推仍是聖光矛", () => {
+  const ramp = (d) => u => ({ cx: 0.5 + d, cy: 0.5, s: 0.18 * (1 + 0.5 * u) });
+  const ev = [];
+  const g = createGestureInput({ onCommand: c => ev.push(c), storage: memStore(), classId: "priest" });
+  g.tune({ holdTime: 0.12 });
+  for (const f of timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.2 }, { R: "open", L: "open", Rpos: ramp(0), Lpos: ramp(0.015), secs: 0.4 }, { R: "open", L: "open", secs: 0.4 }])) g.feed(f);
+  assert.deepEqual(ev.filter(e => e.type === "cast").map(e => e.skill), ["lance"]);
+});

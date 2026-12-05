@@ -200,6 +200,10 @@ export class Sim {
     const gap = this.time - this.stats.lastActionT; if (gap > this.stats.maxGap) this.stats.maxGap = gap;
 
     if (!this.director.hasBoss && this.time >= this.duration) this.end(true);
+    // 第 11 輪：保底升級球不必等擊殺——超過門檻 1.5 秒還沒有擊殺掉球，就直接在玩家身邊生一顆（會自動飛過來）
+    if (this.pityGap && this.state === 'playing' && !this.levelOrbOut && !this.levelQueued && !this.pendingLevels && !this.chestQueue?.length && this.time - Math.max(this.lastLevelUpAt ?? 0, this.lastPickT ?? 0) > this.pityGap + 1.5 && !this.bossAlive()) {
+      this.levelOrbOut = true; this.pityGap = null; this.dropGem(this.player.x + 1.5, this.player.z + 1.5, 0, 'level', { magnet: true }); this.bus.emit('reward:guarantee', {}); this.stats.pityTimer = (this.stats.pityTimer || 0) + 1;
+    }
     this.tryLevelUp();
     if (this.levelQueued && this.state === 'playing') this.tryLevelUp();
     if (this.flushPending && this.state === 'playing' && !this.pendingLevels && this.pickReady()) { this.flushPending = false; this.flushChests(); }   // v3.14：排隊中的升級到了間隔就放

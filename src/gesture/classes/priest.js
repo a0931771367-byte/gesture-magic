@@ -9,6 +9,9 @@ export const PRAY_HOLD = 0.4;
 const PUSH_WINDOW = 0.7, PUSH_GROW = 1.25, PUSH_START = 1.08, MIN_HOLY = 0.25;
 // 第 10 輪：推之前要先真的合十 PUSH_MIN_JOIN 秒；推的時候每隻手至少三指伸直；聖光矛冷卻中最多等 LANCE_WAIT 秒，收手或手形不對就取消（不放任何招）
 const PUSH_MIN_JOIN = 0.15, LANCE_WAIT = 0.6;
+// 第 11 輪：推掌窗口改從「開始推」起算（PUSH_WINDOW）；合十後 START_WINDOW 秒內開始推都算；手變大持續 PUSH_CONFIRM 秒才算開始推（濾掉抖動）。
+// 開始推之後就不會改放聖光環：推不夠遠或縮回 → 取消並提示。推的途中改看手形（雙手靠近、張開），不看合十姿勢。
+const START_WINDOW = 0.8, PUSH_CONFIRM = 0.06;
 // EXT：四指伸直程度（指尖離手腕 ÷ 第二關節離手腕）；UP：中指方向和正上方的夾角 cos 下限（約 45°）
 // WRIST：手腕距離 < 幾個手掌寬；TIPS：兩手中指指尖距離 < 幾個手長；KEEP：雙手短暫追丟幾秒內不中斷
 const EXT = 1.12, UP = 0.7, WRIST = 1.0, TIPS = 0.6, KEEP = 0.15, RELEASE = 0.12;
@@ -35,15 +38,15 @@ export function prayPose(L, R) {
 }
 
 export function createPriest() {
-  const s = { t: 0, lost: 0, fired: false, apart: 0, hold: PRAY_HOLD, progress: 0, cdLeft: 0, lanceCd: 0, waiting: false, size0: 0, grow: 1, lance: false, age: 0, waitT: 0 };
-  const reset = () => { s.t = 0; s.lost = 0; s.fired = false; s.apart = 0; s.progress = 0; s.size0 = 0; s.grow = 1; s.age = 0; s.waitT = 0; };
+  const s = { t: 0, lost: 0, fired: false, apart: 0, hold: PRAY_HOLD, progress: 0, cdLeft: 0, lanceCd: 0, waiting: false, size0: 0, grow: 1, lance: false, age: 0, waitT: 0, lanceWait: false, pushT: -1, pushHold: 0 };
+  const reset = () => { s.t = 0; s.lost = 0; s.fired = false; s.apart = 0; s.progress = 0; s.size0 = 0; s.grow = 1; s.age = 0; s.waitT = 0; s.lanceWait = false; s.pushT = -1; s.pushHold = 0; s.growRate = 0; };
   const openish = (P) => fingerRatios(P).filter((v) => v > EXT).length >= 3;
-  function cancel(ctx, why) { s.fired = true; s.t = 0; s.progress = 0; s.size0 = 0; s.grow = 1; s.waitT = 0; ctx.emit({ type: "charge", skill: "holy", power: 0 }); if (why) ctx.hint(why, "fail"); }
+  function cancel(ctx, why) { s.fired = true; s.t = 0; s.progress = 0; s.size0 = 0; s.grow = 1; s.waitT = 0; s.lanceWait = false; s.pushT = -1; s.pushHold = 0; ctx.emit({ type: "charge", skill: "holy", power: 0 }); ctx.emit({ type: "charge", skill: "lance", power: 0 }); if (why) ctx.hint(why, "fail"); }
   const bothSize = (ctx) => (handSize(ctx.L.pts) + handSize(ctx.R.pts)) / 2;
   function fireLance(ctx) {
     ctx.cast("lance", { aim: ctx.R.palm, latencyMs: s.t * 1000 });
-    ctx.emit({ type: "charge", skill: "holy", power: 0 });
-    s.fired = true; s.t = 0; s.progress = 0; s.size0 = 0; s.grow = 1; s.lance = true; s.age = 0;
+    ctx.emit({ type: "charge", skill: "holy", power: 0 }); ctx.emit({ type: "charge", skill: "lance", power: 0, fired: true });
+    s.fired = true; s.t = 0; s.progress = 0; s.size0 = 0; s.grow = 1; s.lance = true; s.age = 0; s.lanceWait = false; s.pushT = -1; s.pushHold = 0;
   }
 
   function update(ctx) {
@@ -53,42 +56,56 @@ export function createPriest() {
     // 第 9 輪：推的時候雙手也要靠在一起（手腕距離 < 2 個手掌寬），身體往前靠、雙手分開或握拳都不算
     if (s.size0 && !s.fired) s.age += ctx.dt;
     const both = ctx.L.present && ctx.R.present, shapeOk = both && handsClose(ctx.L.pts, ctx.R.pts) && openish(ctx.L.pts) && openish(ctx.R.pts);
+    if (s.lanceWait && !s.size0) s.lanceWait = false;   // 第 11 輪：選單／暫停 reset 後不准殘留
     if (s.lanceWait) {   // 聖光矛冷卻中、手推著：最多等 LANCE_WAIT 秒；收手或手形不對就取消
       s.waitT += ctx.dt;
+      ctx.emit({ type: "charge", skill: "lance", power: 1, waiting: true, cd: s.lanceCd });
       const g = shapeOk ? bothSize(ctx) / s.size0 : 0;
       if (!shapeOk || g < PUSH_START) { s.lanceWait = false; cancel(ctx); return; }
       if (s.lanceCd <= 0.15) { s.lanceWait = false; fireLance(ctx); return; }
       if (s.waitT > LANCE_WAIT) { s.lanceWait = false; cancel(ctx, "聖光矛還在冷卻，先放下手休息"); return; }
       return;
     }
-    if (!s.fired && s.size0 && s.age <= PUSH_WINDOW && s.t >= PUSH_MIN_JOIN && shapeOk) {
+    if (s.pushT >= 0) {   // 已經開始推：只看推得夠不夠遠
+      s.pushT += ctx.dt;
+      if (!shapeOk) { cancel(ctx, "推的時候雙手要張開靠在一起"); return; }
       s.grow = bothSize(ctx) / s.size0;
+      const pp = Math.min(1, Math.max(0, (s.grow - 1) / (PUSH_GROW - 1)));
+      ctx.emit({ type: "charge", skill: "lance", power: pp });
       if (s.grow >= PUSH_GROW) {
         if (s.lanceCd <= 0.15) { fireLance(ctx); return; }
         s.lanceWait = true; s.waitT = 0; return;
       }
-    } else if (s.size0 && !shapeOk) s.grow = 1;
+      if (s.grow < 1.03 || s.pushT > PUSH_WINDOW) { cancel(ctx, "再往鏡頭推多一點，才會射出聖光矛"); return; }
+      return;
+    }
+    if (!s.fired && s.size0 && s.age <= START_WINDOW && s.t >= PUSH_MIN_JOIN && shapeOk) {
+      const g0 = s.grow; s.grow = bothSize(ctx) / s.size0;
+      s.growRate = 0.6 * (s.growRate || 0) + 0.4 * ((s.grow - g0) / Math.max(ctx.dt, 1e-3));   // 手變大的速度（平滑），用來判斷「正要推」
+      if (s.grow >= PUSH_START) { s.pushHold += ctx.dt; if (s.pushHold >= PUSH_CONFIRM) { s.pushT = s.pushHold; if (s.grow >= PUSH_GROW) { if (s.lanceCd <= 0.15) { fireLance(ctx); return; } s.lanceWait = true; s.waitT = 0; return; } return; } }
+      else s.pushHold = 0;
+    } else if (s.size0 && !shapeOk) { s.grow = 1; s.pushHold = 0; }
     if (!pose) {
       s.lost += ctx.dt;
       if (s.fired) { s.apart += ctx.dt; if (s.apart >= RELEASE) { s.fired = false; s.t = 0; } }
-      else if (s.lost > KEEP && (s.t > 0 || s.size0)) { s.t = 0; s.progress = 0; s.size0 = 0; s.grow = 1; s.age = 0; ctx.emit({ type: "charge", skill: "holy", power: 0 }); }   // 第 9 輪：合十中斷要連起始大小一起清，不然之後往前靠會誤放聖光矛
+      else if (s.lost > KEEP && (s.t > 0 || s.size0)) { s.t = 0; s.progress = 0; s.size0 = 0; s.grow = 1; s.age = 0; s.pushHold = 0; ctx.emit({ type: "charge", skill: "holy", power: 0 }); }   // 第 9 輪：合十中斷要連起始大小一起清，不然之後往前靠會誤放聖光矛
       return;
     }
     s.lost = 0; s.apart = 0;
     if (s.fired) return;
-    if (!s.size0) { s.size0 = bothSize(ctx); s.grow = 1; s.lance = false; s.age = 0; }
+    if (!s.size0) { s.size0 = bothSize(ctx); s.grow = 1; s.growRate = 0; s.lance = false; s.age = 0; }
     s.t += ctx.dt;
     s.progress = Math.min(1, s.t / s.hold);
     ctx.emit({ type: "charge", skill: "holy", power: s.progress });
     // 第 8 輪：合十完成但聖光環還在冷卻 → 合著的手保持住，冷卻快好（≤0.15 秒，遊戲會預輸入）就自動放，不吃掉這次合十
-    const pushing = s.grow >= PUSH_START && s.age <= PUSH_WINDOW;
+    const pushing = s.pushHold > 0 || (s.age <= START_WINDOW && s.grow > 1.03 && (s.growRate || 0) > 0.4);   // 手正在變大（還沒確認）：先別放聖光環
     if (pushing || s.t < MIN_HOLY) return;
     s.waiting = s.t >= s.hold && s.cdLeft > 0.15;
     if (s.waiting) { s.cdLeft = Math.max(0, s.cdLeft - ctx.dt); return; }
     if (s.t >= s.hold) {
       ctx.cast("holy", { aim: ctx.R.palm, latencyMs: s.hold * 1000 });
       ctx.emit({ type: "charge", skill: "holy", power: 0 });
-      s.fired = true; s.t = 0; s.progress = 0; s.size0 = 0; s.grow = 1; s.lance = false; s.age = 0;
+      s.fired = true; s.t = 0; s.progress = 0; s.size0 = 0; s.grow = 1; s.lance = false; s.age = 0; s.pushHold = 0;
     }
   }
 
@@ -96,6 +113,6 @@ export function createPriest() {
     id: "priest", update, reset,
     fast: () => null,
     tune(p) { if (p?.holdTime > 0) s.hold = Math.max(0.12, p.holdTime); if (p?.cdLeft != null) s.cdLeft = p.cdLeft; if (p?.lanceCd != null) s.lanceCd = p.lanceCd; },
-    state: () => ({ joined: s.lost < KEEP + RELEASE, waiting: s.waiting, cdLeft: s.cdLeft, praying: s.t > 0, prayProgress: s.progress, holdTime: s.hold, pushing: s.grow >= PUSH_START && s.t > 0, pushProgress: Math.min(1, Math.max(0, (s.grow - 1) / (PUSH_GROW - 1))), lanceWait: s.lanceWait, lanceCd: s.lanceCd }),
+    state: () => ({ joined: s.lost < KEEP + RELEASE, waiting: s.waiting, cdLeft: s.cdLeft, praying: s.t > 0, prayProgress: s.progress, holdTime: s.hold, pushing: s.pushT >= 0 || (s.grow >= PUSH_START && s.t > 0), pushProgress: Math.min(1, Math.max(0, (s.grow - 1) / (PUSH_GROW - 1))), lanceWait: s.lanceWait, lanceCd: s.lanceCd }),
   };
 }
