@@ -58,7 +58,7 @@ export class Screens {
               const ok = devUnlock || s.unlockedClasses.includes(c.id);
               const us = !ok && D.stages.get(c.unlock);
               const need = us ? `通關第${['序', '一', '二', '三', '終'][us.chapter ?? 0] || us.chapter}章「${us.name}」` : '';
-              return `<button class="pick ${s.selectedClass === c.id ? 'on' : ''}" data-class="${c.id}" ${ok ? '' : 'disabled'} title="${ok ? '' : `${esc(need)}解鎖`}">${c.icon || ''} ${esc(c.name)}${ok ? '' : `<small class="lock">🔒 ${esc(need)}</small>`}</button>`;
+              return `<button class="pick ${s.selectedClass === c.id ? 'on' : ''}" data-class="${c.id}" ${ok ? '' : 'disabled'} title="${ok ? '' : `${esc(need)}解鎖`}"><img class="portrait" src="assets/classes/${c.id}.webp" alt="" onerror="this.remove()">${c.icon || ''} ${esc(c.name)}${ok ? '' : `<small class="lock">🔒 ${esc(need)}</small>`}</button>`;
             }).join('')}</div>
             <div class="desc">${esc(sel?.desc)}</div>
             <h3>副本</h3>

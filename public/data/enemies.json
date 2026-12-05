@@ -59,7 +59,10 @@
    "radius": 1.1,
    "xp": 1,
    "behavior": "chase",
-   "sprite": "enemies/slime.png"
+   "sprite": {
+    "src": "assets/enemies/slime.webp",
+    "frames": 4
+   }
   },
   {
    "id": "bat",
@@ -73,7 +76,10 @@
    "xp": 1,
    "behavior": "chase",
    "fly": true,
-   "sprite": "enemies/bat.png"
+   "sprite": {
+    "src": "assets/enemies/bat.webp",
+    "frames": 4
+   }
   },
   {
    "id": "beast",
@@ -87,7 +93,10 @@
    "xp": 3,
    "behavior": "chase",
    "knockback_resist": 0.6,
-   "sprite": "enemies/beast.png"
+   "sprite": {
+    "src": "assets/enemies/beast.webp",
+    "frames": 4
+   }
   },
   {
    "id": "spit_slime",
@@ -108,7 +117,10 @@
     "speed": 8,
     "telegraph": 0.8
    },
-   "sprite": "enemies/spit_slime.png"
+   "sprite": {
+    "src": "assets/enemies/spit_slime.webp",
+    "frames": 4
+   }
   },
   {
    "id": "boar",
@@ -129,7 +141,10 @@
     "cooldown": 4,
     "trigger_range": 12
    },
-   "sprite": "enemies/boar.png"
+   "sprite": {
+    "src": "assets/enemies/boar.webp",
+    "frames": 4
+   }
   },
   {
    "id": "fire_imp",
@@ -148,7 +163,10 @@
     "radius": 2.5,
     "fuse": 0.7
    },
-   "sprite": "enemies/fire_imp.png"
+   "sprite": {
+    "src": "assets/enemies/fire_imp.webp",
+    "frames": 4
+   }
   },
   {
    "id": "big_slime",
@@ -165,7 +183,10 @@
     "spawn": "slime",
     "count": 2
    },
-   "sprite": "enemies/big_slime.png"
+   "sprite": {
+    "src": "assets/enemies/big_slime.webp",
+    "frames": 4
+   }
   },
   {
    "id": "mushroom",
@@ -178,7 +199,10 @@
    "radius": 1.1,
    "xp": 1,
    "behavior": "chase",
-   "sprite": "enemies/mushroom.png"
+   "sprite": {
+    "src": "assets/enemies/mushroom.webp",
+    "frames": 4
+   }
   },
   {
    "id": "fog_wisp",
@@ -192,7 +216,10 @@
    "xp": 1,
    "behavior": "chase",
    "fly": true,
-   "sprite": "enemies/fog_wisp.png"
+   "sprite": {
+    "src": "assets/enemies/fog_wisp.webp",
+    "frames": 4
+   }
   },
   {
    "id": "treant_sapling",
@@ -206,7 +233,10 @@
    "xp": 3,
    "behavior": "chase",
    "knockback_resist": 0.6,
-   "sprite": "enemies/treant_sapling.png"
+   "sprite": {
+    "src": "assets/enemies/treant_sapling.webp",
+    "frames": 4
+   }
   },
   {
    "id": "thorn_shooter",
@@ -227,7 +257,10 @@
     "speed": 8,
     "telegraph": 0.8
    },
-   "sprite": "enemies/thorn_shooter.png"
+   "sprite": {
+    "src": "assets/enemies/thorn_shooter.webp",
+    "frames": 4
+   }
   },
   {
    "id": "fog_wolf",
@@ -248,7 +281,10 @@
     "cooldown": 4,
     "trigger_range": 12
    },
-   "sprite": "enemies/fog_wolf.png"
+   "sprite": {
+    "src": "assets/enemies/fog_wolf.webp",
+    "frames": 4
+   }
   },
   {
    "id": "spore_pod",
@@ -267,7 +303,10 @@
     "radius": 2.5,
     "fuse": 0.7
    },
-   "sprite": "enemies/spore_pod.png"
+   "sprite": {
+    "src": "assets/enemies/spore_pod.webp",
+    "frames": 4
+   }
   },
   {
    "id": "moss_blob",
@@ -284,7 +323,10 @@
     "spawn": "mushroom",
     "count": 2
    },
-   "sprite": "enemies/moss_blob.png"
+   "sprite": {
+    "src": "assets/enemies/moss_blob.webp",
+    "frames": 4
+   }
   },
   {
    "id": "sand_crab",
@@ -297,7 +339,10 @@
    "radius": 1.1,
    "xp": 1,
    "behavior": "chase",
-   "sprite": "enemies/sand_crab.png"
+   "sprite": {
+    "src": "assets/enemies/sand_crab.webp",
+    "frames": 4
+   }
   },
   {
    "id": "sand_bat",
@@ -311,7 +356,10 @@
    "xp": 1,
    "behavior": "chase",
    "fly": true,
-   "sprite": "enemies/sand_bat.png"
+   "sprite": {
+    "src": "assets/enemies/sand_bat.webp",
+    "frames": 4
+   }
   },
   {
    "id": "stone_golem",
@@ -325,7 +373,10 @@
    "xp": 3,
    "behavior": "chase",
    "knockback_resist": 0.6,
-   "sprite": "enemies/stone_golem.png"
+   "sprite": {
+    "src": "assets/enemies/stone_golem.webp",
+    "frames": 4
+   }
   },
   {
    "id": "scorpion_archer",
@@ -346,7 +397,10 @@
     "speed": 8,
     "telegraph": 0.8
    },
-   "sprite": "enemies/scorpion_archer.png"
+   "sprite": {
+    "src": "assets/enemies/scorpion_archer.webp",
+    "frames": 4
+   }
   },
   {
    "id": "dune_lizard",
@@ -367,7 +421,10 @@
     "cooldown": 4,
     "trigger_range": 12
    },
-   "sprite": "enemies/dune_lizard.png"
+   "sprite": {
+    "src": "assets/enemies/dune_lizard.webp",
+    "frames": 4
+   }
   },
   {
    "id": "scarab_bomb",
@@ -386,7 +443,10 @@
     "radius": 2.5,
     "fuse": 0.7
    },
-   "sprite": "enemies/scarab_bomb.png"
+   "sprite": {
+    "src": "assets/enemies/scarab_bomb.webp",
+    "frames": 4
+   }
   },
   {
    "id": "mummy",
@@ -403,7 +463,10 @@
     "spawn": "sand_crab",
     "count": 2
    },
-   "sprite": "enemies/mummy.png"
+   "sprite": {
+    "src": "assets/enemies/mummy.webp",
+    "frames": 4
+   }
   },
   {
    "id": "ice_soldier",
@@ -416,7 +479,10 @@
    "radius": 1.1,
    "xp": 1,
    "behavior": "chase",
-   "sprite": "enemies/ice_soldier.png"
+   "sprite": {
+    "src": "assets/enemies/ice_soldier.webp",
+    "frames": 4
+   }
   },
   {
    "id": "frost_crow",
@@ -430,7 +496,10 @@
    "xp": 1,
    "behavior": "chase",
    "fly": true,
-   "sprite": "enemies/frost_crow.png"
+   "sprite": {
+    "src": "assets/enemies/frost_crow.webp",
+    "frames": 4
+   }
   },
   {
    "id": "frost_knight",
@@ -444,7 +513,10 @@
    "xp": 3,
    "behavior": "chase",
    "knockback_resist": 0.6,
-   "sprite": "enemies/frost_knight.png"
+   "sprite": {
+    "src": "assets/enemies/frost_knight.webp",
+    "frames": 4
+   }
   },
   {
    "id": "ice_mage",
@@ -465,7 +537,10 @@
     "speed": 8,
     "telegraph": 0.8
    },
-   "sprite": "enemies/ice_mage.png"
+   "sprite": {
+    "src": "assets/enemies/ice_mage.webp",
+    "frames": 4
+   }
   },
   {
    "id": "frost_hound",
@@ -486,7 +561,10 @@
     "cooldown": 4,
     "trigger_range": 12
    },
-   "sprite": "enemies/frost_hound.png"
+   "sprite": {
+    "src": "assets/enemies/frost_hound.webp",
+    "frames": 4
+   }
   },
   {
    "id": "ice_bomb",
@@ -505,7 +583,10 @@
     "radius": 2.5,
     "fuse": 0.7
    },
-   "sprite": "enemies/ice_bomb.png"
+   "sprite": {
+    "src": "assets/enemies/ice_bomb.webp",
+    "frames": 4
+   }
   },
   {
    "id": "snow_golem",
@@ -522,7 +603,10 @@
     "spawn": "ice_soldier",
     "count": 2
    },
-   "sprite": "enemies/snow_golem.png"
+   "sprite": {
+    "src": "assets/enemies/snow_golem.webp",
+    "frames": 4
+   }
   },
   {
    "id": "void_spawn",
@@ -535,7 +619,10 @@
    "radius": 1.1,
    "xp": 1,
    "behavior": "chase",
-   "sprite": "enemies/void_spawn.png"
+   "sprite": {
+    "src": "assets/enemies/void_spawn.webp",
+    "frames": 4
+   }
   },
   {
    "id": "void_eye",
@@ -549,7 +636,10 @@
    "xp": 1,
    "behavior": "chase",
    "fly": true,
-   "sprite": "enemies/void_eye.png"
+   "sprite": {
+    "src": "assets/enemies/void_eye.webp",
+    "frames": 4
+   }
   },
   {
    "id": "void_brute",
@@ -563,7 +653,10 @@
    "xp": 3,
    "behavior": "chase",
    "knockback_resist": 0.6,
-   "sprite": "enemies/void_brute.png"
+   "sprite": {
+    "src": "assets/enemies/void_brute.webp",
+    "frames": 4
+   }
   },
   {
    "id": "void_caster",
@@ -584,7 +677,10 @@
     "speed": 8,
     "telegraph": 0.8
    },
-   "sprite": "enemies/void_caster.png"
+   "sprite": {
+    "src": "assets/enemies/void_caster.webp",
+    "frames": 4
+   }
   },
   {
    "id": "void_hound",
@@ -605,7 +701,10 @@
     "cooldown": 4,
     "trigger_range": 12
    },
-   "sprite": "enemies/void_hound.png"
+   "sprite": {
+    "src": "assets/enemies/void_hound.webp",
+    "frames": 4
+   }
   },
   {
    "id": "void_mite",
@@ -624,7 +723,10 @@
     "radius": 2.5,
     "fuse": 0.7
    },
-   "sprite": "enemies/void_mite.png"
+   "sprite": {
+    "src": "assets/enemies/void_mite.webp",
+    "frames": 4
+   }
   },
   {
    "id": "void_ooze",
@@ -641,7 +743,10 @@
     "spawn": "void_spawn",
     "count": 2
    },
-   "sprite": "enemies/void_ooze.png"
+   "sprite": {
+    "src": "assets/enemies/void_ooze.webp",
+    "frames": 4
+   }
   },
   {
    "id": "elite_beast",
@@ -664,7 +769,10 @@
     ],
     "quality": "silver"
    },
-   "sprite": "enemies/beast.png",
+   "sprite": {
+    "src": "assets/enemies/beast.webp",
+    "frames": 4
+   },
    "scale": 1.8
   },
   {
@@ -688,7 +796,10 @@
     ],
     "quality": "silver"
    },
-   "sprite": "enemies/boar.png",
+   "sprite": {
+    "src": "assets/enemies/boar.webp",
+    "frames": 4
+   },
    "scale": 1.8,
    "attack": {
     "type": "dash",
@@ -720,7 +831,10 @@
     ],
     "quality": "silver"
    },
-   "sprite": "enemies/treant_sapling.png",
+   "sprite": {
+    "src": "assets/enemies/treant_sapling.webp",
+    "frames": 4
+   },
    "scale": 1.8
   },
   {
@@ -744,7 +858,10 @@
     ],
     "quality": "silver"
    },
-   "sprite": "enemies/fog_wolf.png",
+   "sprite": {
+    "src": "assets/enemies/fog_wolf.webp",
+    "frames": 4
+   },
    "scale": 1.8,
    "attack": {
     "type": "dash",
@@ -776,7 +893,10 @@
     ],
     "quality": "silver"
    },
-   "sprite": "enemies/stone_golem.png",
+   "sprite": {
+    "src": "assets/enemies/stone_golem.webp",
+    "frames": 4
+   },
    "scale": 1.8
   },
   {
@@ -800,7 +920,10 @@
     ],
     "quality": "silver"
    },
-   "sprite": "enemies/dune_lizard.png",
+   "sprite": {
+    "src": "assets/enemies/dune_lizard.webp",
+    "frames": 4
+   },
    "scale": 1.8,
    "attack": {
     "type": "dash",
@@ -832,7 +955,10 @@
     ],
     "quality": "silver"
    },
-   "sprite": "enemies/frost_knight.png",
+   "sprite": {
+    "src": "assets/enemies/frost_knight.webp",
+    "frames": 4
+   },
    "scale": 1.8
   },
   {
@@ -856,7 +982,10 @@
     ],
     "quality": "silver"
    },
-   "sprite": "enemies/frost_hound.png",
+   "sprite": {
+    "src": "assets/enemies/frost_hound.webp",
+    "frames": 4
+   },
    "scale": 1.8,
    "attack": {
     "type": "dash",
@@ -888,7 +1017,10 @@
     ],
     "quality": "silver"
    },
-   "sprite": "enemies/void_brute.png",
+   "sprite": {
+    "src": "assets/enemies/void_brute.webp",
+    "frames": 4
+   },
    "scale": 1.8
   },
   {
@@ -912,7 +1044,10 @@
     ],
     "quality": "silver"
    },
-   "sprite": "enemies/void_hound.png",
+   "sprite": {
+    "src": "assets/enemies/void_hound.webp",
+    "frames": 4
+   },
    "scale": 1.8,
    "attack": {
     "type": "dash",
@@ -1009,7 +1144,10 @@
     ],
     "quality": "boss"
    },
-   "sprite": "enemies/beast.png",
+   "sprite": {
+    "src": "assets/enemies/beast.webp",
+    "frames": 4
+   },
    "scale": 2.4,
    "hp_scaling": {
     "base_mul": 0.4,
@@ -1114,7 +1252,10 @@
     ],
     "quality": "boss"
    },
-   "sprite": "enemies/treant_sapling.png",
+   "sprite": {
+    "src": "assets/enemies/treant_sapling.webp",
+    "frames": 4
+   },
    "scale": 2.4,
    "hp_scaling": {
     "base_mul": 0.4,
@@ -1219,7 +1360,10 @@
     ],
     "quality": "boss"
    },
-   "sprite": "enemies/stone_golem.png",
+   "sprite": {
+    "src": "assets/enemies/stone_golem.webp",
+    "frames": 4
+   },
    "scale": 2.4,
    "hp_scaling": {
     "base_mul": 0.4,
@@ -1324,7 +1468,10 @@
     ],
     "quality": "boss"
    },
-   "sprite": "enemies/frost_knight.png",
+   "sprite": {
+    "src": "assets/enemies/frost_knight.webp",
+    "frames": 4
+   },
    "scale": 2.4,
    "hp_scaling": {
     "base_mul": 0.4,
@@ -1429,7 +1576,10 @@
     ],
     "quality": "boss"
    },
-   "sprite": "enemies/void_brute.png",
+   "sprite": {
+    "src": "assets/enemies/void_brute.webp",
+    "frames": 4
+   },
    "scale": 2.4,
    "hp_scaling": {
     "base_mul": 0.4,
@@ -1530,7 +1680,11 @@
      "reward": "level_orb"
     }
    ],
-   "sprite": "bosses/boss_slime_king.png",
+   "sprite": {
+    "src": "assets/enemies/boss_slime_king.webp",
+    "frames": 4,
+    "unique": true
+   },
    "freeze_resist": 0.75,
    "knockback_resist": 1.0,
    "hp_scaling": {
@@ -1633,7 +1787,11 @@
      "reward": "level_orb"
     }
    ],
-   "sprite": "bosses/boss_ancient_treant.png",
+   "sprite": {
+    "src": "assets/enemies/boss_ancient_treant.webp",
+    "frames": 4,
+    "unique": true
+   },
    "freeze_resist": 0.75,
    "knockback_resist": 1.0,
    "hp_scaling": {
@@ -1740,7 +1898,11 @@
      "reward": "level_orb"
     }
    ],
-   "sprite": "bosses/boss_sand_bat_queen.png",
+   "sprite": {
+    "src": "assets/enemies/boss_sand_bat_queen.webp",
+    "frames": 4,
+    "unique": true
+   },
    "freeze_resist": 0.75,
    "knockback_resist": 1.0,
    "hp_scaling": {
@@ -1847,7 +2009,11 @@
      "reward": "level_orb"
     }
    ],
-   "sprite": "bosses/boss_fallen_knight.png",
+   "sprite": {
+    "src": "assets/enemies/boss_fallen_knight.webp",
+    "frames": 4,
+    "unique": true
+   },
    "freeze_resist": 0.75,
    "knockback_resist": 1.0,
    "hp_scaling": {
@@ -1982,7 +2148,11 @@
      "reward": "level_orb"
     }
    ],
-   "sprite": "bosses/boss_void_lord.png",
+   "sprite": {
+    "src": "assets/enemies/boss_void_lord.webp",
+    "frames": 4,
+    "unique": true
+   },
    "freeze_resist": 0.75,
    "knockback_resist": 1.0,
    "hp_scaling": {
@@ -2024,7 +2194,10 @@
     ],
     "quality": "bronze"
    },
-   "sprite": "enemies/treasure_imp.png",
+   "sprite": {
+    "src": "assets/enemies/treasure_imp.webp",
+    "frames": 4
+   },
    "scale": 1.2,
    "desc": "出現時有音效提示，往遠離玩家的方向逃，20 秒內沒打倒就鑽地消失"
   },
@@ -2049,7 +2222,10 @@
     ],
     "quality": "bronze"
    },
-   "sprite": "enemies/treasure_imp.png",
+   "sprite": {
+    "src": "assets/enemies/treasure_imp.webp",
+    "frames": 4
+   },
    "scale": 1.2,
    "desc": "0:40 固定出現在玩家前方 12 公尺，慢慢亂走、不逃跑、不消失，必定拿得到第一個寶箱"
   }
