@@ -19,11 +19,14 @@ export class Screens {
   // 劇情部 v8：結局全螢幕逐句淡入（每句 2.2 秒），任何鍵／點擊跳過；播完自動進結算
   showEnding(lines, done) {
     const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-    const el = this.mount(h(`<div class="screen ending ui-block"><div class="lines">${lines.map((l, i) => `<p style="animation-delay:${(i * 2.2).toFixed(1)}s">${esc(l)}</p>`).join('')}</div><div class="skip">按任意鍵或點一下跳過</div></div>`));
-    let over = false;
-    const finish = () => { if (over) return; over = true; clearTimeout(t); removeEventListener('keydown', finish); el.removeEventListener('pointerdown', finish); done(); };
-    const t = setTimeout(finish, lines.length * 2200 + 2500);
-    setTimeout(() => { if (!over) { addEventListener('keydown', finish); el.addEventListener('pointerdown', finish); } }, 800);   // 前 0.8 秒不吃按鍵，免得打魔王時按住的鍵直接跳過
+    const el = this.mount(h(`<div class="screen ending ui-block"><div class="lines">${lines.map((l, i) => `<p style="animation-delay:${(i * 2.2).toFixed(1)}s">${esc(l)}</p>`).join('')}</div><div class="skip">按任意鍵或點一下顯示全部（也會自動繼續）</div></div>`));
+    let over = false, all = false;
+    const finish = () => { if (over) return; over = true; clearTimeout(t); removeEventListener('keydown', onKey); el.removeEventListener('pointerdown', skip); done(); };
+    // 第一下：所有句子立刻顯示；第二下才進結算。按住不放的自動連發（e.repeat）不算，打完魔王還按著 W 也不會跳掉
+    const skip = () => { if (over) return; if (!all) { all = true; el.classList.add('all'); clearTimeout(t); t = setTimeout(finish, 6000); el.querySelector('.skip').textContent = '再按一下繼續'; } else finish(); };
+    const onKey = (e) => { if (!e.repeat) skip(); };
+    let t = setTimeout(finish, lines.length * 2200 + 2500);
+    setTimeout(() => { if (!over) { addEventListener('keydown', onKey); el.addEventListener('pointerdown', skip); } }, 800);
   }
 
   // ---------- 標題／城鎮 ----------

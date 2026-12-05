@@ -111,8 +111,9 @@ async function startRun({ classId, stageId, input }) {
     if (game.sim !== sim) return;
     const inp = game.inputMode, tut = tutFor(inp);
     game.hud.appendStory(tutorialLines(tut));
-    const rest = introLines(data.story, stageId, { input: inp, classId, seen }).slice(intro.length);
-    game.hud.appendStory(rest);   // 第 7 輪：教完把剩下的開場句全部補上（之前只補最後一句，第一次玩會漏掉「媽媽在喊：快跑！」這類關鍵句）
+    const skip = tut.length ? data.story?.stages?.[stageId]?.preFight || [] : [];
+    const rest = introLines(data.story, stageId, { input: inp, classId, seen }).map((l, i) => ({ ...l, i })).slice(intro.length).filter((l) => !skip.includes(l.i));
+    game.hud.appendStory(rest);   // 教完補回剩下的劇情句；story.json 標 preFight 的「開打前才合理」句子（例如「快跑」）有教學時略過（依實際輸入方式重挑）
     game.hud.setTriggers(triggerTutorials(data.story, { classId, input: inp, taught }));
   };
   sim.bus.on('boss:defeated', (e) => {
@@ -141,7 +142,7 @@ function endRun(result) {
   const edLines = result.victory ? [...(metaOut.newUnlocks || []).map((u) => story?.classes?.[u]?.unlock).filter(Boolean), pickLine(story?.town?.[result.stage], 'keyboard', rc.classId)].filter(Boolean) : [];
   if (edLines.length) game.store.update((s) => { s.storySeenTown = [...new Set([...(s.storySeenTown || []), result.stage])]; });   // 結算看過艾德這句，回城就改抽 repeat，不讀兩次
   const ending = result.victory ? endingLines(story, { stageId: result.stage, firstClear }) : [];
-  const show = () => game.screens.showResult({ ...result, edLines, outro: result.victory ? outroLines(story, result.stage, rc) : [defeat].filter(Boolean) }, metaOut, (again) => {
+  const show = () => game.screens.showResult({ ...result, edLines: ending.length ? [] : edLines, outro: ending.length ? [] : result.victory ? outroLines(story, result.stage, rc) : [defeat].filter(Boolean) }, metaOut, (again) => {   // 播過全螢幕結局：結算只留數據，不再重讀
     if (again === 'next' && result.nextStage) startRun({ ...game.runConfig, stageId: result.nextStage });
     else if (again) startRun(game.runConfig);
     else { game.sim = null; game.view.detach(); showTown(); }
@@ -163,6 +164,10 @@ function wireCommands() {
     const sim = game.sim; if (!sim) return;
     const v = game.view;
     if (c.repeat && game.sim.canCast(c.skill, c.source) !== true) return;   // 按住連發：還不能放就安靜跳過
+    if (c.skill === 'meteor' && c.source === 'gesture' && sim.canCast('meteor') === 'energy' && sim.skills.get('fire')) {   // 劇情部 v9：能量沒滿卻握滿 2.5 秒＝改放火球，不讓印白白散掉
+      game.hud.tq?.push({ text: '☄️ 能量還沒滿，先放火球！', sec: 2, priority: 2, dedupe: 'meteor_energy', dedupeWindow: 20 });
+      c = { ...c, skill: 'fire' };
+    }
     const aimed = c.target ? c.target : c.aim ? v.screenToWorld(c.aim.x, c.aim.y) : null;
     const path = c.path ? c.path.map((q) => v.screenToWorld(q.x, q.y, { snapPx: 0 })) : null;
     sim.cast(c.skill, { target: aimed && { x: aimed.x, z: aimed.z }, enemyId: c.enemyId ?? aimed?.enemyId, power: c.power, path, source: c.source });
