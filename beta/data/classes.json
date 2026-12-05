@@ -167,7 +167,7 @@
     "armor": 1.0,
     "crit": 0.12,
     "regen": 0.4,
-    "boss_damage": 0.9
+    "boss_damage": 1.1
    },
    "skills": [
     {
@@ -200,7 +200,7 @@
     "armor": 0.5,
     "crit": 0.05,
     "regen": 0.8,
-    "boss_damage": 1.2,
+    "boss_damage": 1.5,
     "heal_power": 1.0
    },
    "skills": [
