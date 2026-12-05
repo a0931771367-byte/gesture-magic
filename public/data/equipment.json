@@ -62,7 +62,7 @@
    "id": "w_staff",
    "slot": "weapon",
    "class": "mage",
-   "name": "學徒法杖",
+   "name": "見習苦無",
    "main": {
     "stat": "damage",
     "op": "mul",
@@ -73,7 +73,7 @@
    "id": "w_staff_crystal",
    "slot": "weapon",
    "class": "mage",
-   "name": "水晶法杖",
+   "name": "影手裡劍",
    "main": {
     "stat": "cooldown",
     "op": "mul",

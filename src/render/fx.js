@@ -186,7 +186,7 @@ export class Effects {
     this.particles.burst(x, y, z, color, Math.min(30, 8 + r * 3), 4 + r * 1.5, 0.7, 0.9);
   }
   // 牧師聖光環：從 0.6 倍半徑往外擴（不在鏡頭腳下鋪開），亮度跟著「特效與閃光強度」設定
-  holyRing(x, z, r, life = 0.4) { const g = this.balls.gain ?? 1; this.rings.take(life, x, 0.08, z, 0xffe9a0, (it, k) => { it.s = r * (0.6 + 0.45 * k); it.a = 0.55 * g * (1 - k); }); }
+  holyRing(x, z, r, life = 0.4) { const g = this.balls.gain ?? 1; this.rings.take(life, x, 0.08, z, 0xffe9a0, (it, k) => { it.s = r * (0.6 + 0.45 * k); it.a = 0.3 * g * (1 - k) * (1 - k); });   // 第 8 輪：再淡一點、快速收掉 }
   ring(x, z, r, color = 0xffffff, life = 0.5) {
     this.rings.take(life, x, 0.08, z, color, (it, k) => { it.s = 0.5 + k * r * 1.1; it.a = 1 - k; });
   }

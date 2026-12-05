@@ -29,7 +29,7 @@ export function prayPose(L, R) {
 }
 
 export function createPriest() {
-  const s = { t: 0, lost: 0, fired: false, apart: 0, hold: PRAY_HOLD, progress: 0 };
+  const s = { t: 0, lost: 0, fired: false, apart: 0, hold: PRAY_HOLD, progress: 0, cdLeft: 0, waiting: false };
   const reset = () => { s.t = 0; s.lost = 0; s.fired = false; s.apart = 0; s.progress = 0; };
 
   function update(ctx) {
@@ -45,6 +45,9 @@ export function createPriest() {
     s.t += ctx.dt;
     s.progress = Math.min(1, s.t / s.hold);
     ctx.emit({ type: "charge", skill: "holy", power: s.progress });
+    // 第 8 輪：合十完成但聖光環還在冷卻 → 合著的手保持住，冷卻快好（≤0.15 秒，遊戲會預輸入）就自動放，不吃掉這次合十
+    s.waiting = s.t >= s.hold && s.cdLeft > 0.15;
+    if (s.waiting) { s.cdLeft = Math.max(0, s.cdLeft - ctx.dt); return; }
     if (s.t >= s.hold) {
       ctx.cast("holy", { aim: ctx.R.palm, latencyMs: s.hold * 1000 });
       ctx.emit({ type: "charge", skill: "holy", power: 0 });
@@ -55,7 +58,7 @@ export function createPriest() {
   return {
     id: "priest", update, reset,
     fast: () => null,
-    tune(p) { if (p?.holdTime > 0) s.hold = Math.max(0.12, p.holdTime); },
-    state: () => ({ joined: s.lost < KEEP + RELEASE, praying: s.t > 0, prayProgress: s.progress, holdTime: s.hold }),
+    tune(p) { if (p?.holdTime > 0) s.hold = Math.max(0.12, p.holdTime); if (p?.cdLeft != null) s.cdLeft = p.cdLeft; },
+    state: () => ({ joined: s.lost < KEEP + RELEASE, waiting: s.waiting, cdLeft: s.cdLeft, praying: s.t > 0, prayProgress: s.progress, holdTime: s.hold }),
   };
 }

@@ -185,7 +185,7 @@ export class Screens {
     const st = this.store.get().settings;
     const rng = (k, label, min, max, step, fmt = (v) => v) => `<label class="set"><span>${label}</span><input type="range" data-set="${k}" min="${min}" max="${max}" step="${step}" value="${st[k]}"><b>${fmt(st[k])}</b></label>`;
     const chk = (k, label) => `<label class="set"><span>${label}</span><input type="checkbox" data-set="${k}" ${st[k] !== false ? 'checked' : ''}></label>`;
-    return `<div class="settings">${chk('viewBob', '走路晃動')}${chk('screenShake', '畫面震動')}${chk('showRadar', '小地圖')}
+    return `<div class="settings">${chk('viewBob', '走路晃動')}${chk('screenShake', '畫面震動')}${chk('showRadar', '小地圖')}${chk('cruise', '手勢定速前進（左手 ☝️ 停一下就自動往前走，手可以放下休息）')}
       ${rng('turnSpeed', 'Q/E 轉向速度', 0.5, 2, 0.1, (v) => `×${v}`)}${rng('mouseSensitivity', '右鍵拖曳靈敏度', 0.5, 2.5, 0.1, (v) => `×${v}`)}${rng('fov', '視野（FOV）', 60, 90, 1, (v) => `${v}°`)}
       ${rng('fxIntensity', '特效與閃光強度', 0.3, 1, 0.1, (v) => `${Math.round(v * 100)}%`)}${rng('hurtVignette', '受傷紅色暈影', 0, 1, 0.1, (v) => `${Math.round(v * 100)}%`)}
       <label class="set"><span>快速轉身（X）</span><select data-set="turnMode">${[['smooth', '平滑轉 0.25 秒'], ['fade', '淡出淡入（最不暈）'], ['instant', '瞬間']].map(([v, n]) => `<option value="${v}" ${st.turnMode === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>`;

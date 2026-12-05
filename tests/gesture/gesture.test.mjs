@@ -915,3 +915,14 @@ test("牧師：開定速前進後合十 1.5 秒，定速不會被關掉", () => 
   assert.equal(cr.at(-1).on, true, "合十後定速還開著");
   assert.equal(ev.filter(e => e.type === "cast").length, 1);
 });
+
+test("牧師：冷卻中合十會保持住，冷卻好才放（不吃掉這次合十）", () => {
+  const ev = [];
+  const g = createGestureInput({ onCommand: c => ev.push(c), storage: memStore(), classId: "priest" });
+  g.tune({ cdLeft: 0.8 });
+  const fr = timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.6 }]);
+  for (const f of fr) g.feed(f);
+  assert.equal(ev.filter(e => e.type === "cast").length, 0, "冷卻中不放");
+  for (const f of timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.6 }], { t0: fr.at(-1).t + 33 })) g.feed(f);
+  assert.equal(ev.filter(e => e.type === "cast").length, 1, "冷卻好自動放");
+});
