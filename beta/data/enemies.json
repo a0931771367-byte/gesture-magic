@@ -947,8 +947,9 @@
     },
     {
      "at_hp": 0.5,
-     "reward": "chest",
-     "quality": "silver"
+     "reward": "boss_chest_bonus",
+     "upgrades": 2,
+     "gold": 10
     },
     {
      "at_hp": 0.33,
@@ -1072,8 +1073,9 @@
     },
     {
      "at_hp": 0.5,
-     "reward": "chest",
-     "quality": "silver"
+     "reward": "boss_chest_bonus",
+     "upgrades": 2,
+     "gold": 10
     },
     {
      "at_hp": 0.33,
@@ -1197,8 +1199,9 @@
     },
     {
      "at_hp": 0.5,
-     "reward": "chest",
-     "quality": "silver"
+     "reward": "boss_chest_bonus",
+     "upgrades": 2,
+     "gold": 10
     },
     {
      "at_hp": 0.33,
@@ -1322,8 +1325,9 @@
     },
     {
      "at_hp": 0.5,
-     "reward": "chest",
-     "quality": "silver"
+     "reward": "boss_chest_bonus",
+     "upgrades": 2,
+     "gold": 10
     },
     {
      "at_hp": 0.33,
@@ -1447,8 +1451,9 @@
     },
     {
      "at_hp": 0.5,
-     "reward": "chest",
-     "quality": "silver"
+     "reward": "boss_chest_bonus",
+     "upgrades": 2,
+     "gold": 10
     },
     {
      "at_hp": 0.33,
@@ -1632,8 +1637,9 @@
     },
     {
      "at_hp": 0.5,
-     "reward": "chest",
-     "quality": "silver"
+     "reward": "boss_chest_bonus",
+     "upgrades": 2,
+     "gold": 10
     },
     {
      "at_hp": 0.33,
@@ -1755,8 +1761,9 @@
     },
     {
      "at_hp": 0.5,
-     "reward": "chest",
-     "quality": "silver"
+     "reward": "boss_chest_bonus",
+     "upgrades": 2,
+     "gold": 10
     },
     {
      "at_hp": 0.33,
@@ -1882,8 +1889,9 @@
     },
     {
      "at_hp": 0.5,
-     "reward": "chest",
-     "quality": "silver"
+     "reward": "boss_chest_bonus",
+     "upgrades": 2,
+     "gold": 10
     },
     {
      "at_hp": 0.33,
@@ -2009,8 +2017,9 @@
     },
     {
      "at_hp": 0.5,
-     "reward": "chest",
-     "quality": "silver"
+     "reward": "boss_chest_bonus",
+     "upgrades": 2,
+     "gold": 10
     },
     {
      "at_hp": 0.33,
@@ -2164,8 +2173,9 @@
     },
     {
      "at_hp": 0.5,
-     "reward": "chest",
-     "quality": "silver"
+     "reward": "boss_chest_bonus",
+     "upgrades": 2,
+     "gold": 10
     },
     {
      "at_hp": 0.33,
