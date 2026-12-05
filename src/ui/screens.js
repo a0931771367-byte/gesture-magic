@@ -202,7 +202,7 @@ export class Screens {
       ${!result.victory && result.bossTime ? (() => {
         const k = Math.min(1, result.time / result.bossTime), left = Math.max(0, Math.round(result.bossTime - result.time));
         return `<div class="prog"><div class="bar"><i style="width:${k * 100}%"></i><span class="boss" title="魔王">👑</span></div>
-          <div class="sub">${left > 0 ? `再撐 <b>${left}</b> 秒魔王就出現了` : '已經打到魔王了，差一點！'}${meta.best ? `　·　這關最佳：${Math.floor(meta.best / 60)}:${String(Math.floor(meta.best % 60)).padStart(2, '0')}` : ''}</div></div>`;
+          <div class="sub">${left > 0 ? `再撐 <b>${left}</b> 秒魔王就出現了` : '已經打到魔王了！'}${meta.best ? `　·　這關最佳：${Math.floor(meta.best / 60)}:${String(Math.floor(meta.best % 60)).padStart(2, '0')}` : ''}</div></div>`;
       })() : ''}
       <div class="grid">
         <div><b>${Math.floor(result.time / 60)}:${String(Math.floor(result.time % 60)).padStart(2, '0')}</b><small>時間</small></div>

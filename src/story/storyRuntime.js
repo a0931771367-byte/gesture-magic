@@ -97,12 +97,12 @@ export function endlessDefeatLine(story, { vars = {}, record = false, rand = Mat
   return pool.length ? fill(pool[Math.floor(rand() * pool.length)], vars) : '';
 }
 
-/** 魔王台詞：{speaker?, text}。氣氛台詞優先度 2.5（低於存活警告 3），不丟。 */
+/** 魔王台詞：{speaker?, text}。優先度 2.7（只低於存活警告 3），不丟。 */
 export function bossToast(story, enemyId, phase, { endless = false } = {}) {
   if (phase === 'defeat' && !endless) return null;
   const v = story?.bosses?.[enemyId]?.[phase];
   if (!v) return null;
-  return { ...(typeof v === 'string' ? { text: v } : v), priority: 2.5, keep: true };
+  return { ...(typeof v === 'string' ? { text: v } : v), priority: 2.7, keep: true };
 }
 
 /** 地圖事件提示。duration＝事件持續秒數（祭壇、商人這類會停留的事件，提示在事件結束前都還有效） */
@@ -123,48 +123,54 @@ export function eventToast(story, kind, { duration } = {}) {
  * - 同時（0.4 秒內）進來的兩則一般提示合併成一則（24 字內）。
  * - noResume：被打斷就不補播（例如「魔王就要來了」）。
  * - 過期：存活警告 4 秒、一般 5 秒、閒聊 8 秒；給了 life（事件持續時間）就用 life；keep 不丟。
- * - 存活警告遇到正在顯示、已看 1.5 秒的另一則警告：讓位（舊的剩餘時間之後補完）。
+ * - 存活警告遇到正在顯示、已看 1.2 秒的另一則警告：讓位（舊的剩餘時間之後補完）。
  * - 突襲中閒聊（1）延後。
  * - delay：幾秒後才可以出（魔王台詞等大字演完）。
- * - suspend()：畫面被別的東西蓋住（選卡、魔王登場大字）時，把正在顯示的放回佇列。
+ * - suspend()：畫面被別的東西蓋住（選卡、暫停、魔王登場大字）時，把正在顯示的放回佇列（已看 1.5 秒的一般提示算看過）。
+ * - 排序：優先度 → 補播 → 先來；魔王台詞 1 秒內就要出時不開始一般提示。
+ * - dedupe：同一個 key 40 秒內只出一次（例如「魔王召喚了手下」）。
+ * - onlyDanger：開場字幕播放中只出存活警告。
  */
 export class ToastQueue {
-  constructor({ gap = 0.7, wait = { 1: 8, 2: 5, 2.5: 99, 2.6: 99, 3: 4 }, mergeMax = 24 } = {}) {
-    Object.assign(this, { gap, wait, mergeMax, q: [], t: 0, cooldown: 0, showing: null });
+  constructor({ gap = 0.7, wait = { 1: 8, 2: 5, 2.5: 99, 2.6: 99, 2.7: 99, 3: 4 }, mergeMax = 24 } = {}) {
+    Object.assign(this, { gap, wait, mergeMax, q: [], t: 0, cooldown: 0, showing: null, recent: new Map() });
   }
   static dwell(it) { const len = [...it.text].length + (it.speaker ? [...it.speaker].length : 0); return Math.min(it.sec ? 4.5 : 4, Math.max(it.sec || 0, 1.8, 0.16 * len)); }
   push(item) {
     if (!item?.text) return;
+    if (item.dedupe) { const last = this.recent.get(item.dedupe); if (last != null && this.t - last < (item.dedupeWindow ?? 40)) return; this.recent.set(item.dedupe, this.t); }
     if (item.tag === 'enrage') this.q = this.q.filter((x) => !(x.tag === 'half' && x.boss === item.boss));
     this.q.push({ priority: 2, ...item, at: this.t + (item.delay || 0) });
   }
   suspend() {
     if (!this.showing) return;
     const s = this.showing; this.showing = null;
-    if (s.left > 0.6 && !s.noResume) this.q.unshift({ ...s, at: this.t, keep: true, resumed: true });
+    const seen = s.priority < 3 && this.t - s.shownAt >= 1.5;   // 已經看了 1.5 秒的一般提示算看過，不補播
+    if (s.left > 0.6 && !s.noResume && !seen) this.q.unshift({ ...s, at: this.t, resumed: true });
   }
   /** 拿掉某個 tag 的提示（例如魔王出場後「魔王就要來了」就不該再出） */
   drop(tag) { this.q = this.q.filter((x) => x.tag !== tag); if (this.showing?.tag === tag) this.showing = null; }
   expired(x) { if (x.keep) return false; const w = x.life ?? this.wait[x.priority] ?? 5; return this.t - x.at > w; }
   /** 回傳這一 frame 要開始顯示的提示（或 null）。顯示由呼叫端負責；回傳物件的 left＝要停幾秒 */
-  update(dt, { blocked = false, surge = false } = {}) {
+  update(dt, { blocked = false, surge = false, onlyDanger = false } = {}) {
     this.t += dt;
     if (this.showing) { this.showing.left -= dt; if (this.showing.left <= 0) { this.showing = null; this.cooldown = this.gap; } }
     if (this.cooldown > 0) this.cooldown -= dt;
     this.q = this.q.filter((x) => !this.expired(x));
     if (blocked) return null;
-    const ready = this.q.filter((x) => x.at <= this.t && !(surge && x.priority <= 1));
+    const ready = this.q.filter((x) => x.at <= this.t && !(surge && x.priority <= 1) && !(onlyDanger && x.priority < 3));
     if (!ready.length) return null;
-    ready.sort((a, b) => (b.priority >= 3) - (a.priority >= 3) || (b.resumed ? 1 : 0) - (a.resumed ? 1 : 0) || b.priority - a.priority || a.at - b.at);
+    ready.sort((a, b) => b.priority - a.priority || (b.resumed ? 1 : 0) - (a.resumed ? 1 : 0) || a.at - b.at);
     let cand = ready[0];
+    if (cand.priority < 2.7 && this.q.some((x) => x.priority >= 2.7 && x.priority < 3 && x.at > this.t && x.at - this.t <= 1)) return null;   // 魔王台詞 1 秒內就要出：先別開始一般提示
     if (this.showing) {
       if (cand.priority >= 3 && this.showing.priority >= 3 && this.t - this.showing.shownAt < 1.5 && [...this.showing.text].length + [...cand.text].length <= this.mergeMax) {   // 兩則存活警告幾乎同時：併成一則
         this.q.splice(this.q.indexOf(cand), 1);
         const text = `${this.showing.text}　${cand.text}`;
-        this.showing = { ...this.showing, text, merged: (this.showing.merged || 0) + 1, left: ToastQueue.dwell({ text }), _k2: cand._k };
+        this.showing = { ...this.showing, text, shownAt: this.t, merged: (this.showing.merged || 0) + 1, left: ToastQueue.dwell({ text }), _k2: cand._k };
         return this.showing;
       }
-      const dangerOverDanger = cand.priority >= 3 && this.showing.priority >= 3 && this.t - this.showing.shownAt >= 1.5;   // 前一則警告已看 1.5 秒：讓位
+      const dangerOverDanger = cand.priority >= 3 && this.showing.priority >= 3 && this.t - this.showing.shownAt >= 1.2;   // 前一則警告已看 1.2 秒：讓位
       if (!(cand.priority >= 3 && this.showing.priority < 3) && !dangerOverDanger) return null;
       this.suspend();                                  // 存活警告插隊
     } else if (this.cooldown > 0 && cand.priority < 3) return null;

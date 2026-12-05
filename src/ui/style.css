@@ -190,3 +190,6 @@ button.mini { padding: 3px 10px; font-size: .85rem; }
 #hud .chestbanner { top: 18%; }
 
 #hud .toast .spk { display: block; font-size: .8rem; color: var(--gold); margin-bottom: 2px; }
+
+/* 劇情部：教學字幕播放時，手勢提示的「下一步」文字讓位（左右手色塊保留） */
+body.story-teaching #gesture-hint .gh-next { visibility: hidden; }

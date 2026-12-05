@@ -36,7 +36,7 @@ export class Hud {
   }
   resize() { this.el.overlay.width = innerWidth; this.el.overlay.height = innerHeight; }
   setup(sim, settings = {}) {
-    this.tq = new ToastQueue(); this.surgeUntil = 0;   // 每局重建提示佇列
+    this.tq = new ToastQueue(); this.surgeUntil = 0; this.triggers = []; this.wasFrozen = false;   // 每局重建提示佇列
     this.sim = sim; this.settings = settings;
     const skills = sim.classDef.skills;
     this.el.skills.innerHTML = skills.map((s, i) => `<div class="sk" data-id="${s.id}"><div class="ic">${s.icon || '✦'}</div><div class="key">${s.key === 'space' ? '␣' : s.key && s.key.length === 1 ? s.key : ['click', 'hold', 'drag'].includes(s.key) ? '🖱' : ''}</div><div class="cd"></div><div class="nm">${s.name}</div></div>`).join('');
@@ -46,8 +46,9 @@ export class Hud {
     const b = sim.bus;
     b.on('player:hurt', (e) => { this.hurtA = 0.8 * (this.settings.hurtVignette ?? 1); this.hurtFrom = e.fromX != null ? { x: e.fromX, z: e.fromZ } : null; });
     const story = sim.data?.story;
-    b.on('boss:spawn', (e) => { this.tq.drop('preboss'); this.tq.suspend(); const bt = bossToast(story, e.enemy, 'spawn'); if (bt) this.tq.push({ ...bt, delay: 2.7 }); });   // 大字「XXX 出現了！」演完再出台詞（遊戲時間）
-    b.on('boss:enrage', (e) => { const en = sim.enemies?.active?.find?.((x) => x.id === e.id); const bt = en && bossToast(story, en.type || en.def?.id, 'enrage'); if (bt) this.tq.push({ ...bt, tag: 'enrage', boss: e.id, delay: 1.5 }); });
+    b.on('boss:spawn', (e) => { this.tq.drop('preboss'); this.tq.suspend(); const bt = bossToast(story, e.enemy, 'spawn'); if (bt) this.tq.push({ ...bt, delay: 2.2 }); });   // 大字「XXX 出現了！」演完再出台詞（遊戲時間）
+    // 狂暴：只出一則大字，有劇情台詞就用台詞取代「魔王狂暴了！」
+    b.on('boss:enrage', (e) => { const en = sim.enemies?.active?.find?.((x) => x.id === e.id); const bt = en && bossToast(story, en.type || en.def?.id, 'enrage'); this.splash(bt ? `${bt.speaker ? `${bt.speaker}：` : ''}${bt.text}` : '魔王狂暴了！', '#ff4a4a'); });
     b.on('boss:spawn', (e) => { this.el.toast.classList.remove('show'); this.toastT = 0; this.splash(`${e.name} 出現了！`, '#ff6a6a', 'boss'); this.root.classList.add('boss-intro'); setTimeout(() => this.root.classList.remove('boss-intro'), 2600); });
     b.on('elite:spawn', (e) => (/^treasure_imp/.test(e.enemy) ? this.tq.push({ text: `💰 ${e.name}！打倒它掉寶箱`, life: 15 }) : this.toast(`⚠️ 精英：${e.name}`, undefined, 3)));
     b.on('chest:open', (e) => {
@@ -59,11 +60,10 @@ export class Hud {
       if (e.quality === 'boss') { setTimeout(() => this.chestBanner(head, body), 1800); return; }   // 先讓「擊敗 XXX！」大字出完
       this.toast(`${head}｜${body}`, e.quality === 'gold' ? 4 : 3, e.evolution ? 2.6 : 2, true);   // 有進化的排在魔王台詞前
     });
-    b.on('event:cleared', (e) => this.tq.push({ text: `✅ ${e.name || '事件'}完成！掉落${{ bronze: '銅', silver: '銀', gold: '金' }[e.quality] || ''}寶箱`, sec: 3, life: 12 }));
+    b.on('event:cleared', (e) => this.tq.push({ text: `✅ ${e.name || '事件'}完成！掉落${{ bronze: '銅', silver: '銀', gold: '金' }[e.quality] || ''}寶箱`, sec: 3, life: 20 }));
     b.on('reward:guarantee', () => this.toast('✨ 升級球出現了！', 2));
     b.on('boss:fatigue', (ev) => ev.text && this.splash(ev.text, '#ffd84a'));
-    b.on('boss:enrage', () => this.splash('魔王狂暴了！', '#ff4a4a'));
-    b.on('boss:summon', () => this.toast('👑 魔王召喚了手下！', 1.8));
+    b.on('boss:summon', () => this.tq.push({ text: '👑 魔王召喚了手下！', sec: 1.8, dedupe: 'summon' }));   // 30 秒內只提示一次
     b.on('event:spawn', (e) => {
       const st = eventToast(story, e.kind, { duration: e.duration ?? { altar: 40, merchant: 25 }[e.kind] });   // 劇情部的一句話取代「名稱：說明」，不出兩則
       if (st) this.tq.push({ ...st, text: `${st.priority >= 3 ? '❗' : '✨'} ${st.text}` });
@@ -114,7 +114,7 @@ export class Hud {
     const last = q[q.length - 1];
     if (last) last.until -= last.tail || 0, last.tail = 0;               // 前一批的最後一句不用再多停
     let at = start ?? Math.max((this.storyT || 0) + 0.3, last ? last.until + 0.15 : 0);
-    lines.forEach((l, i) => { const t = typeof l === 'string' ? l : l.text, g = typeof l === 'string' ? gap : l.hold ?? gap, tail = i === lines.length - 1 ? 1.2 : 0; q.push({ t, at, until: at + g - 0.15 + tail, tail, key: l?.key }); at += g; });
+    lines.forEach((l, i) => { const t = typeof l === 'string' ? l : l.text, g = typeof l === 'string' ? gap : l.hold ?? gap, tail = i === lines.length - 1 ? 1.2 : 0; q.push({ t, at, until: at + g - 0.15 + tail, tail, key: l?.key, onStart: l?.onStart }); at += g; });
   }
   tickStory(dt) {
     if (!this.storyQ?.length) return;
@@ -123,6 +123,7 @@ export class Hud {
     for (const l of this.storyQ) {
       if (this.storyT >= l.at && this.storyT < l.until) html += `<div>${l.t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))}</div>`;
       if (!l.done && this.storyT >= l.until) { l.done = true; if (l.key) this.onStoryDone?.(l.key); }
+      if (!l.started && this.storyT >= l.at) { l.started = true; if (l.onStart) l.onStart(); }
     }
     if (html !== this.lastStory) { this.lastStory = html; this.el.story.innerHTML = html; }
     if (this.storyT > this.storyQ[this.storyQ.length - 1].until) { this.storyQ = null; this.el.story.innerHTML = ''; this.lastStory = ''; }
@@ -176,14 +177,17 @@ export class Hud {
     if (this.triggers?.length && !frozenNow) {
       const need = this.sim.skills?.get?.('meteor')?.stats?.energy;
       this.triggers = this.triggers.filter((tr) => {
-        if (tr.when === 'energy_ready' && need && this.sim.player.energy >= need) { this.tq.push({ text: tr.text, priority: 2.5, keep: true }); this.onStoryDone?.(tr.key); return false; }
+        if (tr.when === 'energy_ready' && need && this.sim.player.energy >= need) { this.tq.push({ text: tr.text, priority: 2.5, keep: true, key: tr.key }); return false; }
         return true;
       });
     }
     set('shield', !!this.sim.player.shield, (v) => this.root.classList.toggle('shielded', v));
-    if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) el.toast.classList.remove('show'); }
+    if (this.toastT > 0) { this.toastT -= frozenNow ? 0 : dt; if (this.toastT <= 0) el.toast.classList.remove('show'); }   // 暫停時提示和佇列一起停住
     const frozen = this.choosing || this.sim?.state !== 'playing';   // 選卡、暫停：佇列時間停住
-    const it = this.tq?.update(frozen ? 0 : dt, { blocked: frozen || this.sim?.introHold > this.sim?.time, surge: (this.sim?.time || 0) < this.surgeUntil });
+    const it = this.tq?.update(frozen ? 0 : dt, { blocked: frozen || this.sim?.introHold > this.sim?.time, surge: (this.sim?.time || 0) < this.surgeUntil, onlyDanger: !!this.lastStory });
+    const sh = this.tq?.showing;   // 條件教學：真的顯示滿 1.5 秒才記成教過
+    if (sh?.key && !sh.marked && this.tq.t - sh.shownAt >= 1.5) { sh.marked = true; this.onStoryDone?.(sh.key); }
+    document.body.classList.toggle('story-teaching', !!this.storyQ?.some((l) => l.key && this.storyT >= l.at && this.storyT < l.until));
     if (it) this.showToastItem(it);
     if (aim) { el.cross.style.left = `${aim.x * 100}%`; el.cross.style.top = `${aim.y * 100}%`; }
     this.drawOverlay(view);

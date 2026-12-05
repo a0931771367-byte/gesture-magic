@@ -85,25 +85,28 @@ async function startRun({ classId, stageId, input }) {
   });
   sim.bus.on('choice:made', () => { if (sim.state === 'playing') { game.screens.clear(); game.hud.setChoosing(false); game.gesture?.setMenu?.(false); } });
   sim.bus.on('run:end', (r) => setTimeout(() => endRun(r), r.victory ? 1600 : 1100));
-  // 劇情部 v4：開場劇情先播（看過這關就只播 introShort）；教學等輸入方式確定（手勢＝攝影機好了）才接在後面，完整播完才記成教過
+  // 劇情部 v5：開場劇情先播（看過這關就只播 introShort）；教學等輸入方式確定（手勢＝攝影機好了）才接在後面，完整播完才記成教過
   const taught = save.taught || [], moveMode = save.settings?.moveMode || 'proto';
   const seen = (save.storySeenIntro || []).includes(stageId);
   const firstClear = !save.clearedStages.includes(stageId);
   const tutFor = (inp) => pendingTutorial(data.story, { classId, input: inp, taught, moveMode });
-  store.update((s) => { s.storySeenIntro = [...new Set([...(s.storySeenIntro || []), stageId])]; });
   game.hud.onStoryDone = (key) => store.update((s) => { s.taught = [...new Set([...(s.taught || []), key])]; });
   game.hud.splash(sim.stage.name || stageId, '#ffd36b');
-  game.hud.storyLines(introLines(data.story, stageId, { input, classId, seen, withTutorial: tutFor(input).length > 0 }), 2.4, 1.7);
+  const fullIntro = introLines(data.story, stageId, { input, classId, seen });
+  const intro = fullIntro.slice(0, tutFor(input).length ? 2 : 3);   // 有教學要接：劇情先留 2 句
+  if (intro[0]) intro[0] = { ...intro[0], onStart: () => store.update((s) => { s.storySeenIntro = [...new Set([...(s.storySeenIntro || []), stageId])]; }) };   // 第 1 句真的出現才算看過開場
+  game.hud.storyLines(intro, 2.4, 1.7);
   const startTutorial = () => {
     if (game.sim !== sim) return;
-    const inp = game.inputMode;
-    game.hud.appendStory(tutorialLines(tutFor(inp)));
+    const inp = game.inputMode, tut = tutFor(inp);
+    if (!tut.length && fullIntro.length > intro.length) game.hud.appendStory(fullIntro.slice(intro.length));   // 實際輸入方式已教完：補回第 3 句
+    game.hud.appendStory(tutorialLines(tut));
     game.hud.setTriggers(triggerTutorials(data.story, { classId, input: inp, taught }));
   };
   sim.bus.on('boss:defeated', (e) => {
     game.slowmo = 1.2;                                             // 魔王倒下：1.2 秒慢動作
     game.bossFocus = { x: e.x, z: e.z, t: 0 };                     // 鏡頭緩轉 0.45 秒對準倒下的魔王，保證看得到
-    game.hud.storyLines(outroLines(data.story, stageId, { input, classId, inGame: true, firstClear }), 2.2, 0.3);   // 遊戲內只在第一次通關播第 1 句，完整的在結算畫面
+    game.hud.storyLines(outroLines(data.story, stageId, { input, classId, inGame: true, firstClear }), 2.2, 1.6);   // 遊戲內只在第一次通關播第 1 句（「擊敗」大字淡出後），完整的在結算畫面
   });
   if (input === 'gesture') { await startGesture(classId); startTutorial(); }   // 手勢失敗退回鍵盤時，inputMode 已是 keyboard → 教鍵盤版
   else { stopGesture(); startTutorial(); }

@@ -100,6 +100,24 @@ describe('結算與城鎮', () => {
 });
 
 describe('提示佇列', () => {
+  it('魔王出場前 1 秒開的寶箱：魔王台詞仍在大字後準時出（≤0.5 秒），寶箱之後補', () => {
+    const q = new ToastQueue();
+    q.push({ text: '🟨 金寶箱｜升級很多東西', sec: 4, priority: 2, keep: true }); run(q, 1);
+    q.drop('preboss'); q.suspend(); q.push({ ...bossToast(story, 'boss_void_lord', 'spawn'), delay: 2.2 });
+    const out = []; for (let i = 0; i < 160; i++) { const x = q.update(0.05, { blocked: i < 44 }); if (x) out.push({ text: x.text, t: i * 0.05 }); }
+    expect(out[0].text).toContain('艾德'); expect(out[0].t).toBeLessThanOrEqual(2.2 + 0.5);
+    expect(out.some((x) => x.text.includes('金寶箱'))).toBe(true);
+  });
+  it('已看 1.5 秒的一般提示被打斷不補播；同一句 30 秒內只出一次', () => {
+    const q = new ToastQueue(); q.push({ text: '升級球出現了', priority: 2 }); run(q, 1.8); q.suspend();
+    expect(run(q, 5)).toHaveLength(0);
+    q.push({ text: '召喚', dedupe: 'summon' }); q.push({ text: '召喚', dedupe: 'summon' });
+    expect(q.q).toHaveLength(1);
+  });
+  it('開場字幕播放中只出存活警告', () => {
+    const q = new ToastQueue(); q.push({ text: '寶箱', priority: 2 }); q.push({ text: '❗ 流沙', priority: 3 });
+    expect(run(q, 1, { onlyDanger: true }).map((x) => x.text)).toEqual(['❗ 流沙']);
+  });
   it('魔王出場後不再出「魔王就要來了」', () => {
     const q = new ToastQueue(); q.push({ text: '🎁 前方出現寶箱——魔王就要來了', sec: 3, tag: 'preboss', noResume: true });
     run(q, 1); q.drop('preboss'); q.suspend();
