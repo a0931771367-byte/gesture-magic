@@ -47,7 +47,7 @@
 | `chest_choices` | 寶箱一次給 1/3/5 個升級的機率 |
 | `max_active_slots` / `max_passive_slots` / `card_max_level` / `choices_per_level` / `reroll_per_run` | 選卡規則 |
 | `full_build_fallback` | 卡全滿時給的替代選項 |
-| `no_downtime_rules` | 防冷場：30 秒沒獎勵就保底掉大寶石；`min_enemies_curve` [[秒, 最少在場數],…] 線性內插（取代固定 min_enemies_on_field）；`levelup_min_interval` 連續升級的選卡畫面間隔，多的經驗排隊不連跳；`max_seconds_without_levelup` 25 秒沒升級就讓下一隻擊殺掉 level_orb；`topup_per_second` 保底補怪限速 |
+| `no_downtime_rules` | 防冷場：30 秒沒獎勵就保底掉大寶石；`min_enemies_curve` [[秒, 最少在場數],…] 線性內插（取代固定 min_enemies_on_field）；`levelup_min_interval` 兩次選卡畫面最少間隔（v3.5 起 8 秒），多的經驗排隊不連跳；`max_seconds_without_levelup` 40 秒沒升級就讓下一隻擊殺掉 level_orb；`topup_per_second` 保底補怪限速 |
 
 ### classes.json
 `classes[]`：`id`、`name`、`unlock`（`start` 或通關的副本 id）、`difficulty`(1–3)、`stats`（`max_hp` `move_speed` `armor` `crit` `regen`）、`skills[]`。
