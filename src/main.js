@@ -97,20 +97,21 @@ async function startRun({ classId, stageId, input }) {
   game.hud.splash(chapFirst ? `${chap.title}・${chap.subtitle}` : sim.stage.name || stageId, '#ffd36b');
   if (chapFirst) setTimeout(() => game.sim === sim && game.hud.toast?.(`📍 ${sim.stage.name || stageId}`, 2.5), 1800);
   const fullIntro = introLines(data.story, stageId, { input, classId, seen });
-  const intro = fullIntro.slice(0, tutFor(input).length ? 2 : 3);   // 有教學要接：劇情先留 2 句
+  const tut0 = tutFor(input), firstTime = tut0.some((t) => /:0$/.test(t.key));
+  const intro = fullIntro.slice(0, firstTime ? 1 : tut0.length ? 2 : 3);   // 這個職業的攻擊還沒教：劇情只留 1 句、馬上教攻擊；其他教學留 2 句
   if (intro[0]) intro[0] = { ...intro[0], onStart: () => store.update((s) => { s.storySeenIntro = [...new Set([...(s.storySeenIntro || []), stageId])]; }) };   // 第 1 句真的出現才算看過開場
   game.hud.storyLines(intro, 2.4, 1.7);
   const startTutorial = () => {
     if (game.sim !== sim) return;
     const inp = game.inputMode, tut = tutFor(inp);
-    if (!tut.length && fullIntro.length > intro.length) game.hud.appendStory(fullIntro.slice(intro.length));   // 實際輸入方式已教完：補回第 3 句
     game.hud.appendStory(tutorialLines(tut));
+    game.hud.appendStory(introLines(data.story, stageId, { input: inp, classId, seen }).slice(intro.length));   // 教完再補回剩下的劇情句（依實際輸入方式重挑，攝影機失敗就用鍵盤版）
     game.hud.setTriggers(triggerTutorials(data.story, { classId, input: inp, taught }));
   };
   sim.bus.on('boss:defeated', (e) => {
     game.slowmo = 1.2;                                             // 魔王倒下：1.2 秒慢動作
     game.bossFocus = { x: e.x, z: e.z, t: 0 };                     // 鏡頭緩轉 0.45 秒對準倒下的魔王，保證看得到
-    game.hud.storyLines(outroLines(data.story, stageId, { input, classId, inGame: true, firstClear }), 2.2, 1.6);   // 遊戲內只在第一次通關播第 1 句（「擊敗」大字淡出後），完整的在結算畫面
+    // 劇情部 v7：遊戲內不播 outro（「擊敗」大字＋魔王大寶箱橫幅已經夠滿），兩句都在結算畫面
   });
   if (input === 'gesture') { await startGesture(classId); startTutorial(); }   // 手勢失敗退回鍵盤時，inputMode 已是 keyboard → 教鍵盤版
   else { stopGesture(); startTutorial(); }
@@ -187,6 +188,7 @@ function wireCommands() {
 async function startGesture(classId) {
   const loader = gestureModules['./gesture/index.js'];
   if (!loader) { game.hud.notice('手勢模組還沒整合，先用鍵盤滑鼠玩'); return; }
+  game.hud.tq?.push({ text: '📷 正在開啟攝影機…可以先用鍵盤', sec: 4.5, priority: 3, keep: true, tag: 'cam' });   // 等攝影機權限／模型時畫面不空白
   try {
     const mod = await loader();
     const video = document.getElementById('video');
@@ -203,8 +205,10 @@ async function startGesture(classId) {
     game.gestureUi.host.hidden = false;
     document.getElementById('pip').hidden = false;
     game.inputMode = 'gesture';
+    game.hud.tq?.drop('cam');
   } catch (e) {
     console.warn('[gesture] 啟動失敗，改用鍵盤', e);
+    game.hud.tq?.drop('cam');
     game.hud.notice('攝影機無法啟動，已切換成鍵盤滑鼠');
     game.inputMode = 'keyboard';
   }
@@ -255,7 +259,7 @@ function frame(now) {
     if (steps >= maxSteps) game.acc = 0;
     const m = game.lastMove, moving = sim.state === 'playing' ? Math.min(1, Math.hypot(m.forward, m.strafe)) : 0;
     game.view.render(dt, moving, game.store.get().settings);
-    game.hud.update(dt, game.view, game.aim);
+    game.hud.update(dt, game.view, game.aim, steps * STEP);   // 劇情部：字幕與提示用 sim 真正前進的時間（倍速、慢動作、掉幀都對得上）
   }
   if (Q.has('debug') && (debugT += dt) > 0.25) {
     debugT = 0;

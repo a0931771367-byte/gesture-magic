@@ -14,14 +14,14 @@ export const taughtKey = (classId, input, step) => `${classId}:${input}:${step}`
 
 /**
  * 這局要教的操作：該職業×輸入方式還沒教過的前 max 步（跟副本無關，換職業第一次上場一定教得到）。
- * 手勢模式先教左手移動（所有職業共用一步，依移動模式 proto／joystick）。
+ * 先教這個職業的攻擊；手勢模式第二步教左手移動（所有職業共用一步，依移動模式 proto／joystick）。
  * 回傳 [{key, text}]；請在那句「完整播完」後才把 key 記進存檔 taught[]。
  */
 export function pendingTutorial(story, { classId, input, taught = [], max = 2, moveMode = 'proto' }) {
   const T = story?.tutorials || {};
   const steps = [];
-  if (input === 'gesture' && T._move?.[moveMode]) steps.push({ key: `all:gesture:move:${moveMode}`, line: T._move[moveMode] });
   (T[classId] || []).forEach((l, i) => steps.push({ key: taughtKey(classId, input, i), line: l }));
+  if (input === 'gesture' && T._move?.[moveMode]) steps.splice(Math.min(1, steps.length), 0, { key: `all:gesture:move:${moveMode}`, line: T._move[moveMode] });   // 先教攻擊，再教移動（站著不動也打得到怪）
   return steps.filter((x) => !taught.includes(x.key)).slice(0, max).map((x) => ({ key: x.key, text: pickLine(x.line, input, classId) })).filter((x) => x.text);
 }
 
@@ -146,7 +146,7 @@ export class ToastQueue {
   suspend() {
     if (!this.showing) return;
     const s = this.showing; this.showing = null;
-    const seen = s.priority < 3 && this.t - s.shownAt >= 1.5;   // 已經看了 1.5 秒的一般提示算看過，不補播
+    const seen = s.priority < 3 && !s.key && this.t - s.shownAt >= 1.5;   // 已經看了 1.5 秒的一般提示算看過，不補播（教學提示例外：沒播完就補播）
     if (s.left > 0.6 && !s.noResume && !seen) this.q.unshift({ ...s, at: this.t, resumed: true });
   }
   /** 拿掉某個 tag 的提示（例如魔王出場後「魔王就要來了」就不該再出） */
@@ -155,7 +155,7 @@ export class ToastQueue {
   /** 回傳這一 frame 要開始顯示的提示（或 null）。顯示由呼叫端負責；回傳物件的 left＝要停幾秒 */
   update(dt, { blocked = false, surge = false, onlyDanger = false } = {}) {
     this.t += dt;
-    if (this.showing) { this.showing.left -= dt; if (this.showing.left <= 0) { this.showing = null; this.cooldown = this.gap; } }
+    if (this.showing) { this.showing.left -= dt; if (this.showing.left <= 0) { this.onDone?.(this.showing); this.showing = null; this.cooldown = this.gap; } }
     if (this.cooldown > 0) this.cooldown -= dt;
     this.q = this.q.filter((x) => !this.expired(x));
     if (blocked) return null;

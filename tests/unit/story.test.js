@@ -30,12 +30,12 @@ describe('story.json 完整性', () => {
 });
 
 describe('開場與教學', () => {
-  it('第一次：劇情最多 2 句（最重要的在第 1 句），教學 2 句另外接', () => {
+  it('第一次：先教攻擊再教移動；劇情最多 2 句（最重要的在第 1 句）', () => {
     const tut = pendingTutorial(story, { classId: 'mage', input: 'gesture' });
-    expect(tut.map((t) => t.key)).toEqual(['all:gesture:move:proto', 'mage:gesture:0']);
+    expect(tut.map((t) => t.key)).toEqual(['mage:gesture:0', 'all:gesture:move:proto']);
     const intro = introLines(story, 'p_1', { input: 'gesture', classId: 'mage', withTutorial: true });
     expect(intro).toHaveLength(2); expect(intro[0].text).toContain('手心');
-    expect(tutorialLines(tut)[1]).toMatchObject({ hold: 3.5, key: 'mage:gesture:0' });
+    expect(tutorialLines(tut)[0]).toMatchObject({ hold: 3.5, key: 'mage:gesture:0' });
     expect(pendingTutorial(story, { classId: 'mage', input: 'keyboard' })[1].text).toContain('Shift');   // 法師第 2 步就是閃避
   });
   it('新職業第一次上場，就算副本看過也教得到', () => {
@@ -123,6 +123,12 @@ describe('提示佇列', () => {
     const out = run(q, 0.2); expect(out[0].text).toContain('魔王就要來了'); expect(q.showing.noResume).toBe(true);
     q.drop('preboss'); expect(q.showing).toBe(null); q.suspend();
     expect(run(q, 10)).toHaveLength(0);
+  });
+  it('教學提示被打斷會補播，完整播完才回報', () => {
+    const q = new ToastQueue(); const done = []; q.onDone = (it) => it.key && done.push(it.key);
+    q.push({ text: '能量夠了！按空白鍵放隕石！', sec: 4.5, priority: 2.5, keep: true, key: 'mage:keyboard:meteor' });
+    run(q, 2); q.suspend(); expect(done).toEqual([]);
+    expect(run(q, 6).some((x) => x.text.includes('隕石'))).toBe(true); expect(done).toEqual(['mage:keyboard:meteor']);
   });
   it('魔王出場後不再出「魔王就要來了」', () => {
     const q = new ToastQueue(); q.push({ text: '🎁 前方出現寶箱——魔王就要來了', sec: 3, tag: 'preboss', noResume: true });
