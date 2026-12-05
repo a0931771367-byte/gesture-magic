@@ -1027,11 +1027,12 @@
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
    },
    "fatigue": {
-    "start": 35,
-    "damage_taken_per_sec": 0.05,
-    "max_bonus": 2.5,
+    "start": 30,
+    "damage_taken_per_sec": 0.08,
+    "max_bonus": 3.0,
     "show_ui": "魔王露出破綻！"
-   }
+   },
+   "max_hp_loss_per_sec": 0.035
   },
   {
    "id": "guardian_forest",
@@ -1137,11 +1138,12 @@
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
    },
    "fatigue": {
-    "start": 35,
-    "damage_taken_per_sec": 0.05,
-    "max_bonus": 2.5,
+    "start": 30,
+    "damage_taken_per_sec": 0.08,
+    "max_bonus": 3.0,
     "show_ui": "魔王露出破綻！"
-   }
+   },
+   "max_hp_loss_per_sec": 0.035
   },
   {
    "id": "guardian_desert",
@@ -1247,11 +1249,12 @@
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
    },
    "fatigue": {
-    "start": 35,
-    "damage_taken_per_sec": 0.05,
-    "max_bonus": 2.5,
+    "start": 30,
+    "damage_taken_per_sec": 0.08,
+    "max_bonus": 3.0,
     "show_ui": "魔王露出破綻！"
-   }
+   },
+   "max_hp_loss_per_sec": 0.035
   },
   {
    "id": "guardian_frost",
@@ -1357,11 +1360,12 @@
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
    },
    "fatigue": {
-    "start": 35,
-    "damage_taken_per_sec": 0.05,
-    "max_bonus": 2.5,
+    "start": 30,
+    "damage_taken_per_sec": 0.08,
+    "max_bonus": 3.0,
     "show_ui": "魔王露出破綻！"
-   }
+   },
+   "max_hp_loss_per_sec": 0.035
   },
   {
    "id": "guardian_void",
@@ -1467,11 +1471,12 @@
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
    },
    "fatigue": {
-    "start": 35,
-    "damage_taken_per_sec": 0.05,
-    "max_bonus": 2.5,
+    "start": 30,
+    "damage_taken_per_sec": 0.08,
+    "max_bonus": 3.0,
     "show_ui": "魔王露出破綻！"
-   }
+   },
+   "max_hp_loss_per_sec": 0.035
   },
   {
    "id": "boss_slime_king",
@@ -1574,11 +1579,12 @@
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
    },
    "fatigue": {
-    "start": 35,
-    "damage_taken_per_sec": 0.05,
-    "max_bonus": 2.5,
+    "start": 30,
+    "damage_taken_per_sec": 0.08,
+    "max_bonus": 3.0,
     "show_ui": "魔王露出破綻！"
-   }
+   },
+   "max_hp_loss_per_sec": 0.035
   },
   {
    "id": "boss_ancient_treant",
@@ -1682,11 +1688,12 @@
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
    },
    "fatigue": {
-    "start": 35,
-    "damage_taken_per_sec": 0.05,
-    "max_bonus": 2.5,
+    "start": 30,
+    "damage_taken_per_sec": 0.08,
+    "max_bonus": 3.0,
     "show_ui": "魔王露出破綻！"
-   }
+   },
+   "max_hp_loss_per_sec": 0.035
   },
   {
    "id": "boss_sand_bat_queen",
@@ -1794,11 +1801,12 @@
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
    },
    "fatigue": {
-    "start": 35,
-    "damage_taken_per_sec": 0.05,
-    "max_bonus": 2.5,
+    "start": 30,
+    "damage_taken_per_sec": 0.08,
+    "max_bonus": 3.0,
     "show_ui": "魔王露出破綻！"
-   }
+   },
+   "max_hp_loss_per_sec": 0.035
   },
   {
    "id": "boss_fallen_knight",
@@ -1906,11 +1914,12 @@
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
    },
    "fatigue": {
-    "start": 35,
-    "damage_taken_per_sec": 0.05,
-    "max_bonus": 2.5,
+    "start": 30,
+    "damage_taken_per_sec": 0.08,
+    "max_bonus": 3.0,
     "show_ui": "魔王露出破綻！"
-   }
+   },
+   "max_hp_loss_per_sec": 0.035
   },
   {
    "id": "boss_void_lord",
@@ -2046,11 +2055,12 @@
     "formula": "hp × min(max_mul, base_mul + per_evolution×進化次數 + mul×max(0, 等級−level))"
    },
    "fatigue": {
-    "start": 35,
-    "damage_taken_per_sec": 0.05,
-    "max_bonus": 2.5,
+    "start": 30,
+    "damage_taken_per_sec": 0.08,
+    "max_bonus": 3.0,
     "show_ui": "魔王露出破綻！"
-   }
+   },
+   "max_hp_loss_per_sec": 0.035
   },
   {
    "id": "treasure_imp",

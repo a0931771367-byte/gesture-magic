@@ -220,7 +220,7 @@ export class Sim {
       id: this.nextId++, type, def, x, z, y: def.fly ? (typeof def.fly === 'number' ? def.fly : 1.8) : 0, vx: 0, vz: 0, kx: 0, kz: 0,
       hp, maxHp: hp, r: def.r ?? def.radius ?? 0.6, speed: def.speed ?? 2.5, dmg: Math.round((def.damage ?? 5) * (this.stage.damageMul ?? 1)),
       phase: 0, skillT: {}, usedOnce: {}, enraged: false, drops: def.drops, fuseT: 0, xpMul, prDone: 0,
-      frozen: 0, fatigued: false, halfDone: false, poisonT: 0, poisonStacks: 0, poisonAcc: 0, markT: 0, markAmp: 0, poisonSpread: false, markSpread: false, slow: 0, slowT: 0, flash: 0, state: 'walk', timer: rng.range(0, 1), shotT: rng.range(0.5, def.shot_cooldown || 2),
+      frozen: 0, fatigued: false, halfDone: false, capSec: -1, capUsed: 0, poisonT: 0, poisonStacks: 0, poisonAcc: 0, markT: 0, markAmp: 0, poisonSpread: false, markSpread: false, slow: 0, slowT: 0, flash: 0, state: 'walk', timer: rng.range(0, 1), shotT: rng.range(0.5, def.shot_cooldown || 2),
       summonT: 6, dirX: 0, dirZ: 0, age: 0, frozenAmp: 0, dashSpeed: 0, anim: rng.range(0, 10), dying: 0, elite: !!def.elite, boss: !!def.boss, group: null, summonAcc: 0,
     });
     this.bus.emit('enemy:spawn', { id: e.id, type, x, z, elite: e.elite, boss: e.boss });
@@ -242,6 +242,15 @@ export class Sim {
     const fg = e.def.fatigue;
     if (fg && e.boss && e.age > (fg.start ?? 60)) amount *= 1 + Math.min(fg.max_bonus ?? 2, (e.age - (fg.start ?? 60)) * (fg.damage_taken_per_sec ?? 0.04));
     amount = Math.max(1, Math.round(amount));
+    // 設計部 v3.9 max_hp_loss_per_sec：魔王／守關者每秒最多掉這個比例的最大血量（所有倍率算完才套；超出的不算）
+    const cap = e.def.max_hp_loss_per_sec;
+    if (cap && !src.ignoreCap) {   // ignoreCap：測試／劇情強制擊殺用
+      const sec = Math.floor(this.time);
+      if (e.capSec !== sec) { e.capSec = sec; e.capUsed = 0; }
+      const room = Math.max(0, e.maxHp * cap - e.capUsed);
+      if (room < 1) { e.flash = 0.12; return 0; }
+      amount = Math.min(amount, Math.round(room)); e.capUsed += amount;
+    }
     e.hp -= amount; e.flash = 0.12;
     this.stats.damage += amount;
     if (src.kx || src.kz) { const res = 1 - (e.def.knockback_resist || 0); e.kx += src.kx * res; e.kz += src.kz * res; }
