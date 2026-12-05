@@ -14,6 +14,7 @@ import { Screens } from './ui/screens.js';
 import { createSaveStore } from './meta/save.js';
 import { metaMods, applyRunResult } from './meta/meta.js';
 import { PerfMonitor } from './debug/perf.js';
+import { introLines, outroLines, townLines, defeatLine } from './story/storyRuntime.js';
 
 const Q = new URLSearchParams(location.search);
 const qn = (k, d) => (Q.has(k) ? Number(Q.get(k)) : d);
@@ -56,7 +57,12 @@ function showTown() {
   game.hud.root.hidden = true;
   game.view.clearScene();
   const camp = game.view.showTownScene(game.store.get().clearedStages.length);   // 城鎮：村莊廢墟旁的營地，每通關一關多一樣東西
-  game.screens.showTown({ campItems: camp?.unlocked || [], gestureAvailable: Object.keys(gestureModules).length > 0, devUnlock: Q.has('unlockall'), dev: Q.has('dev') || Q.has('unlockall') });
+  const sv = game.store.get(), story = game.data.story;
+  const lastCleared = [...(game.data.stageOrder || [])].reverse().find((id) => sv.clearedStages.includes(id));
+  const tl = townLines(story, { lastCleared, newClass: game.pendingClassUnlock, seenTown: sv.storySeenTown || [] });
+  game.pendingClassUnlock = null;
+  game.store.update((s) => { s.storySeenTown = [...new Set([...(s.storySeenTown || []), tl.markSeen])]; });
+  game.screens.showTown({ townLines: tl.lines, campItems: camp?.unlocked || [], gestureAvailable: Object.keys(gestureModules).length > 0, devUnlock: Q.has('unlockall'), dev: Q.has('dev') || Q.has('unlockall') });
 }
 
 async function startRun({ classId, stageId, input }) {
@@ -79,14 +85,13 @@ async function startRun({ classId, stageId, input }) {
   });
   sim.bus.on('choice:made', () => { if (sim.state === 'playing') { game.screens.clear(); game.hud.setChoosing(false); game.gesture?.setMenu?.(false); } });
   sim.bus.on('run:end', (r) => setTimeout(() => endRun(r), r.victory ? 1600 : 1100));
-  const st = data.story?.stages?.[stageId] || {};
-  const line = (l) => (typeof l === 'string' ? l : l[input] || l.keyboard || l.gesture || '');
+  const seen = save.clearedStages.includes(stageId);   // 通關過：只播 introShort 一句
   game.hud.splash(sim.stage.name || stageId, '#ffd36b');
-  game.hud.storyLines((st.intro || st.pre || []).map(line), 2.4, 1.7);   // 標題淡出後逐句出現（鍵盤／手勢用不同文案）
+  game.hud.storyLines(introLines(data.story, stageId, { input, classId, seen }), 2.4, 1.7);   // 依職業、手勢／鍵盤挑句；教學句停 3.5 秒
   sim.bus.on('boss:defeated', (e) => {
     game.slowmo = 1.2;                                             // 魔王倒下：1.2 秒慢動作
     game.bossFocus = { x: e.x, z: e.z, t: 0 };                     // 鏡頭緩轉 0.45 秒對準倒下的魔王，保證看得到
-    game.hud.storyLines((st.outro || []).map(line), 2.2, 1.0);
+    game.hud.storyLines(outroLines(data.story, stageId, { input, classId }), 2.2, 1.0);
   });
   if (input === 'gesture') await startGesture(classId);
   else stopGesture();
@@ -96,9 +101,11 @@ function endRun(result) {
   if (game.sim?.result !== result) return;
   let metaOut = { levelsGained: 0, newUnlocks: [] };
   if (!Q.has('stress')) game.store.update((s) => { metaOut = applyRunResult(s, result, game.data); });
+  game.pendingClassUnlock = metaOut.newUnlocks?.find((u) => game.data.classes.has(u)) || null;
+  const rc = game.runConfig || {}, story = game.data.story, stInfo = game.data.stages.get(result.stage);
   window.__lastResult = { ...result, perf: game.perf.report() };
   game.hud.setChoosing(false);
-  game.screens.showResult({ ...result, outro: (game.data.story?.stages?.[result.stage]?.outro || []).filter((l) => typeof l === 'string') }, metaOut, (again) => {
+  game.screens.showResult({ ...result, outro: result.victory ? outroLines(story, result.stage, rc) : [defeatLine(story, { chapter: stInfo?.chapter ?? 0, vars: result.bossTime && result.time < result.bossTime ? { time: `${Math.floor(result.time / 60)}:${String(Math.floor(result.time % 60)).padStart(2, '0')}`, toBoss: Math.round(result.bossTime - result.time) } : {} })].filter(Boolean) }, metaOut, (again) => {
     if (again === 'next' && result.nextStage) startRun({ ...game.runConfig, stageId: result.nextStage });
     else if (again) startRun(game.runConfig);
     else { game.sim = null; game.view.detach(); showTown(); }

@@ -1,3 +1,4 @@
+import { ToastQueue, bossToast, eventToast } from '../story/storyRuntime.js';
 // HUD：血量、經驗、計時、技能欄冷卻、能量、魔王血條、受擊方向、背後來襲箭頭、雷達、傷害數字。
 // DOM 只在數值改變時更新；箭頭／雷達／傷害數字畫在一張 2D 疊加畫布。UI／UX 部之後可以整個換掉，只要吃同樣的 snapshot。
 const $ = (s, r = document) => r.querySelector(s);
@@ -30,7 +31,7 @@ export class Hud {
       splash: $('.splash', root), story: $('.story', root), toast: $('.toast', root), hurt: $('.hurt', root), overlay: $('.overlay', root), cross: $('.crosshair', root),
     };
     this.ctx = this.el.overlay.getContext('2d');
-    this.last = {}; this.hurtA = 0; this.hurtFrom = null; this.toastT = 0;
+    this.last = {}; this.hurtA = 0; this.hurtFrom = null; this.toastT = 0; this.tq = new ToastQueue(); this.surgeUntil = 0;
     addEventListener('resize', () => this.resize()); this.resize();
   }
   resize() { this.el.overlay.width = innerWidth; this.el.overlay.height = innerHeight; }
@@ -43,8 +44,11 @@ export class Hud {
     this.last = {};
     const b = sim.bus;
     b.on('player:hurt', (e) => { this.hurtA = 0.8 * (this.settings.hurtVignette ?? 1); this.hurtFrom = e.fromX != null ? { x: e.fromX, z: e.fromZ } : null; });
+    const story = sim.data?.story;
+    b.on('boss:spawn', (e) => { const bt = bossToast(story, e.enemy, 'spawn'); if (bt) setTimeout(() => this.tq.push({ ...bt, keep: true }), 2700); });
+    b.on('boss:enrage', (e) => { const en = sim.enemies?.active?.find?.((x) => x.id === e.id); const bt = en && bossToast(story, en.def?.id || en.type, 'enrage'); if (bt) this.tq.push({ ...bt, tag: 'enrage', boss: e.id }); });
     b.on('boss:spawn', (e) => { this.el.toast.classList.remove('show'); this.toastT = 0; this.splash(`${e.name} 出現了！`, '#ff6a6a', 'boss'); this.root.classList.add('boss-intro'); setTimeout(() => this.root.classList.remove('boss-intro'), 2600); });
-    b.on('elite:spawn', (e) => this.toast(`⚠️ 精英：${e.name}`));
+    b.on('elite:spawn', (e) => this.toast(`⚠️ 精英：${e.name}`, undefined, 2));
     b.on('chest:open', (e) => {
       // 同一張卡連升多級合併成「Lv1→4」
       const byId = new Map(); for (const u of e.upgrades || []) { const o = byId.get(u.id); if (o) o.to = u.level; else byId.set(u.id, { u, from: u.level - 1, to: u.level }); }
@@ -52,7 +56,7 @@ export class Hud {
       const head = { bronze: '🟫 銅寶箱', silver: '⬜ 銀寶箱', gold: '🟨 金寶箱', boss: '👑 魔王大寶箱' }[e.quality] || '🎁 寶箱';
       const body = [e.evolution ? `${e.evolution.icon} 進化！${e.evolution.name}` : '', ups ? `升級 ${ups}` : '', e.item ? `裝備：${e.item.name}` : '', `+${e.gold} 金幣`].filter(Boolean).join('　');
       if (e.quality === 'boss') { setTimeout(() => this.chestBanner(head, body), 1800); return; }   // 先讓「擊敗 XXX！」大字出完
-      this.toast(`${head}｜${body}`, e.quality === 'gold' ? 4 : 3);
+      this.toast(`${head}｜${body}`, e.quality === 'gold' ? 4 : 3, 2, true);
     });
     b.on('event:cleared', (e) => this.toast(`✅ ${e.name || '事件'}完成！掉落${{ bronze: '銅', silver: '銀', gold: '金' }[e.quality] || ''}寶箱`, 3));
     b.on('reward:guarantee', () => this.toast('✨ 升級球出現了！', 2));
@@ -60,11 +64,14 @@ export class Hud {
     b.on('boss:enrage', () => this.splash('魔王狂暴了！', '#ff4a4a'));
     b.on('boss:summon', () => this.toast('👑 魔王召喚了手下！', 1.8));
     b.on('event:spawn', (e) => {
-      if (e.kind === 'altar') this.toast('✨ 前方出現回復祭壇');
+      const st = eventToast(story, e.kind);   // 劇情部的一句話取代「名稱：說明」，不出兩則
+      if (st) this.toast(`${st.priority >= 3 ? '❗' : '✨'} ${st.text}`, undefined, st.priority);
+      else if (e.kind === 'altar') this.toast('✨ 前方出現回復祭壇', undefined, 1);
       else if (e.name) this.toast(`❗ ${e.name}${e.desc && !e.fallback ? `：${e.desc}` : ''}`, 3.2);
     });
     b.on('reward:phase', () => this.toast('✨ 魔王掉落升級球！', 2.5));
-    b.on('wave:surge', (e) => this.toast(e?.mini ? '⚠️ 一群怪物從前方衝過來！' : '⚠️ 怪物大舉湧來！', 2.5));
+    b.on('wave:surge', (e) => { this.surgeUntil = (sim.time || 0) + (e?.duration || 12); });
+    b.on('wave:surge', (e) => this.toast(e?.mini ? '⚠️ 一群怪物從前方衝過來！' : '⚠️ 怪物大舉湧來！', 2.5, 3));
     b.on('event:chest', (e) => e.reason === 'first' && this.toast('🎁 前方出現寶箱！', 2.5));
     b.on('event:chest', (e) => e.reason === 'pre_boss' && this.toast('🎁 前方出現寶箱——魔王就要來了', 3));
     b.on('event:altar', (e) => this.toast(`💚 祭壇回復 ${e.heal} 生命`));
@@ -96,7 +103,8 @@ export class Hud {
   }
   // 開場劇情：一句一句淡入（用遊戲時間計，選卡／暫停時會停住）
   storyLines(lines = [], gap = 1.6, start = 1.2) {
-    this.storyQ = lines.map((t, i) => ({ t, at: start + i * gap, until: start + i * gap + gap - 0.15 + (i === lines.length - 1 ? 1.2 : 0) }));   // 一次一句，最後一句多停一下
+    // 行可以是字串或 {text, hold}（劇情部：教學句 hold 3.5 秒）
+    let at = start; this.storyQ = lines.map((l, i) => { const t = typeof l === 'string' ? l : l.text, g = typeof l === 'string' ? gap : l.hold ?? gap; const o = { t, at, until: at + g - 0.15 + (i === lines.length - 1 ? 1.2 : 0) }; at += g; return o; });   // 一次一句，最後一句多停一下
     this.storyT = 0; this.el.story.innerHTML = '';
   }
   tickStory(dt) {
@@ -109,7 +117,9 @@ export class Hud {
   }
   // 淡出淡入轉身：黑幕眨一下（0.18 秒）
   blink() { const b = this.root.querySelector('.blink'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
-  toast(text, sec = 2.2) { if (this.sim?.introHold > this.sim?.time) return; this.el.toast.textContent = text; this.el.toast.classList.add('show'); this.toastT = sec; }
+  // 劇情部建議：所有 toast 進同一個佇列，一次一則、間隔 2.5 秒、選卡／開場字幕時延後、過時的丟掉
+  toast(text, sec, priority = 2, keep = false) { if (this.sim?.introHold > this.sim?.time) return; this.tq?.push({ text, sec, priority, keep }); }
+  showToastItem(it) { const e = (t) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); this.el.toast.innerHTML = (it.speaker ? `<small class="spk">${e(it.speaker)}</small>` : '') + e(it.text); this.el.toast.classList.add('show'); this.toastT = it.left; }
 
   update(dt, view, aim) {
     const s = this.sim.snapshot(), L = this.last, el = this.el;
@@ -142,6 +152,8 @@ export class Hud {
     this.tickStory(dt);
     set('shield', !!this.sim.player.shield, (v) => this.root.classList.toggle('shielded', v));
     if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) el.toast.classList.remove('show'); }
+    const it = this.tq?.update(dt, { blocked: this.choosing || !!this.storyQ?.length || this.sim?.state !== 'playing', surge: (this.sim?.time || 0) < this.surgeUntil });
+    if (it) this.showToastItem(it);
     if (aim) { el.cross.style.left = `${aim.x * 100}%`; el.cross.style.top = `${aim.y * 100}%`; }
     this.drawOverlay(view);
   }

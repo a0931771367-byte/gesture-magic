@@ -33,7 +33,7 @@ export class Screens {
     }
     const sel = D.classes.get(s.selectedClass);
     const lastCleared = [...(D.stageOrder || [])].reverse().find((id) => s.clearedStages.includes(id));
-    const narr = D.story?.town?.[lastCleared || '_start'];
+    const narr = opts.townLines?.length ? opts.townLines.join('　') : D.story?.town?.[lastCleared || '_start'];
     const branches = D.branches?.length ? D.branches : [{ id: '_', name: '天賦', nodes: [...D.talents.values()] }];
     const capNeed = D.talentRules?.capstone_requires_points_in_branch ?? 15;
     const rarity = (id) => (D.equipment.rarities || []).find((x) => x.id === id);
@@ -198,7 +198,7 @@ export class Screens {
     const unlockNames = (meta.newUnlocks || []).map((u) => D.classes.get(u)?.name || D.stages.get(u)?.name || u);
     const el = this.mount(h(`<div class="screen result ui-block"><div class="card">
       <h2 class="${result.victory ? 'win' : 'lose'}">${result.victory ? '🏆 通關！' : '💀 倒下了…'}</h2>
-      ${result.victory && result.outro?.length ? `<div class="outro">${result.outro.map(esc).join('<br>')}</div>` : ''}
+      ${result.outro?.length ? `<div class="outro">${result.outro.map(esc).join('<br>')}</div>` : ''}
       ${!result.victory && result.bossTime ? (() => {
         const k = Math.min(1, result.time / result.bossTime), left = Math.max(0, Math.round(result.bossTime - result.time));
         return `<div class="prog"><div class="bar"><i style="width:${k * 100}%"></i><span class="boss" title="魔王">👑</span></div>

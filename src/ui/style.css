@@ -188,3 +188,5 @@ button.mini { padding: 3px 10px; font-size: .85rem; }
 
 #hud .story { top: 57%; }
 #hud .chestbanner { top: 18%; }
+
+#hud .toast .spk { display: block; font-size: .8rem; color: var(--gold); margin-bottom: 2px; }
