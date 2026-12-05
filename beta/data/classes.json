@@ -163,11 +163,11 @@
    "unlock": "c2_boss",
    "difficulty": 3,
    "stats": {
-    "max_hp": 115,
+    "max_hp": 125,
     "move_speed": 6.2,
-    "armor": 0.5,
+    "armor": 1.0,
     "crit": 0.12,
-    "regen": 0,
+    "regen": 0.1,
     "boss_damage": 0.5
    },
    "skills": [
@@ -176,16 +176,16 @@
      "name": "光之箭",
      "key": "LMB(hold)",
      "stats": {
-      "damage": 14,
+      "damage": 18,
       "damage_full": 78,
       "charge_time": 0.9,
       "cooldown": 0.25,
       "speed": 60,
       "range": 55,
-      "pierce": 0,
+      "pierce": 3,
       "pierce_full": 99
      },
-     "role": "蓄力線性增傷，拉滿變貫穿金箭（傷害 x5）"
+     "role": "蓄力線性增傷，未拉滿也能貫穿 3 隻，拉滿變無限貫穿金箭"
     }
    ]
   }
