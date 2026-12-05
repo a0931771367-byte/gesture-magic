@@ -126,7 +126,7 @@ export class GlowBatch {
 
 // 美術部：技能特效貼圖（投射物本體、爆炸閃光）。一張 4×3 格的加亮圖集 assets/fx/fx.png，1 個 draw call。
 // 圖集讀不到時整批不畫，原本的光點照常顯示，所以不影響遊戲。
-export const FX_CELL = { spiritfire: 0, lightning: 1, windblade: 2, ice: 3, meteor: 4, rift: 5, impact: 6, booger: 7, enemyshot: 8, seal: 9 };
+export const FX_CELL = { spiritfire: 0, lightning: 1, windblade: 2, ice: 3, meteor: 4, rift: 5, impact: 6, booger: 7, enemyshot: 8, seal: 9, holy: 10, lance: 11 };
 const SFX_VERT = /* glsl */`
 attribute vec4 aData; attribute vec2 aSize; attribute float aAlpha;
 uniform vec2 uGrid; varying vec2 vUv; varying float vA; varying float vNear;
