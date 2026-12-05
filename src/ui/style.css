@@ -216,3 +216,6 @@ button.mini { padding: 3px 10px; font-size: .85rem; }
 .screen.ending .skip { position: absolute; bottom: 18px; font-size: 13px; color: #aab; }
 @keyframes endIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .screen.ending.all .lines p { animation: none; opacity: 1; }
+
+/* 牧師合十示意圖（第一次成功放出聖光環就收起） */
+#gesture-hint .pray-tip{display:block;width:140px;margin:0 0 8px;border-radius:12px;background:rgba(10,14,24,.6);border:2px solid #ffe9a0;padding:4px}

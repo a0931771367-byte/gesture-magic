@@ -225,6 +225,12 @@ async function startGesture(classId) {
     game.gestureUi.host.hidden = false;
     document.getElementById('pip').hidden = false;
     game.inputMode = 'gesture';
+    // 第 8 輪：牧師第一次用手勢玩，手勢提示上方顯示合十示意圖，第一次放出聖光環才收起來（沒有圖就不顯示）
+    if (classId === 'priest' && !(game.store.get().taught || []).includes('priest:pray_img')) {
+      const img = document.createElement('img'); img.className = 'pray-tip'; img.src = 'assets/tutorial/pray.webp'; img.alt = '雙手合十、指尖朝上'; img.onerror = () => img.remove();
+      game.gestureUi.host.appendChild(img);
+      const off = game.sim?.bus.on('skill:cast', (e) => { if (e.skill !== 'holy' || e.source !== 'gesture') return; img.remove(); off?.(); game.store.update((sv) => { sv.taught = [...new Set([...(sv.taught || []), 'priest:pray_img'])]; }); });
+    }
     camDone();
   } catch (e) {
     console.warn('[gesture] 啟動失敗，改用鍵盤', e);
