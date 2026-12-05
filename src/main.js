@@ -70,7 +70,7 @@ function showTown() {
 
 async function startRun({ classId, stageId, input }) {
   const { data, store } = game;
-  game.runConfig = { classId, stageId, input }; game.bossFocus = null; game.slowmo = 0;
+  game.runConfig = { classId, stageId, input }; game.camWait = false; clearTimeout(game.camT);   // 上一局等攝影機的計時不帶到這局 game.bossFocus = null; game.slowmo = 0;
   game.screens.clear();
   const save = store.get();
   const sim = new Sim({ data, classId, stageId, metaMods: metaMods(save, data, classId), seed: Q.has('seed') ? qn('seed') : undefined });
@@ -140,14 +140,15 @@ function endRun(result) {
   if (defeat) game.lastDefeat = defeat;
   // 第 6 輪：按「下一關」直接走的人也看得到艾德的串場句與新夥伴加入句
   const edLines = result.victory ? [...(metaOut.newUnlocks || []).map((u) => story?.classes?.[u]?.unlock).filter(Boolean), pickLine(story?.town?.[result.stage], 'keyboard', rc.classId)].filter(Boolean) : [];
-  if (edLines.length) game.store.update((s) => { s.storySeenTown = [...new Set([...(s.storySeenTown || []), result.stage])]; });   // 結算看過艾德這句，回城就改抽 repeat，不讀兩次
   const ending = result.victory ? endingLines(story, { stageId: result.stage, firstClear }) : [];
+  if (edLines.length && !ending.length) { game.store.update((s) => { s.storySeenTown = [...new Set([...(s.storySeenTown || []), result.stage])]; }); game.pendingClassUnlock = null; }   // 結算真的顯示了艾德句（和夥伴加入句）才記看過，回城不再整段重讀
+  const rcNow = { ...rc, input: game.inputMode || rc.input };   // 攝影機失敗退回鍵盤的人，看鍵盤版句子
   const show = () => game.screens.showResult({ ...result, edLines: ending.length ? [] : edLines, outro: ending.length ? [] : result.victory ? outroLines(story, result.stage, rc) : [defeat].filter(Boolean) }, metaOut, (again) => {   // 播過全螢幕結局：結算只留數據，不再重讀
     if (again === 'next' && result.nextStage) startRun({ ...game.runConfig, stageId: result.nextStage });
     else if (again) startRun(game.runConfig);
     else { game.sim = null; game.view.detach(); showTown(); }
   });
-  if (ending.length) game.screens.showEnding([...outroLines(story, result.stage, rc), ...ending], show);   // 劇情部 v8：第一次打倒最終魔王＝全螢幕逐句結局，任何鍵／點擊跳過，播完才進結算
+  if (ending.length) game.screens.showEnding([...outroLines(story, result.stage, rcNow), ...ending], show);   // 劇情部 v8：第一次打倒最終魔王＝全螢幕逐句結局，任何鍵／點擊跳過，播完才進結算
   else show();
 }
 
@@ -205,9 +206,9 @@ async function startGesture(classId) {
   const loader = gestureModules['./gesture/index.js'];
   if (!loader) { game.hud.notice('手勢模組還沒整合，先用鍵盤滑鼠玩'); return; }
   // 等攝影機權限／模型：遊戲先停住（最多 15 秒），提示一直掛著，不讓站在遠處的手勢玩家白白挨打
-  game.camWait = true; const camT = setTimeout(() => { game.camWait = false; }, 15000);
+  clearTimeout(game.camT); game.camWait = true; const camT = game.camT = setTimeout(() => { if (game.camT === camT) { game.camWait = false; game.hud.notice('攝影機還在準備，先用鍵盤也可以'); } }, 15000);
   game.hud.tq?.push({ text: '📷 正在開啟攝影機，請按「允許」…', sec: 4.5, priority: 3, keep: true, tag: 'cam' });
-  const camDone = () => { clearTimeout(camT); game.camWait = false; game.hud.dropToast('cam'); };
+  const camDone = () => { if (game.camT !== camT) return; clearTimeout(camT); game.camT = null; game.camWait = false; game.hud.dropToast('cam'); };   // 已經換局就不動新局的狀態
   try {
     const mod = await loader();
     const video = document.getElementById('video');
