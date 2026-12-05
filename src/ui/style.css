@@ -205,3 +205,10 @@ button.mini { padding: 3px 10px; font-size: .85rem; }
 /* 第 6 輪：結算畫面的艾德串場句 */
 .result .edres { margin: 10px 0 4px; padding: 8px 12px; border-left: 3px solid #ffd36b; background: rgba(255,211,107,.08); text-align: left; font-size: 15px; line-height: 1.6; color: #f3e6c4; }
 .result .edres p { margin: 2px 0; }
+
+/* 劇情部 v8：終章結局全螢幕逐句 */
+.screen.ending { position: fixed; inset: 0; background: radial-gradient(ellipse at center, #141830, #000); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 1000; }
+.screen.ending .lines { max-width: 720px; padding: 0 24px; text-align: center; font-size: clamp(16px, 2.4vh, 22px); line-height: 1.75; color: #fff3d6; max-height: 86vh; overflow: hidden; }
+.screen.ending .lines p { margin: 0; opacity: 0; animation: endIn 1s ease forwards; }
+.screen.ending .skip { position: absolute; bottom: 18px; font-size: 13px; color: #aab; }
+@keyframes endIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

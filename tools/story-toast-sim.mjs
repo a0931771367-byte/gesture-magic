@@ -53,7 +53,7 @@ for (const [id, st] of Object.entries(waves.stages)) {
         const key = `${n++}`; const it = { ...ev.item, _k: key }; pushed.set(key, { t: t + (it.delay || 0), qt: q.t + (it.delay || 0), it }); q.push(it);
       }
       const frozen = choosing;
-      const s = q.update(frozen ? 0 : 0.05, { blocked: frozen || gameT < hold, surge: gameT < surgeUntil, onlyDanger: gameT < 7.6 });   // 開場字幕約 7.6 秒（3 句）：只出存活警告
+      const s = q.update(frozen ? 0 : 0.05, { blocked: frozen || gameT < hold, surge: gameT < surgeUntil, onlyDanger: gameT < 14.7 });   // 第一次玩的開場字幕最長約 14.7 秒（1 句＋2 步教學＋補 1 句）：只出存活警告
       if (s && process.env.D && id === process.env.D && seed === Number(process.env.S || 1) && t > bossT - 3 && t < bossT + 20) console.log('   ', t.toFixed(2), 'qt', q.t.toFixed(2), s.priority, s.text, s.resumed ? '(補)' : '');
       if (s) { if (!s.resumed && !s.reward && s.priority < 3) { const lt = lastText.get(s.text); if (lt != null && q.t - lt < 40) { row.dup++; if (process.env.U) console.log('  重複', id, s.text); } lastText.set(s.text, q.t); } for (const kk of [s._k, s._k2]) if (kk && !shown.has(kk)) shown.set(kk, q.t); if (gameT > bossT && s.text.includes('魔王就要來了')) row.preboss++; }
     }

@@ -124,6 +124,11 @@ describe('提示佇列', () => {
     q.drop('preboss'); expect(q.showing).toBe(null); q.suspend();
     expect(run(q, 10)).toHaveLength(0);
   });
+  it('town 句支援 byClass：選雷恩時不講「雷恩快撐不住了」', () => {
+    const a = townLines(story, { lastCleared: 'c3_s3', seenTown: [], classId: 'sword' }).lines[0];
+    const b = townLines(story, { lastCleared: 'c3_s3', seenTown: [], classId: 'mage' }).lines[0];
+    expect(a).not.toContain('雷恩快撐不住'); expect(b).toContain('雷恩');
+  });
   it('教學提示被打斷會補播，完整播完才回報', () => {
     const q = new ToastQueue(); const done = []; q.onDone = (it) => it.key && done.push(it.key);
     q.push({ text: '能量夠了！按空白鍵放隕石！', sec: 4.5, priority: 2.5, keep: true, key: 'mage:keyboard:meteor' });

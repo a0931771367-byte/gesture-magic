@@ -60,6 +60,7 @@ export class Hud {
       const head = { bronze: '🟫 銅寶箱', silver: '⬜ 銀寶箱', gold: '🟨 金寶箱', boss: '👑 魔王大寶箱' }[e.quality] || '🎁 寶箱';
       const body = [e.evolution ? `${e.evolution.icon} 進化！${e.evolution.name}` : '', ups ? `升級 ${ups}` : '', e.item ? `裝備：${e.item.name}` : '', `+${e.gold} 金幣`].filter(Boolean).join('　');
       if (e.quality === 'boss') { setTimeout(() => this.chestBanner(head, body), 1800); return; }   // 先讓「擊敗 XXX！」大字出完
+      if (!e.evolution && !ups && !e.item) { this.tq.push({ text: `${head}｜+${e.gold} 金幣`, sec: 1.2, priority: 1.5, life: 3, noResume: true }); return; }   // 只有金幣：一閃而過、不補播
       this.toast(`${head}｜${body}`, e.quality === 'gold' ? 4 : 3, e.evolution ? 2.6 : 2, true);   // 有進化的排在魔王台詞前
     });
     b.on('event:cleared', (e) => this.tq.push({ text: `✅ ${e.name || '事件'}完成！掉落${{ bronze: '銅', silver: '銀', gold: '金' }[e.quality] || ''}寶箱`, sec: 3, life: 20 }));
@@ -148,6 +149,8 @@ export class Hud {
   blink() { const b = this.root.querySelector('.blink'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
   // 劇情部建議：所有 toast 進同一個佇列，一次一則、間隔 0.7 秒、選卡／開場字幕時延後、過時的丟掉
   toast(text, sec, priority = 2, keep = false) { this.tq?.push({ text, sec, priority, keep }); }
+  /** 拿掉某個 tag 的提示；正在顯示的也一起收起來 */
+  dropToast(tag) { if (this.tq?.drop(tag)) { this.el.toast.classList.remove('show'); this.toastT = 0; } }
   /** 一定要讓玩家看到的系統提示（攝影機失敗等）：存活警告等級、不丟 */
   notice(text, sec = 4) { this.tq?.push({ text, sec, priority: 3, keep: true }); }
   showToastItem(it) { const e = (t) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); this.el.toast.innerHTML = (it.speaker ? `<small class="spk">${e(it.speaker)}</small>` : '') + e(it.text); this.el.toast.classList.add('show'); this.toastT = it.left; }
@@ -160,7 +163,7 @@ export class Hud {
     set('time', Math.floor(s.time), () => (el.timer.textContent = fmt(s.time)));
     set('kills', s.kills, (v) => (el.kills.textContent = `💀 ${v}`));
     set('hp', Math.ceil(s.hp) * 1000 + Math.ceil(s.shield || 0), () => { const v = Math.ceil(s.hp), sh = Math.ceil(s.shield || 0); el.hp.style.width = `${Math.max(0, v / s.maxHp * 100)}%`; el.hpTxt.textContent = `${Math.max(0, v)} / ${s.maxHp}${sh > 0 ? `  🛡${sh}` : ''}`; el.hp.parentElement.classList.toggle('low', v < s.maxHp * 0.3); });
-    set('energy', s.energy, (v) => { el.energyBar.style.width = `${v / s.energyMax * 100}%`; el.energyTxt.textContent = v >= s.energyMax ? '空白鍵施放！' : `${v}/${s.energyMax}`; el.energy.classList.toggle('full', v >= s.energyMax); });
+    set('energy', s.energy, (v) => { el.energyBar.style.width = `${v / s.energyMax * 100}%`; el.energyTxt.textContent = v >= s.energyMax ? (this.getInput?.() === 'gesture' ? '✊ 火球印握 2.5 秒！' : '空白鍵施放！') : `${v}/${s.energyMax}`; el.energy.classList.toggle('full', v >= s.energyMax); });
     for (const [id, c] of Object.entries(s.cooldowns)) {
       const e = this.skillEls.get(id); if (!e) continue;
       const k = c.max ? Math.min(1, c.cd / c.max) : 0;
@@ -193,8 +196,6 @@ export class Hud {
     if (this.toastT > 0) { this.toastT -= frozenNow ? 0 : gdt; if (this.toastT <= 0) el.toast.classList.remove('show'); }   // 暫停時提示和佇列一起停住
     const frozen = this.choosing || this.sim?.state !== 'playing';   // 選卡、暫停：佇列時間停住
     const it = this.tq?.update(frozen ? 0 : gdt, { blocked: frozen || this.sim?.introHold > this.sim?.time, surge: (this.sim?.time || 0) < this.surgeUntil, onlyDanger: !!this.storyQ });   // 開場字幕整段（含句間空檔）都只讓存活警告插進來
-    const sh = this.tq?.showing;   // 條件教學：完整顯示完才記成教過（被打斷會補播）
-    if (sh?.key && !sh.marked && sh.left <= 0.05) { sh.marked = true; this.onStoryDone?.(sh.key); }
     if (it) this.showToastItem(it);
     if (aim) { el.cross.style.left = `${aim.x * 100}%`; el.cross.style.top = `${aim.y * 100}%`; }
     this.drawOverlay(view);

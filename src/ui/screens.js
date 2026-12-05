@@ -16,6 +16,16 @@ export class Screens {
   clear() { this.layer?.remove(); this.layer = null; }
   mount(el) { this.clear(); this.layer = el; this.root.appendChild(el); return el; }
 
+  // 劇情部 v8：結局全螢幕逐句淡入（每句 2.2 秒），任何鍵／點擊跳過；播完自動進結算
+  showEnding(lines, done) {
+    const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    const el = this.mount(h(`<div class="screen ending ui-block"><div class="lines">${lines.map((l, i) => `<p style="animation-delay:${(i * 2.2).toFixed(1)}s">${esc(l)}</p>`).join('')}</div><div class="skip">按任意鍵或點一下跳過</div></div>`));
+    let over = false;
+    const finish = () => { if (over) return; over = true; clearTimeout(t); removeEventListener('keydown', finish); el.removeEventListener('pointerdown', finish); done(); };
+    const t = setTimeout(finish, lines.length * 2200 + 2500);
+    setTimeout(() => { if (!over) { addEventListener('keydown', finish); el.addEventListener('pointerdown', finish); } }, 800);   // 前 0.8 秒不吃按鍵，免得打魔王時按住的鍵直接跳過
+  }
+
   // ---------- 標題／城鎮 ----------
   showTown(opts = {}) {
     this.townOpts = opts;
@@ -43,7 +53,7 @@ export class Screens {
     const campNew = opts.campItems?.length > 1 ? opts.campItems[opts.campItems.length - 1] : null;
     const el = this.mount(h(`<div class="screen town ui-block">
       <div class="edbox">
-        <div class="edname">🧙 ${esc(D.story?.narrator || '老巫師・艾德')}</div>
+        <div class="edname">🥷 ${esc(D.story?.narrator || '老巫師・艾德')}</div>
         <div class="edline">「${esc(narr || '孩子，先暖暖身子吧。')}」</div>
         ${campNew ? `<div class="campnew">🏕️ 營地多了：${esc(campNew)}</div>` : ''}
       </div>

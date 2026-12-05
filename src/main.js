@@ -14,7 +14,7 @@ import { Screens } from './ui/screens.js';
 import { createSaveStore } from './meta/save.js';
 import { metaMods, applyRunResult } from './meta/meta.js';
 import { PerfMonitor } from './debug/perf.js';
-import { introLines, outroLines, endingLines, townLines, defeatLine, pendingTutorial, tutorialLines, triggerTutorials } from './story/storyRuntime.js';
+import { introLines, outroLines, endingLines, townLines, defeatLine, pendingTutorial, tutorialLines, triggerTutorials, pickLine } from './story/storyRuntime.js';
 
 const Q = new URLSearchParams(location.search);
 const qn = (k, d) => (Q.has(k) ? Number(Q.get(k)) : d);
@@ -37,6 +37,7 @@ async function boot() {
   game.store = createSaveStore();
   game.view = new GameView(document.getElementById('three'));
   game.hud = new Hud(document.getElementById('hud'));
+  game.hud.getInput = () => game.inputMode;
   game.screens = new Screens(ui, { data: game.data, store: game.store, onStart: startRun });
   addEventListener('keydown', () => game.gesture?.keyboardActivity?.());   // 手勢部：按鍵盤時停掉手勢的定速前進
   game.keyboard = createKeyboardInput({ bus: game.bus, getContext: () => ({
@@ -61,7 +62,7 @@ function showTown() {
   { const s0 = game.store.get(), add = [...game.data.classes.values()].filter((c) => c.unlock && s0.clearedStages.includes(c.unlock) && !s0.unlockedClasses.includes(c.id)).map((c) => c.id); if (add.length) game.store.update((s) => { s.unlockedClasses = [...s.unlockedClasses, ...add]; }); }
   const sv = game.store.get(), story = game.data.story;
   const lastCleared = [...(game.data.stageOrder || [])].reverse().find((id) => sv.clearedStages.includes(id));
-  const tl = townLines(story, { lastCleared, newClass: game.pendingClassUnlock, seenTown: sv.storySeenTown || [] });
+  const tl = townLines(story, { lastCleared, newClass: game.pendingClassUnlock, seenTown: sv.storySeenTown || [], classId: game.runConfig?.classId });
   game.pendingClassUnlock = null;
   game.store.update((s) => { s.storySeenTown = [...new Set([...(s.storySeenTown || []), tl.markSeen])]; });
   game.screens.showTown({ townLines: tl.lines, campItems: camp?.unlocked || [], gestureAvailable: Object.keys(gestureModules).length > 0, devUnlock: Q.has('unlockall'), dev: Q.has('dev') || Q.has('unlockall') });
@@ -100,7 +101,7 @@ async function startRun({ classId, stageId, input }) {
   const chap = data.story?.chapters?.[String(sim.stage.chapter ?? '')];
   const chapFirst = chap && [...data.stages.values()].find((s2) => s2.chapter === sim.stage.chapter)?.id === stageId;
   game.hud.splash(chapFirst ? `${chap.title}・${chap.subtitle}` : sim.stage.name || stageId, '#ffd36b');
-  if (chapFirst) setTimeout(() => game.sim === sim && game.hud.toast?.(`📍 ${sim.stage.name || stageId}`, 2.5), 1800);
+  if (chapFirst) setTimeout(() => game.sim === sim && game.hud.tq?.push({ text: `📍 ${sim.stage.name || stageId}`, sec: 2.5, life: 25 }), 1800);
   const fullIntro = introLines(data.story, stageId, { input, classId, seen });
   const tut0 = tutFor(input), firstTime = tut0.some((t) => /:0$/.test(t.key));
   const intro = fullIntro.slice(0, firstTime ? 1 : tut0.length ? 2 : 3);   // 這個職業的攻擊還沒教：劇情只留 1 句、馬上教攻擊；其他教學留 2 句
@@ -110,7 +111,8 @@ async function startRun({ classId, stageId, input }) {
     if (game.sim !== sim) return;
     const inp = game.inputMode, tut = tutFor(inp);
     game.hud.appendStory(tutorialLines(tut));
-    game.hud.appendStory(introLines(data.story, stageId, { input: inp, classId, seen }).slice(intro.length));   // 教完再補回剩下的劇情句（依實際輸入方式重挑，攝影機失敗就用鍵盤版）
+    const rest = introLines(data.story, stageId, { input: inp, classId, seen }).slice(intro.length);
+    game.hud.appendStory(tut.length ? rest.slice(-1) : rest);   // 教完只補最後一句（「快跑」這種開打前的句子打了 10 秒再出會出戲）；沒教學就全補（依實際輸入方式重挑）
     game.hud.setTriggers(triggerTutorials(data.story, { classId, input: inp, taught }));
   };
   sim.bus.on('boss:defeated', (e) => {
@@ -136,12 +138,16 @@ function endRun(result) {
   const defeat = result.victory ? '' : defeatLine(story, { chapter: stInfo?.chapter ?? 0, vars: bossAlive ? { bossHp: Math.max(1, Math.round(bossAlive.hp / bossAlive.maxHp * 100)) } : {}, last: game.lastDefeat });
   if (defeat) game.lastDefeat = defeat;
   // 第 6 輪：按「下一關」直接走的人也看得到艾德的串場句與新夥伴加入句
-  const edLines = result.victory ? [...(metaOut.newUnlocks || []).map((u) => story?.classes?.[u]?.unlock).filter(Boolean), story?.town?.[result.stage]].filter(Boolean) : [];
-  game.screens.showResult({ ...result, edLines, outro: result.victory ? [...outroLines(story, result.stage, rc), ...endingLines(story, { stageId: result.stage, firstClear })] : [defeat].filter(Boolean) }, metaOut, (again) => {
+  const edLines = result.victory ? [...(metaOut.newUnlocks || []).map((u) => story?.classes?.[u]?.unlock).filter(Boolean), pickLine(story?.town?.[result.stage], 'keyboard', rc.classId)].filter(Boolean) : [];
+  if (edLines.length) game.store.update((s) => { s.storySeenTown = [...new Set([...(s.storySeenTown || []), result.stage])]; });   // 結算看過艾德這句，回城就改抽 repeat，不讀兩次
+  const ending = result.victory ? endingLines(story, { stageId: result.stage, firstClear }) : [];
+  const show = () => game.screens.showResult({ ...result, edLines, outro: result.victory ? outroLines(story, result.stage, rc) : [defeat].filter(Boolean) }, metaOut, (again) => {
     if (again === 'next' && result.nextStage) startRun({ ...game.runConfig, stageId: result.nextStage });
     else if (again) startRun(game.runConfig);
     else { game.sim = null; game.view.detach(); showTown(); }
   });
+  if (ending.length) game.screens.showEnding([...outroLines(story, result.stage, rc), ...ending], show);   // 劇情部 v8：第一次打倒最終魔王＝全螢幕逐句結局，任何鍵／點擊跳過，播完才進結算
+  else show();
 }
 
 function pauseGame(reason) {
@@ -193,7 +199,10 @@ function wireCommands() {
 async function startGesture(classId) {
   const loader = gestureModules['./gesture/index.js'];
   if (!loader) { game.hud.notice('手勢模組還沒整合，先用鍵盤滑鼠玩'); return; }
-  game.hud.tq?.push({ text: '📷 正在開啟攝影機…可以先用鍵盤', sec: 4.5, priority: 3, keep: true, tag: 'cam' });   // 等攝影機權限／模型時畫面不空白
+  // 等攝影機權限／模型：遊戲先停住（最多 15 秒），提示一直掛著，不讓站在遠處的手勢玩家白白挨打
+  game.camWait = true; const camT = setTimeout(() => { game.camWait = false; }, 15000);
+  game.hud.tq?.push({ text: '📷 正在開啟攝影機，請按「允許」…', sec: 4.5, priority: 3, keep: true, tag: 'cam' });
+  const camDone = () => { clearTimeout(camT); game.camWait = false; game.hud.dropToast('cam'); };
   try {
     const mod = await loader();
     const video = document.getElementById('video');
@@ -210,10 +219,10 @@ async function startGesture(classId) {
     game.gestureUi.host.hidden = false;
     document.getElementById('pip').hidden = false;
     game.inputMode = 'gesture';
-    game.hud.tq?.drop('cam');
+    camDone();
   } catch (e) {
     console.warn('[gesture] 啟動失敗，改用鍵盤', e);
-    game.hud.tq?.drop('cam');
+    camDone();
     game.hud.notice('攝影機無法啟動，已切換成鍵盤滑鼠');
     game.inputMode = 'keyboard';
   }
@@ -246,7 +255,7 @@ function frame(now) {
       ps.yaw += d * Math.min(1, dt / Math.max(0.05, 0.45 - bf.t + dt) );
       if (bf.t >= 0.6) game.bossFocus = null;
     }
-    game.acc += dt * game.timeScale * (game.slowmo > 0 ? 0.3 : 1);
+    game.acc += game.camWait ? 0 : dt * game.timeScale * (game.slowmo > 0 ? 0.3 : 1);   // 等攝影機時遊戲停住
     const maxSteps = Math.ceil(game.timeScale) * 2 + 3;
     let steps = 0;
     while (game.acc >= STEP && steps < maxSteps) {

@@ -54,9 +54,9 @@ export function endingLines(story, { stageId, firstClear }) {
 }
 
 /** 城鎮旁白：解鎖職業那次＝unlock 句＋town 句都給；同一句看過就換 repeat 隨機句 */
-export function townLines(story, { lastCleared, newClass, seenTown = [], rand = Math.random }) {
+export function townLines(story, { lastCleared, newClass, seenTown = [], rand = Math.random, classId = 'mage' }) {
   const key = lastCleared || '_start';
-  const main = story?.town?.[key];
+  const main = pickLine(story?.town?.[key], 'keyboard', classId);   // town 句也支援 byClass（例如選雷恩時不講「雷恩快撐不住了」）
   const out = [];
   if (newClass && story?.classes?.[newClass]?.unlock) out.push(story.classes[newClass].unlock);
   if (main && (!seenTown.includes(key) || out.length)) out.push(main);
@@ -150,7 +150,7 @@ export class ToastQueue {
     if (s.left > 0.6 && !s.noResume && !seen) this.q.unshift({ ...s, at: this.t, resumed: true });
   }
   /** 拿掉某個 tag 的提示（例如魔王出場後「魔王就要來了」就不該再出） */
-  drop(tag) { const m = (x) => x.tag === tag || x.tag2 === tag; this.q = this.q.filter((x) => !m(x)); if (this.showing && m(this.showing)) this.showing = null; }
+  drop(tag) { const m = (x) => x.tag === tag || x.tag2 === tag; this.q = this.q.filter((x) => !m(x)); if (this.showing && m(this.showing)) { this.showing = null; return true; } return false; }   // 回傳 true＝正在顯示的被拿掉了（呼叫端要收起畫面）
   expired(x) { if (x.keep) return false; const w = x.life ?? this.wait[x.priority] ?? 5; return this.t - x.at > w; }
   /** 回傳這一 frame 要開始顯示的提示（或 null）。顯示由呼叫端負責；回傳物件的 left＝要停幾秒 */
   update(dt, { blocked = false, surge = false, onlyDanger = false } = {}) {
