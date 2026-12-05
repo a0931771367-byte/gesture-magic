@@ -151,8 +151,13 @@ export const ACTIVE_SKILLS = {
   //   full_charge_crit 拉滿必暴；mark_amp 標記易傷 4 秒（mark_spread 死亡時傳給附近）；rain_* 拉滿落點召喚箭雨；all_full_charge 每支都是金箭
   arrow: {
     cast(sim, st, { target, power = 1 }) {
-      const { dx, dz } = aimDir(sim, target), m = muzzle(sim);
+      let { dx, dz } = aimDir(sim, target); const m = muzzle(sim);
       const full = st.all_full_charge || power >= (st.full_charge_hold ? 0.85 : 0.98), pw = full ? 1 : power;
+      // v2.7 金箭輔助瞄準：魔王在準心 full_charge_aim_assist_deg 度以內就修正朝魔王飛
+      if (full && st.full_charge_aim_assist_deg) {
+        const b = sim.enemies.active.find((e) => e.boss && !e.dying);
+        if (b) { const v = aimDir(sim, b); if (Math.acos(Math.max(-1, Math.min(1, v.dx * dx + v.dz * dz))) <= st.full_charge_aim_assist_deg * Math.PI / 180) { dx = v.dx; dz = v.dz; } }
+      }
       const dmg = st.damage_full ? st.damage + (st.damage_full - st.damage) * pw : st.damage * (0.3 + 0.7 * pw);
       const sp = (st.speed || 60) * (0.6 + 0.4 * pw), n = Math.max(1, Math.round(st.projectiles || 1)), fan = (st.fan_deg ?? 15) * Math.PI / 180;
       const scatter = st.scatter_count && (full || (st.scatter_on_partial && pw >= 0.5));

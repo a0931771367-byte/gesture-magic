@@ -57,7 +57,8 @@
 - `boss_damage`：只對 boss:true 的敵人生效的傷害加成（mul），用來補單體弱的職業，不影響清怪。
 - 卡片解讀（程式部定、設計部同意）：`full_charge_hold`＝蓄到 85% 視為拉滿；`overheal_to_damage`＝滿血時每次吸血改為造成 6 倍吸血量的傷害；地雷＝只有沒打中的鼻屎變地雷，超過 mine_max 時最舊的先消失。
 - 弓箭手 `arrow`：`damage`＝最低蓄力傷害、`damage_full`＝拉滿傷害、中間線性；拉滿時 `pierce` 改用 `pierce_full`。
-- 隕石 `meteor`：`energy_cost` 能量，每擊殺 1 隻 +1。
+- 隕石 `meteor`：`energy_cost` 能量，每擊殺 1 隻 +1；`boss_damage_mul` 0.5＝對魔王只造成一半傷害（隕石是清怪大招，不該秒魔王）。
+- 弓箭手 `full_charge_aim_assist_deg`：拉滿的金箭若魔王在準心這個角度內，自動修正朝魔王飛。
 
 ### cards.json
 - `rules`：抽卡規則（文字＋數值），`owned_weight_mult` 等。

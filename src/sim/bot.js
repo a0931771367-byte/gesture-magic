@@ -41,6 +41,8 @@ export function createBot(sim, opts = {}) {
         let rd = 22;
         for (const e of sim.enemies.active) if (e.def.behavior === 'ranged') { const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < rd) { rd = d; tgt = e; } }
       }
+      // opts.bossFocus：魔王在場、身邊 5 公尺內沒有怪時，優先打魔王（比較像真人）
+      if (opts.bossFocus) { const b = sim.enemies.active.find((e) => e.boss && !e.dying); if (b && (!tgt || Math.hypot(tgt.x - p.x, tgt.z - p.z) > 5)) tgt = b; }
       let turn = 0;
       if (tgt) {
         const want = Math.atan2(-(tgt.x - p.x), -(tgt.z - p.z));

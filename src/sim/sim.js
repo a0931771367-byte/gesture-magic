@@ -222,6 +222,7 @@ export class Sim {
     if (p.stats.low_hp_damage && p.hp < p.maxHp * 0.4) amount *= 1 + p.stats.low_hp_damage;
     if (e.frozen > 0 && e.frozenAmp) amount *= 1 + e.frozenAmp;
     if (e.boss && p.stats.boss_damage) amount *= 1 + p.stats.boss_damage;   // 設計部 v2.5：職業對魔王加成
+    if (e.boss && src.skill) { const bm = this.skills.get(src.skill)?.stats.boss_damage_mul; if (bm != null) amount *= bm; }   // v2.7：招式對魔王倍率（隕石 0.5）
     if (e.markT > 0) amount *= 1 + e.markAmp;   // 弓箭手獵人標記：易傷
     if (src.status) this.applyStatus(e, src.status);
     // 設計部 v2.4 fatigue：魔王戰超過 start 秒後受傷每秒 +damage_taken_per_sec，上限 max_bonus
