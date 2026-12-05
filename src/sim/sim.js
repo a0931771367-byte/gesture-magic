@@ -338,8 +338,10 @@ export class Sim {
     this.stats.xpDropped = (this.stats.xpDropped || 0) + xp;
     this.dropGem(e.x, e.z, xp);
     // 升級保底：超過 max_seconds_without_levelup 秒沒升級，這隻掉升級球
-    const maxGap = cfg.no_downtime_rules?.max_seconds_without_levelup;
-    if (maxGap && !e.boss && this.time - Math.max(this.lastLevelUpAt ?? 0, this.lastPickT ?? 0) > maxGap && !this.levelOrbOut && !this.levelQueued && !this.pendingLevels && !this.chestQueue?.length && this.state === 'playing') { this.levelOrbOut = true; this.dropGem(e.x, e.z + 0.6, 0, 'level', { magnet: true }); this.bus.emit('reward:guarantee', {}); }
+    const nd0 = cfg.no_downtime_rules || {}, pj = nd0.levelup_pity_jitter;
+    if (this.pityGap == null && nd0.max_seconds_without_levelup) this.pityGap = nd0.max_seconds_without_levelup + (pj ? this.rng.range(pj[0], pj[1]) : 0);
+    const maxGap = this.pityGap;
+    if (maxGap && !e.boss && this.time - Math.max(this.lastLevelUpAt ?? 0, this.lastPickT ?? 0) > maxGap && !this.levelOrbOut && !this.levelQueued && !this.pendingLevels && !this.chestQueue?.length && this.state === 'playing') { this.levelOrbOut = true; this.pityGap = null; this.dropGem(e.x, e.z + 0.6, 0, 'level', { magnet: true }); this.bus.emit('reward:guarantee', {}); }
     if ((e.drops?.chest || (e.elite && !e.drops)) && !e.boss) this.dropGem(e.x + 0.8, e.z, 0, 'chest', { source: e.def.guardian ? 'guardian' : 'elite', quality: e.drops?.quality || (e.def.guardian ? 'boss' : 'bronze') });
     // 事件群組的最後一隻掉寶箱（設計部 fallback.drops_last）
     if (e.group) { const gr = this.groups?.get(e.group); if (gr && --gr.left <= 0) { this.groups.delete(e.group); if (gr.drops?.chest) { this.dropGem(e.x, e.z, 0, 'chest', { source: 'event', quality: gr.drops.quality || 'gold' }); this.bus.emit('event:cleared', { name: gr.name, quality: gr.drops.quality }); } } }
@@ -639,7 +641,7 @@ export class Sim {
   }
   // 升級：設計部 levelup_min_interval——連續升級時多的經驗先排隊，間隔到了才升下一級（避免一次跳兩級）
   tryLevelUp() {
-    const p = this.player, gap = this.cfg.no_downtime_rules?.levelup_min_interval ?? 0;
+    const p = this.player, gap = this.pickGap();
     while (p.xp >= p.xpNext) {
       if (gap && this.time - (this.lastLevelT ?? -99) < gap) return;
       if (this.sharedPick() && !this.pickReady(this.levelQueued)) { this.levelQueued = true; return; }
@@ -663,7 +665,7 @@ export class Sim {
     return ev;
   }
   openChest(g = {}, emit = true) {
-    if (g?.source !== 'boss') this.lastPickT = this.time;
+    if (g?.source !== 'boss') this.markPick();
     const evo = this.cards.availableEvolution();
     const [g0, g1] = this.cfg.chest_gold || [10, 20];
     const gold = Math.round(this.rng.range(g0, g1));
@@ -676,7 +678,7 @@ export class Sim {
     if (evo) this.cards.evolve(evo.id);
     const isBossChest = g?.source === 'boss';   // 魔王倒下 2.5 秒就結算：局內升級沒有意義，只給金幣與裝備
     if (!isBossChest && (!evo || Q?.evolution_guaranteed)) {
-      let n = Q?.upgrades;
+      let n = Q?.upgrades != null ? Q.upgrades + (g?.extraUpgrades || 0) : null;
       if (n == null) {   // 舊格式：一次升級 1/3/5 張（機率見 config.chest_choices）
         const ch = this.cfg.chest_choices || { 1: 1 };
         let r = this.rng.next(); n = 1;
@@ -717,16 +719,31 @@ export class Sim {
 
   // ---------- 升級選卡 ----------
   sharedPick() { return !!this.cfg.no_downtime_rules?.pick_screen_shared_interval || !!this.cfg.pick_screen_shared_interval; }
-  pickGap() { return this.cfg.no_downtime_rules?.levelup_min_interval ?? 0; }
+  // v3.16 levelup_min_interval_jitter：每次選卡後，下一次的下限 = 11 ± jitter（均勻）
+  pickGap() { return this.curGap ?? this.cfg.no_downtime_rules?.levelup_min_interval ?? 0; }
+  markPick() {
+    const nd = this.cfg.no_downtime_rules || {}, j = nd.levelup_min_interval_jitter || 0;
+    this.lastGapUsed = this.pickGap(); this.lastPickT = this.time;
+    this.curGap = (nd.levelup_min_interval ?? 0) + (j ? this.rng.range(-j, j) : 0);
+  }
+  bossAlive() { return this.enemies.active.some((e) => e.boss && !e.dying); }
   // queued＝這個獎勵之前被間隔擋過（排隊中）：v3.14 reward_pacing 要等 pace_interval（14 秒）才放，新來的只要硬下限（10 秒）
   pickReady(queued = false) {
     if (!this.sharedPick()) return true;
     const pace = this.cfg.no_downtime_rules?.reward_pacing?.pace_interval;
-    return this.time - (this.lastPickT ?? -99) >= (queued && pace ? Math.max(pace, this.pickGap()) : this.pickGap());
+    const usePace = queued && pace && !(this.cfg.no_downtime_rules?.reward_pacing?.boss_fight_bypass_pace && this.bossAlive());   // v3.16：魔王戰中只看硬下限
+    return this.time - (this.lastPickT ?? -99) >= (usePace ? Math.max(pace, this.pickGap()) : this.pickGap());
   }
   queueChest(g) {
     const q = (this.chestQueue ||= []), max = this.cfg.no_downtime_rules?.reward_pacing?.chest_queue_max;
-    if (max && q.length >= max) q[q.length - 1].push(g); else q.push([g]);
+    if (max && q.length >= max) {
+      const grp = q[q.length - 1];
+      if (this.cfg.no_downtime_rules?.reward_pacing?.chest_overflow === 'upgrade_quality') {   // v3.16：佇列滿了 → 最後一個寶箱升一級（銅→銀→金；金再 +1 次升級）
+        const last = grp[grp.length - 1], up = { bronze: 'silver', silver: 'gold' }[last.quality];
+        if (up) last.quality = up; else last.extraUpgrades = (last.extraUpgrades || 0) + 1;
+        this.bus.emit('chest:upgraded', { quality: last.quality });
+      } else grp.push(g);
+    } else q.push([g]);
   }
   // v3.14 flush_on_boss_spawn：魔王出場演出完，把排隊的寶箱一次開完（合成一個畫面）
   flushChests() {
@@ -735,7 +752,7 @@ export class Sim {
     all.length > 1 ? this.openChests(all) : this.openChest(all[0]);
   }
   openChoice() {
-    this.lastPickT = this.time;
+    this.markPick();
     this.choice = { options: this.cards.roll(), level: this.player.level - this.pendingLevels + 1 };
     this.state = 'levelup';
     this.bus.emit('choice:open', this.choice);
