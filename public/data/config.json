@@ -123,7 +123,7 @@
  ],
  "no_downtime_rules": {
   "max_seconds_without_reward": 30,
-  "max_seconds_without_levelup": 40,
+  "max_seconds_without_levelup": 25,
   "min_enemies_on_field": 25,
   "min_enemies_curve": [
    [
@@ -164,6 +164,11 @@
   "pick_screen_shared_interval": true,
   "chest_queue_merge": 2,
   "boss_reward_max_gap": 20,
+  "reward_pacing": {
+   "pace_interval": 14,
+   "chest_queue_max": 2,
+   "flush_on_boss_spawn": true
+  },
   "boss_min_enemies": 15
  }
 }

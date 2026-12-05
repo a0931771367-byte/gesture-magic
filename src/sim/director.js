@@ -128,6 +128,7 @@ export class Director {
           m.maxHp = Math.max(1, Math.round(m.maxHp * mul)); m.hp = m.maxHp; m.hpScale = mul;
         }
         if (m) { m.drops = e.drops || m.def.drops; sim.bus.emit(e.type === 'boss' ? 'boss:spawn' : 'elite:spawn', { id: m.id, enemy: e.enemy, name: m.def.name, x: m.x, z: m.z }); }
+        if (m && e.type === 'boss' && sim.cfg.no_downtime_rules?.reward_pacing?.flush_on_boss_spawn) sim.later(2.5, () => { sim.flushPending = true; });   // 演出完：等到 10 秒硬下限就一次開完
         if (e.type === 'boss' && sim.cfg.pre_boss_heal) sim.healPlayer(sim.player.maxHp * sim.cfg.pre_boss_heal, { src: 'boss' });
       } else if (e.type === 'event') sim.spawnEvent(e.kind, e);
       else if (e.type === 'chest') { const p = sim.player; sim.dropGem(p.x - Math.sin(p.yaw) * 5, p.z - Math.cos(p.yaw) * 5, 0, 'chest', { source: e.reason || 'event', quality: e.quality || null }); sim.bus.emit('event:chest', { reason: e.reason, quality: e.quality }); }

@@ -133,11 +133,11 @@
    "unlock": "c1_boss",
    "difficulty": 1,
    "stats": {
-    "max_hp": 115,
+    "max_hp": 125,
     "move_speed": 6.6,
-    "armor": 0,
+    "armor": 0.5,
     "crit": 0.08,
-    "regen": 0.3,
+    "regen": 0.5,
     "boss_damage": 0.5
    },
    "skills": [
@@ -222,6 +222,24 @@
       "seal_hold_time": 0.4
      },
      "role": "雙手合十，以自己為中心擴散聖光：傷害周圍的怪並擊退，每打中 1 隻回 1 HP（每次上限 8＋基礎 2）"
+    },
+    {
+     "id": "lance",
+     "name": "聖光矛",
+     "seals": [
+      "pray_push"
+     ],
+     "key": "RMB",
+     "stats": {
+      "damage": 70,
+      "cooldown": 3.0,
+      "width": 1.6,
+      "speed": 40,
+      "range": 30,
+      "pierce": 99,
+      "boss_damage_mul": 1.3
+     },
+     "role": "合十後雙手往前推，往前方射出貫穿聖光矛；補牧師的遠程和打魔王"
     }
    ]
   }

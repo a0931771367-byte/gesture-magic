@@ -173,6 +173,13 @@ export const ACTIVE_SKILLS = {
       }
     },
   },
+  // 🔱 聖光矛（牧師第二招，v3.14）：往目標方向射出貫穿的光矛（width 寬、range 射程）；boss_damage_mul 在 sim.damageEnemy 套
+  lance: {
+    cast(sim, st, { target }) {
+      const { dx, dz } = aimDir(sim, target), m = muzzle(sim);
+      sim.spawnProjectile({ skill: 'lance', x: m.x, z: m.z, y: 1.2, vx: dx * (st.speed || 40), vz: dz * (st.speed || 40), damage: st.damage, size: Math.max(0.6, (st.width || 1.6) / 2), pierce: st.pierce ?? 99, maxDist: st.range || 30, knock: 6, life: 1.5, angle: ang(dx, dz) });
+    },
+  },
   // ✨ 聖光環（牧師）：以自己為中心擴散，傷害並擊退周圍的怪；回血 = heal_base + min(heal_cap, 命中數×heal_per_hit)
   //   smite_*：同時射光矛打 20m 內血量最高的怪（進化 smite_aoe_radius 落點爆炸、smite_kill_heal 擊殺回血）
   //   zone_*：留下聖域（zone_follow 跟著走、zone_radius_mul、zone_slow）；echo：秒數後原地再放一次 50% 傷害、不回血

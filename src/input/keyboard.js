@@ -47,7 +47,7 @@ export function createKeyboardInput({ bus, element = window, getContext }) {
   function onDown(e) {
     if (e.target.closest?.('.ui-block')) return;
     mouse = norm(e);
-    if (e.button === 2) { dragging = { x: e.clientX }; return; }
+    if (e.button === 2) { dragging = { x: e.clientX, x0: e.clientX, t0: performance.now() }; return; }
     if (e.button !== 0) return;
     const c = ctx(), id = primary();
     if (!id || c.state !== 'playing') return;
@@ -66,7 +66,12 @@ export function createKeyboardInput({ bus, element = window, getContext }) {
     if (riftPath) { const l = riftPath[riftPath.length - 1]; if (Math.hypot(mouse.x - l.x, mouse.y - l.y) > 0.01) riftPath.push({ ...mouse }); bus.emit({ type: 'charge', skill: 'rift', path: riftPath, source: 'keyboard' }); }
   }
   function onUp(e) {
-    if (e.button === 2) { dragging = null; return; }
+    if (e.button === 2) {
+      // 牧師：右鍵「點一下」（沒拖曳）＝聖光矛；拖曳仍是轉向
+      const d = dragging; dragging = null;
+      if (d && Math.abs(e.clientX - d.x0) < 8 && performance.now() - d.t0 < 350 && ctx().state === 'playing' && skillIds().some((s) => s.id === 'lance')) cast('lance');
+      return;
+    }
     if (e.button !== 0) return;
     holdFire = false;
     if (charge) {

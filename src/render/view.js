@@ -6,7 +6,7 @@ import { BillboardBatch, GlowBatch, SpriteFXBatch, FX_CELL } from './billboards.
 import { buildCamp } from './camp.js';
 import { Effects } from './fx.js';
 
-const SKILL_COLOR = { fire: 0xff8a3a, lightning: 0xcfe3ff, wind: 0x9fffd0, ice: 0x9fe6ff, meteor: 0xcfe8ff, rift: 0xd8b4ff, rift_wave: 0xd8b4ff, parry: 0xfff0c0, booger: 0x9be15d, poison: 0xb07aff, arrow: 0xffe27a, arrow_rain: 0x7ff0ff, orbit_orbs: 0xc89bff, wisp: 0x9fffe8, holy_aura: 0xfff0a0, holy: 0xfff3b0, holy_smite: 0xfff7d0, thundercloud: 0xcfe3ff, enemy_shot: 0xff4a6a, boss_shot: 0xff3aa0 };
+const SKILL_COLOR = { fire: 0xff8a3a, lightning: 0xcfe3ff, wind: 0x9fffd0, ice: 0x9fe6ff, meteor: 0xcfe8ff, rift: 0xd8b4ff, rift_wave: 0xd8b4ff, parry: 0xfff0c0, booger: 0x9be15d, poison: 0xb07aff, arrow: 0xffe27a, arrow_rain: 0x7ff0ff, orbit_orbs: 0xc89bff, wisp: 0x9fffe8, holy_aura: 0xfff0a0, holy: 0xfff3b0, holy_smite: 0xfff7d0, lance: 0xfff3b0, thundercloud: 0xcfe3ff, enemy_shot: 0xff4a6a, boss_shot: 0xff3aa0 };
 export const EYE_HEIGHT = 1.65;
 const hashStr = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 100000; };
 const GEM_COLOR = { xp: new THREE.Color(0x5ae0ff), big: new THREE.Color(0xc58bff), gold: new THREE.Color(0xffd34a), heal: new THREE.Color(0x6aff8a), level: new THREE.Color(0xfff2a0) };
@@ -269,6 +269,7 @@ export class GameView {
         else if (pr.skill === 'booger') sf.push(pr.x, pr.y, pr.z, pr.size * 2.6, pr.size * 2.6, FX_CELL.booger, t * 4);
       }
       if (pr.skill === 'wind' || pr.skill === 'rift_wave') { const w = pr.size * 2, n = 5; const px = -pr.vz, pz = pr.vx, L = Math.hypot(px, pz) || 1; for (let i = 0; i < n; i++) { const o = (i / (n - 1) - 0.5) * w; g.push(pr.x + px / L * o, pr.y, pr.z + pz / L * o, 1.2, col); } }
+      else if (pr.skill === 'lance') { for (let i = 0; i < 6; i++) g.push(pr.x - pr.vx * 0.008 * i, pr.y, pr.z - pr.vz * 0.008 * i, 1.4 - i * 0.15, col); }   // 聖光矛：一道金白光束
       else if (pr.skill === 'arrow') { for (let i = 0; i < 4; i++) g.push(pr.x - pr.vx * 0.006 * i, pr.y, pr.z - pr.vz * 0.006 * i, pr.full ? 1.2 : 0.6, col); }
       else if (pr.skill === 'meteor') g.push(pr.x, pr.y, pr.z, 10, col);
       else g.push(pr.x, pr.y, pr.z, pr.size * (pr.owner === 'enemy' ? 2.2 : 2.6), col);

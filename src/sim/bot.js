@@ -61,7 +61,7 @@ export function createBot(sim, opts = {}) {
         if (s.cd > 0) continue;
         if (s.stats.energy && p.energy < s.stats.energy) continue;
         if (!tgt) break;
-        if (id === 'holy') { const near = sim.nearestEnemy(p.x, p.z, (s.stats.radius || 6) * 0.9); if (!near) break; }
+        if (id === 'holy') { const near = sim.nearestEnemy(p.x, p.z, (s.stats.radius || 6) * 0.9); if (!near) continue; }
         // 蓄力招（弓箭手）：要真的「拉」滿 charge_time 才放，不能每 0.25 秒射一發金箭
         // opts.partialCharge = [lo, hi]：模擬真人半蓄就放（蓄到 lo–hi 隨機）
         let power = 1;

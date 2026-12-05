@@ -252,7 +252,7 @@ function frame(now) {
   if (game.inputMode === 'gesture' && game.gesture) {
     const cr = !!game.store.get().settings.cruise; if (game.gesture.setCruise && game._cruise !== cr) { game._cruise = cr; game.gesture.setCruise(cr); }   // 第 8 輪：設定裡的定速前進開關
     // 牧師：把聖光環剩餘冷卻告訴手勢模組（冷卻中合十會保持住，冷卻一好就放）
-    if (game.sim?.skills?.has('holy')) game.gesture.tune?.({ cdLeft: game.sim.skills.get('holy').cd });
+    if (game.sim?.skills?.has('holy')) game.gesture.tune?.({ cdLeft: game.sim.skills.get('holy').cd, lanceCd: game.sim.skills.get('lance')?.cd ?? 0 });
     game.gesture.update(now);
     const gs = game.gesture.state; if (gs && game.gestureUi) { game.gestureUi.preview.draw(gs); game.gestureUi.hint.update(gs); }
   }

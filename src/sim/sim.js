@@ -201,11 +201,13 @@ export class Sim {
 
     if (!this.director.hasBoss && this.time >= this.duration) this.end(true);
     this.tryLevelUp();
+    if (this.levelQueued && this.state === 'playing') this.tryLevelUp();
+    if (this.flushPending && this.state === 'playing' && !this.pendingLevels && this.pickReady()) { this.flushPending = false; this.flushChests(); }   // v3.14：排隊中的升級到了間隔就放
     if (this.pendingLevels > 0 && !this.choice && this.state === 'playing' && !(this.introHold > this.time) && this.victoryAt == null && this.pickReady()) this.openChoice();
     // v3.8 pick_screen_shared_interval：排隊中的寶箱，等離上一個選卡／寶箱畫面滿間隔才開
-    if (this.chestQueue?.length && this.state === 'playing' && this.victoryAt == null && !this.pendingLevels && this.pickReady()) {
-      const m = nd?.chest_queue_merge;
-      if (m && this.chestQueue.length >= m) this.openChests(this.chestQueue.splice(0)); else this.openChest(this.chestQueue.shift());
+    if (this.chestQueue?.length && this.state === 'playing' && this.victoryAt == null && !this.pendingLevels && this.pickReady(true)) {
+      if (nd?.reward_pacing) { const grp = this.chestQueue.shift(); grp.length > 1 ? this.openChests(grp) : this.openChest(grp[0]); }   // v3.14：一次放一組（第 3 個以上已併進最後一組）
+      else { const m = nd?.chest_queue_merge, all = this.chestQueue.splice(0).flat(); if (m && all.length >= m) this.openChests(all); else { this.openChest(all.shift()); this.chestQueue.push(...all.map((g) => [g])); } }
     }
   }
 
@@ -337,7 +339,7 @@ export class Sim {
     this.dropGem(e.x, e.z, xp);
     // 升級保底：超過 max_seconds_without_levelup 秒沒升級，這隻掉升級球
     const maxGap = cfg.no_downtime_rules?.max_seconds_without_levelup;
-    if (maxGap && !e.boss && this.time - (this.lastLevelUpAt ?? 0) > maxGap && !this.levelOrbOut && this.state === 'playing') { this.levelOrbOut = true; this.dropGem(e.x, e.z + 0.6, 0, 'level', { magnet: true }); this.bus.emit('reward:guarantee', {}); }
+    if (maxGap && !e.boss && this.time - Math.max(this.lastLevelUpAt ?? 0, this.lastPickT ?? 0) > maxGap && !this.levelOrbOut && !this.levelQueued && !this.pendingLevels && !this.chestQueue?.length && this.state === 'playing') { this.levelOrbOut = true; this.dropGem(e.x, e.z + 0.6, 0, 'level', { magnet: true }); this.bus.emit('reward:guarantee', {}); }
     if ((e.drops?.chest || (e.elite && !e.drops)) && !e.boss) this.dropGem(e.x + 0.8, e.z, 0, 'chest', { source: e.def.guardian ? 'guardian' : 'elite', quality: e.drops?.quality || (e.def.guardian ? 'boss' : 'bronze') });
     // 事件群組的最後一隻掉寶箱（設計部 fallback.drops_last）
     if (e.group) { const gr = this.groups?.get(e.group); if (gr && --gr.left <= 0) { this.groups.delete(e.group); if (gr.drops?.chest) { this.dropGem(e.x, e.z, 0, 'chest', { source: 'event', quality: gr.drops.quality || 'gold' }); this.bus.emit('event:cleared', { name: gr.name, quality: gr.drops.quality }); } } }
@@ -358,7 +360,7 @@ export class Sim {
       // 正在選卡就直接收掉（魔王倒下的演出不能被選卡畫面蓋住；剩下的升級不再選）
       if (this.state === 'levelup') { this.choice = null; this.pendingLevels = 0; this.state = 'playing'; this.bus.emit('choice:made', { id: null }); }
       this.pendingLevels = 0;
-      if (this.chestQueue?.length) { const [g0, g1] = this.cfg.chest_gold || [10, 20]; dropGold += this.chestQueue.length * Math.round((g0 + g1) / 2) * 2; this.chestQueue.length = 0; }   // 第 7 輪：排隊沒開的寶箱折成金幣，併進魔王大寶箱
+      if (this.chestQueue?.length) { const [g0, g1] = this.cfg.chest_gold || [10, 20]; this.stats.chestsToGold = this.chestQueue.flat().length; dropGold += this.chestQueue.flat().length * Math.round((g0 + g1) / 2) * 2; this.chestQueue.length = 0; }   // 第 7 輪：排隊沒開的寶箱折成金幣，併進魔王大寶箱
       this.bus.emit('boss:defeated', { name: e.def.name, x: e.x, z: e.z });
       // 魔王大寶箱：倒下當下直接開（結算前最後一個高潮）
       if (e.drops?.chest || this.cfg.boss_chest) this.openChest({ source: 'boss', quality: e.drops?.quality || this.cfg.boss_chest || 'boss', extraGold: dropGold });
@@ -625,7 +627,7 @@ export class Sim {
     this.stats.lastActionT = this.time;
     if (g.kind === 'chest') {
       this.lastRewardT = this.time; this.stats.chestsOpened = (this.stats.chestsOpened || 0) + 1;
-      if (this.sharedPick() && (!this.pickReady() || this.pendingLevels > 0 || this.state !== 'playing')) { (this.chestQueue ||= []).push({ quality: g.quality, source: g.source }); this.bus.emit('chest:queued', { quality: g.quality, wait: Math.max(0, this.pickGap() - (this.time - (this.lastPickT ?? -99))) }); return; }
+      if (this.sharedPick() && (!this.pickReady() || this.pendingLevels > 0 || this.state !== 'playing')) { this.queueChest({ quality: g.quality, source: g.source }); this.bus.emit('chest:queued', { quality: g.quality, wait: Math.max(0, this.pickGap() - (this.time - (this.lastPickT ?? -99))) }); return; }
       return this.openChest(g);
     }
     if (g.kind === 'gold') { const v = Math.round(g.value * (p.stats.gold_gain || 1)); p.chestGold += v; this.bus.emit('gold:pickup', { value: v }); return; }
@@ -640,7 +642,8 @@ export class Sim {
     const p = this.player, gap = this.cfg.no_downtime_rules?.levelup_min_interval ?? 0;
     while (p.xp >= p.xpNext) {
       if (gap && this.time - (this.lastLevelT ?? -99) < gap) return;
-      if (this.sharedPick() && !this.pickReady()) return;
+      if (this.sharedPick() && !this.pickReady(this.levelQueued)) { this.levelQueued = true; return; }
+      this.levelQueued = false;
       p.xp -= p.xpNext; p.level++; this.pendingLevels++; this.lastLevelT = this.time; this.lastLevelUpAt = this.time; this.levelOrbOut = false;
       p.xpNext = xpForLevel(this.data.progression.xp_curve, p.level);
       this.stats.levelTimes.push(this.time);
@@ -715,7 +718,22 @@ export class Sim {
   // ---------- 升級選卡 ----------
   sharedPick() { return !!this.cfg.no_downtime_rules?.pick_screen_shared_interval || !!this.cfg.pick_screen_shared_interval; }
   pickGap() { return this.cfg.no_downtime_rules?.levelup_min_interval ?? 0; }
-  pickReady() { return !this.sharedPick() || this.time - (this.lastPickT ?? -99) >= this.pickGap(); }
+  // queued＝這個獎勵之前被間隔擋過（排隊中）：v3.14 reward_pacing 要等 pace_interval（14 秒）才放，新來的只要硬下限（10 秒）
+  pickReady(queued = false) {
+    if (!this.sharedPick()) return true;
+    const pace = this.cfg.no_downtime_rules?.reward_pacing?.pace_interval;
+    return this.time - (this.lastPickT ?? -99) >= (queued && pace ? Math.max(pace, this.pickGap()) : this.pickGap());
+  }
+  queueChest(g) {
+    const q = (this.chestQueue ||= []), max = this.cfg.no_downtime_rules?.reward_pacing?.chest_queue_max;
+    if (max && q.length >= max) q[q.length - 1].push(g); else q.push([g]);
+  }
+  // v3.14 flush_on_boss_spawn：魔王出場演出完，把排隊的寶箱一次開完（合成一個畫面）
+  flushChests() {
+    if (!this.chestQueue?.length || this.victoryAt != null) return;
+    const all = this.chestQueue.splice(0).flat();
+    all.length > 1 ? this.openChests(all) : this.openChest(all[0]);
+  }
   openChoice() {
     this.lastPickT = this.time;
     this.choice = { options: this.cards.roll(), level: this.player.level - this.pendingLevels + 1 };

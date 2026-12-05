@@ -926,3 +926,11 @@ test("牧師：冷卻中合十會保持住，冷卻好才放（不吃掉這次�
   for (const f of timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.6 }], { t0: fr.at(-1).t + 33 })) g.feed(f);
   assert.equal(ev.filter(e => e.type === "cast").length, 1, "冷卻好自動放");
 });
+
+test("牧師：合十後雙手往前推（手變大）＝聖光矛，沒推＝聖光環", () => {
+  const push = u => ({ cx: 0.5, cy: 0.5, s: 0.18 * (1 + 0.5 * u) }), pushL = u => ({ cx: 0.515, cy: 0.5, s: 0.18 * (1 + 0.5 * u) });
+  const a = run(timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.15 }, { R: "open", L: "open", Rpos: push, Lpos: pushL, secs: 0.3 }, { R: "open", L: "open", secs: 0.4 }]), { classId: "priest" });
+  assert.deepEqual(a.casts.map(c => c.skill), ["lance"]);
+  const b = run(timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 0.7 }, { R: "open", L: "open", secs: 0.3 }]), { classId: "priest" });
+  assert.deepEqual(b.casts.map(c => c.skill), ["holy"]);
+});
