@@ -211,7 +211,6 @@
   "boss_reward_max_gap": 20,
   "burst_rewards": {
    "sources": [
-    "elite",
     "treasure_imp",
     "boss_phase"
    ],

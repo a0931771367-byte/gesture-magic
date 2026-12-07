@@ -7,7 +7,7 @@
    "unlock": "start",
    "difficulty": 2,
    "stats": {
-    "max_hp": 120,
+    "max_hp": 130,
     "move_speed": 6.0,
     "armor": 0.5,
     "crit": 0.05,
@@ -255,7 +255,7 @@
    "unlock": "p_1",
    "difficulty": 1,
    "stats": {
-    "max_hp": 125,
+    "max_hp": 115,
     "move_speed": 5.9,
     "armor": 1.0,
     "crit": 0.05,
@@ -272,7 +272,7 @@
      ],
      "key": "LMB",
      "stats": {
-      "damage": 38,
+      "damage": 33,
       "cooldown": 0.8,
       "radius": 7.0,
       "knockback": 3,
