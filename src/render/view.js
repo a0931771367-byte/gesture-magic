@@ -1,5 +1,24 @@
 // GameView：把 sim 的狀態畫成 Three.js 畫面。只讀 sim，不改遊戲邏輯；特效靠訂閱 sim.bus 事件。
 import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { GPUParticles, GP } from './gpuparticles.js';
+// 美術部：調色（對比、飽和、暗角、法術色調脈衝）
+const GradeShader = {
+  uniforms: { tDiffuse: { value: null }, uTint: { value: new THREE.Color(1, 1, 1) }, uTintAmt: { value: 0 }, uContrast: { value: 1.06 }, uSat: { value: 1.1 }, uVig: { value: 0.28 }, uFlash: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec3 uTint; uniform float uTintAmt, uContrast, uSat, uVig, uFlash; varying vec2 vUv;
+  void main(){ vec4 c = texture2D(tDiffuse, vUv); vec3 col = c.rgb;
+    float l = dot(col, vec3(0.299, 0.587, 0.114));
+    col = mix(vec3(l), col, uSat); col = (col - 0.5) * uContrast + 0.5;
+    col = mix(col, col * uTint * 1.3 + uTint * 0.05, uTintAmt);
+    col += uTint * uFlash;
+    float v = smoothstep(0.85, 0.25, length(vUv - 0.5) * 1.2); col *= mix(1.0 - uVig, 1.0, v);
+    gl_FragColor = vec4(max(col, 0.0), c.a); }`,
+};
 import { buildWorld } from './world.js';
 import { buildEnemyAtlas } from './atlas.js';
 import { BillboardBatch, GlowBatch, SpriteFXBatch, FX_CELL } from './billboards.js';
@@ -52,7 +71,8 @@ export class GameView {
     this.shadows.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.shadows.frustumCulled = false; scene.add(this.shadows);
     this.glow = new GlowBatch(scene, 600);
     this.sfx = new SpriteFXBatch(scene, 256);   // 美術部技能貼圖（讀不到圖就不畫）
-    this.proc = new ProcFX(scene, 320); this.debris = new Debris(scene, 160);   // 美術部：程式畫的魔法陣／命中星／衝擊波、爆炸碎石
+    this.proc = new ProcFX(scene, 320); this.debris = new Debris(scene, 160);
+    this.gp = new GPUParticles(scene); this.burns = []; this.grade = { amt: 0, flash: 0, color: new THREE.Color(1, 1, 1) };   // GPU 粒子、地面持續燃燒、調色脈衝   // 美術部：程式畫的魔法陣／命中星／衝擊波、爆炸碎石
     // 經驗寶石
     this.gemMesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x3a5a90, emissiveIntensity: 0.8, flatShading: true }), 400);
     this.gemMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.gemMesh.frustumCulled = false; scene.add(this.gemMesh);
@@ -89,12 +109,12 @@ export class GameView {
     const b = sim.bus;
     this.offs = [
       b.on('fx:explode', (e) => { this.fx.explode(e.x, e.y, e.z, e.r, SKILL_COLOR[e.skill] ?? 0xffa040, Math.hypot(e.x - sim.player.x, e.z - sim.player.z)); this.sfx.flash(e.x, (e.y || 0) + 0.8, e.z, Math.min(9, (e.r || 2) * 1.6), e.skill === 'meteor' ? FX_CELL.seal : FX_CELL.impact, e.skill === 'meteor' ? 0.6 : 0.35); if (e.skill === 'meteor') this.addShake(0.6); this.juiceExplode(e); }),
-      b.on('fx:lightning', (e) => { this.fx.lightning(e.points, e.small); if (!e.small) this.addShake(0.15); for (const q of e.points) { this.proc.pop(q.x, 0.9, q.z, PCELL.flare, e.small ? 2.4 : 4.5, 0xcfe3ff, 0.22); this.proc.pop(q.x, 1.0, q.z, PCELL.star, e.small ? 1.6 : 3, 0xffffff, 0.16); this.proc.pop(q.x, 0.1, q.z, PCELL.shock, e.small ? 2.5 : 4.5, 0xbfdcff, 0.3, { flat: true, grow: 1.2 }); } if (!e.small) this.addKick(1.5); }),
+      b.on('fx:lightning', (e) => { this.fx.lightning(e.points, e.small); if (!e.small) this.addShake(0.15); for (const q of e.points) { this.proc.pop(q.x, 0.9, q.z, PCELL.flare, e.small ? 2.4 : 4.5, 0xcfe3ff, 0.22); this.proc.pop(q.x, 1.0, q.z, PCELL.star, e.small ? 1.6 : 3, 0xffffff, 0.16); this.proc.pop(q.x, 0.1, q.z, PCELL.shock, e.small ? 2.5 : 4.5, 0xbfdcff, 0.3, { flat: true, grow: 1.2 }); } if (!e.small) this.addKick(1.5); for (const q of e.points) { this.gp.emit(q.x, 0.4, q.z, { n: e.small ? 30 : 110, kind: GP.spark, color: 0xbfdcff, speed: e.small ? 9 : 16, up: 5, life: 0.7, size: 0.28, grav: 18, drag: 0.8 }); this.gp.emit(q.x, 1.5, q.z, { n: e.small ? 10 : 40, kind: GP.glow, color: 0x9fc4ff, speed: 3, life: 0.5, size: 0.9, spread: 1.5 }); } if (!e.small) this.gradePulse(0xb8d4ff, 0.25, 0.12); }),
       b.on('fx:ice', (e) => this.fx.iceWall(e.x, e.z, e.w, e.angle, sim.skillStats('ice')?.duration || 5)),
       b.on('fx:rift', (e) => { this.fx.rift(e.points); if (e.hits) this.addShake(0.12); }),
       b.on('fx:meteor_warn', (e) => { this.fx.meteorWarn(e.x, e.z, e.r, e.delay); this.magicCircles(e.x, e.z, e.r, e.delay, 0x9fd8ff, 3); }),
       b.on('fx:nova', (e) => this.fx.nova(e.x, e.z, e.r, e.color)),
-      b.on('zone:spawn', (z) => { if (z.kind === 'hazard') this.fx.hazard(z.x, z.z, z.r, Math.max(0.2, z.delay || 0.8)); else if (z.kind === 'fire') this.fx.fireZone(z.x, z.z, z.r, z.life); else if (z.kind === 'defend') this.fx.defendZone(z); else if (z.kind === 'mine' || z.kind === 'pool' || z.kind === 'rain' || z.kind === 'rift_linger' || z.kind === 'sanctum') this.fx.classZone(z); }),
+      b.on('zone:spawn', (z) => { if (z.kind === 'hazard') this.fx.hazard(z.x, z.z, z.r, Math.max(0.2, z.delay || 0.8)); else if (z.kind === 'fire') { this.fx.fireZone(z.x, z.z, z.r, z.life); this.burns.push({ x: z.x, z: z.z, r: z.r, color: 0xff6a1a, until: sim.time + z.life, rate: 90 + z.r * 50, height: 1.1, size: 1 }); } else if (z.kind === 'defend') this.fx.defendZone(z); else if (z.kind === 'mine' || z.kind === 'pool' || z.kind === 'rain' || z.kind === 'rift_linger' || z.kind === 'sanctum') this.fx.classZone(z); }),
       b.on('fx:holy', (e) => { this.fx.holyRing(e.x, e.z, e.r, e.echo ? 0.3 : 0.4); if (!e.echo) this.fx.particles.burst(e.x, 0.6, e.z, 0xfff3b0, 14, e.r * 1.6, 0.45, 0.5); }),   // 每 0.9 秒一次：只畫細光圈和低處光點，不鋪滿地面閃爍
       b.on('fx:smite', (e) => { for (let i = 0; i < 8; i++) this.fx.particles.burst(e.x, 6 - i * 0.75, e.z, 0xfff7d0, 2, 0.6, 0.35, 0.4); this.fx.ring(e.x, e.z, Math.max(1.2, e.r), 0xfff7d0, 0.35); if (e.r) this.fx.explode(e.x, 0.4, e.z, e.r, 0xfff3b0, Math.hypot(e.x - sim.player.x, e.z - sim.player.z)); this.magicCircles(e.x, e.z, Math.max(1.2, e.r || 1.2), 0.45, 0xffe9a0, 2, true); this.proc.pop(e.x, 1.2, e.z, PCELL.star, 2.6, 0xfff7d0, 0.2); }),
       b.on('player:heal', (e) => { if (e.value >= 2) this.fx.particles.burst(sim.player.x, 1.0, sim.player.z, 0x8affa0, Math.min(12, 3 + e.value), 1.5, 0.7, 0.5, -3); }),
@@ -110,6 +130,7 @@ export class GameView {
         this.fx.particles.burst(e.x, (e.y || 0) + 0.9, e.z, e.crit ? 0xffe066 : 0xffffff, e.crit ? 6 : 3, 4, 0.35, 0.4);
         if (e.crit) this.proc.pop(e.x, (e.y || 0) + 1.0, e.z, PCELL.star, 2.0, 0xfff1b0, 0.2, { grow: 1.1 });   // 爆擊：大星形火花
         else if (Math.random() < 0.5) this.proc.pop(e.x, (e.y || 0) + 1.0, e.z, PCELL.star, 1.0, 0xffffff, 0.12);
+        this.gp.emit(e.x, (e.y || 0) + 0.9, e.z, { n: e.crit ? 24 : 8, kind: GP.spark, color: e.crit ? 0xffe9a0 : 0xffffff, speed: 8, up: 3, life: 0.4, size: 0.22, grav: 16, drag: 1 });
         if (this.damageTexts.length < 60) this.damageTexts.push({ x: e.x, y: (e.y || 0) + 1.8, z: e.z, v: e.amount, crit: e.crit, t: 0 });
       }),
       b.on('enemy:die', (e) => {
@@ -118,6 +139,7 @@ export class GameView {
         if (this.corpses.length < 80 || e.boss) this.corpses.push({ ...e, def, t: 0 });
         if (e.boss) this.addShake(0.8);
         if (e.elite || e.boss) this.juiceKill(e, def);
+        else this.gp.emit(e.x, (e.y || 0) + 0.7, e.z, { n: 40, kind: GP.glow, color: def?.color || 0xffffff, speed: 5, up: 1.5, life: 0.6, size: 0.45, spread: 0.6, drag: 2 });
       }),
       b.on('player:hurt', (e) => { this.addShake(0.25); }),
       b.on('chest:open', () => this.fx.particles.burst(sim.player.x, 1, sim.player.z, 0xffd36b, 30, 6, 0.9, 0.8)),
@@ -147,6 +169,7 @@ export class GameView {
   }
   juiceExplode(e) {
     const r = e.r || 2, y = (e.y || 0) + 0.7, col = SKILL_COLOR[e.skill] ?? 0xffa040, big = e.skill === 'meteor';
+    this.gpExplode(e.x, e.z, r, big ? 0x4aa8ff : col, big);
     this.proc.pop(e.x, y, e.z, PCELL.burst, r * (big ? 2.2 : 1.5), col, big ? 0.3 : 0.2);
     this.proc.pop(e.x, y, e.z, PCELL.flare, r * (big ? 3.4 : 2), 0xffffff, big ? 0.35 : 0.22, { a: 0.8 });
     this.proc.pop(e.x, 0.12, e.z, PCELL.shock, r * 2.2, col, big ? 0.55 : 0.35, { flat: true, grow: 1.4 });
@@ -157,13 +180,33 @@ export class GameView {
       this.addKick(5); this.addHitStop(0.08);
     } else if (r >= 3) this.addKick(1.2);
   }
+  // GPU 粒子爆炸：火球翻滾往上、火花四射、煙往上冒，大的會在地上留一圈燃燒
+  gpExplode(x, z, r, color, big = false) {
+    const gp = this.gp;
+    if (big) {
+      gp.emit(x, 0.5, z, { n: 420, kind: GP.fire, color, dir: { x: 0, y: 1, z: 0 }, cone: 1.2, speed: 16, life: 1.2, size: 3, spread: r * 0.8, drag: 1.6, grav: 2 });
+      gp.emit(x, 0.4, z, { n: 260, kind: GP.fire, color: 0x6aa8ff, flat: true, speed: 24, life: 0.8, size: 2, spread: 1, drag: 2.8 });
+      gp.emit(x, 1, z, { n: 320, kind: GP.spark, color, speed: 26, up: 8, life: 1.3, size: 0.35, grav: 16, drag: 0.6 });
+      gp.emit(x, 2, z, { n: 90, kind: GP.smoke, color: 0x262830, speed: 4, up: 5, life: 3.2, size: 6, spread: r, drag: 0.8, grav: -0.6 });
+      this.burns.push({ x, z, r: r * 1.1, color, until: this.sim.time + 3, rate: 220, height: 2.2, size: 2.2 });
+      this.gradePulse(0x9ec8ff, 0.55, 0.35);
+    } else {
+      gp.emit(x, 0.6, z, { n: 30 + r * 18, kind: GP.fire, color, speed: 3 + r * 1.6, up: 3, life: 0.75, size: 1.3 + r * 0.35, spread: r * 0.4, drag: 2 });
+      gp.emit(x, 0.8, z, { n: 20 + r * 10, kind: GP.spark, color, speed: 10 + r * 2, up: 4, life: 0.8, size: 0.25, grav: 14, drag: 0.8 });
+      gp.emit(x, 1, z, { n: 6 + r * 3, kind: GP.smoke, color: 0x2e2e34, speed: 1.5, up: 2.5, life: 1.8, size: 2 + r * 0.6, spread: r * 0.5, drag: 0.8 });
+      if (r >= 2.5) this.burns.push({ x, z, r: r * 0.6, color, until: this.sim.time + 1.4, rate: 60 + r * 20, height: 0.9, size: 0.8 });
+    }
+  }
+  gradePulse(color, amt, flash = 0) { this.grade.color.set(color); this.grade.amt = Math.max(this.grade.amt, amt); this.grade.flash = Math.max(this.grade.flash, flash); }
   juiceKill(e, def) {
     const S = def?.size || (e.boss ? 4 : 2), y = (e.y || 0) + S * 0.5;
     this.proc.pop(e.x, y, e.z, PCELL.burst, S * 1.8, e.boss ? 0xffe9a0 : 0xffffff, 0.3);
     this.proc.pop(e.x, y, e.z, PCELL.star, S * 1.5, 0xffffff, 0.25, { grow: 1.3 });
     this.proc.pop(e.x, 0.12, e.z, PCELL.shock, S * 2.5, 0xffe9a0, 0.5, { flat: true, grow: 1.5 });
     this.debris.burst(e.x, S * 0.4, e.z, e.boss ? 30 : 8, e.boss ? 12 : 7, def?.color || 0x6a5a50, e.boss ? 1.8 : 1);
-    if (e.boss) { this.impactAt(e.x, y, e.z, { tint: '#fff0c0', strength: 1 }); this.addKick(7); this.addHitStop(0.15); }
+    this.gp.emit(e.x, y, e.z, { n: e.boss ? 900 : 160, kind: GP.glow, color: def?.color || 0xffffff, speed: e.boss ? 14 : 7, up: 2, life: e.boss ? 1.6 : 0.9, size: e.boss ? 1.1 : 0.6, spread: S * 0.6, drag: 1.4 });
+    this.gp.emit(e.x, y, e.z, { n: e.boss ? 400 : 60, kind: GP.spark, color: 0xfff0c0, speed: e.boss ? 24 : 12, up: 5, life: 1.1, size: 0.3, grav: 14, drag: 0.7 });
+    if (e.boss) { this.impactAt(e.x, y, e.z, { tint: '#fff0c0', strength: 1 }); this.addKick(7); this.addHitStop(0.15); this.gradePulse(0xffe0a0, 0.5, 0.4); }
     else { this.addKick(2); this.addHitStop(0.04); }
   }
   // 城鎮背景：白天的小村莊（序章之前的家），鏡頭緩慢環繞
@@ -224,7 +267,7 @@ export class GameView {
 
   render(dt, moving = 0, settings = {}) {
     const sim = this.sim; if (!sim || !this.ready) return;
-    const p = sim.player, cam = this.camera;
+    const p = sim.player, cam = this.camera; this.lastDt = dt;
     // 鏡頭：第一人稱，走路時輕微晃動；震動用平滑雜訊（幾個不同頻率的正弦相加），可在設定關閉
     this.bob += dt * 9 * moving;
     this.shake = Math.max(0, this.shake - dt * 1.8);
@@ -302,6 +345,19 @@ export class GameView {
 
     // 投射物、環繞光球、追蹤彈：加亮光點
     const g = this.glow; g.begin();
+    // GPU 粒子拖尾
+    this.trailT = (this.trailT || 0) + dt;
+    if (this.trailT > 1 / 40) {
+      const k = this.trailT * 40; this.trailT = 0;
+      for (const pr of sim.projectiles.active) {
+        const col = pr.owner === 'enemy' ? 0xff4a6a : SKILL_COLOR[pr.skill] ?? 0xffffff;
+        if (pr.skill === 'meteor') this.gp.emit(pr.x, pr.y, pr.z, { n: 30 * k, kind: GP.fire, color: 0x8fcaff, speed: 2, life: 0.7, size: 2.2, spread: 1.4, drag: 2 });
+        else if (pr.skill === 'fire') { this.gp.emit(pr.x, pr.y, pr.z, { n: 5 * k, kind: GP.fire, color: col, speed: 0.8, up: 0.8, life: 0.4, size: 0.7, spread: pr.size * 0.6, drag: 2 }); }
+        else if (pr.owner === 'enemy') this.gp.emit(pr.x, pr.y, pr.z, { n: 2 * k, kind: GP.glow, color: col, speed: 0.4, life: 0.3, size: 0.5, spread: 0.2 });
+        else this.gp.emit(pr.x, pr.y, pr.z, { n: 2 * k, kind: GP.glow, color: col, speed: 0.6, life: 0.35, size: 0.45, spread: pr.size * 0.5 });
+      }
+    }
+    for (let i = this.burns.length - 1; i >= 0; i--) { const B = this.burns[i]; if (sim.time > B.until) { this.burns.splice(i, 1); continue; } this.gp.burn(B.x, B.z, B.r, B.color, B.rate, dt, { height: B.height, size: B.size }); }
     const sf = this.sfx; sf.begin();
     for (const pr of sim.projectiles.active) {
       const col = SKILL_COLOR[pr.skill] ?? 0xffffff;
@@ -356,8 +412,33 @@ export class GameView {
 
     this.fx.update(dt, cam.position);
     this.proc.update(dt); this.debris.update(dt); this.impact.update(dt);
+    this.gp.setGain(this.autoLow ? fxk * 0.6 : fxk); this.gp.setViewport(this.renderer.getSize(this.tmpV2 || (this.tmpV2 = new THREE.Vector2())).y, cam.fov); this.gp.update(dt);
+    this.grade.amt = Math.max(0, this.grade.amt - dt * 0.9); this.grade.flash = Math.max(0, this.grade.flash - dt * 2.5);
     for (let i = this.damageTexts.length - 1; i >= 0; i--) { const d = this.damageTexts[i]; d.t += dt; d.y += dt * 1.6; if (d.t > 0.7) this.damageTexts.splice(i, 1); }
-    this.renderer.render(this.scene, cam);
+    this.present(cam, settings);
+  }
+  // 美術部：泛光後製（亮的特效往外暈開）。半解析度算，設定「泛光特效」可關；關掉時跟以前一樣直接畫。
+  present(cam, settings = {}) {
+    // 自動降畫質：連續 3 秒低於約 40fps 就先關泛光（舊電腦、內顯不會因為特效卡住）
+    this.slowT = Math.max(0, (this.slowT || 0) + (this.lastDt > 1 / 40 ? this.lastDt : -this.lastDt * 0.5));
+    if (this.slowT > 3) this.autoLow = true;
+    if (settings.bloom === false || this.autoLow) { this.renderer.render(this.scene, cam); return; }
+    const size = this.renderer.getSize(new THREE.Vector2());
+    if (!this.composer) {
+      this.composer = new EffectComposer(this.renderer);
+      this.renderPass = new RenderPass(this.scene, cam);
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.8, 0.4, 0.75);
+      this.gradePass = new ShaderPass(GradeShader);
+      this.composer.addPass(this.renderPass); this.composer.addPass(this.bloom); this.composer.addPass(new OutputPass()); this.composer.addPass(this.gradePass);   // 調色在 sRGB 之後做，對比才不會壓暗
+    }
+    if (!this.composerSize || this.composerSize.x !== size.x || this.composerSize.y !== size.y) {
+      this.composerSize = size.clone(); this.composer.setSize(size.x, size.y); this.bloom.setSize(size.x / 2, size.y / 2);
+    }
+    this.renderPass.camera = cam;
+    const gu = this.gradePass.uniforms, gr = this.grade || { amt: 0, flash: 0 };
+    if (gr.color) gu.uTint.value.copy(gr.color); gu.uTintAmt.value = gr.amt * this.fxk; gu.uFlash.value = gr.flash * this.fxk;
+    this.bloom.strength = 0.8 * Math.min(1, this.fxk + 0.2);
+    this.composer.render();
   }
   info() { const r = this.renderer.info.render; return { calls: r.calls, triangles: r.triangles, particles: this.fx?.particles.alive ?? 0 }; }
 }
