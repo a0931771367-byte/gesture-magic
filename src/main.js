@@ -286,7 +286,8 @@ function frame(now) {
       ps.yaw += d * Math.min(1, dt / Math.max(0.05, 0.45 - bf.t + dt) );
       if (bf.t >= 0.6) game.bossFocus = null;
     }
-    game.acc += game.camWait ? 0 : dt * game.timeScale * (game.slowmo > 0 ? 0.3 : 1);   // 等攝影機時遊戲停住
+    const hitStop = game.view.hitStop > 0; if (hitStop) game.view.hitStop -= dt;   // 美術部：大招命中／精英倒下的頓幀（最長 0.15 秒）
+    game.acc += game.camWait ? 0 : dt * game.timeScale * (game.slowmo > 0 ? 0.3 : 1) * (hitStop ? 0.08 : 1);   // 等攝影機時遊戲停住
     const maxSteps = Math.ceil(game.timeScale) * 2 + 3;
     let steps = 0;
     while (game.acc >= STEP && steps < maxSteps) {

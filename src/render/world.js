@@ -164,7 +164,7 @@ export function buildWorld(scene, { arena = 46, theme = 'village', seed = 7, var
     });
     flameMesh.instanceMatrix.needsUpdate = true;
   };
-  return { ground, sky, obstacles, update, emberSpots, emberColor: T.embers ?? null };
+  return { ground, sky, obstacles, update, emberSpots, emberColor: T.embers ?? null, debrisColor: T.rock ?? null };
 }
 
 function ringGround(R, rings, seg, T, rng) {

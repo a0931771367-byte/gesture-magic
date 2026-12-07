@@ -5,6 +5,7 @@ import { buildEnemyAtlas } from './atlas.js';
 import { BillboardBatch, GlowBatch, SpriteFXBatch, FX_CELL } from './billboards.js';
 import { buildCamp } from './camp.js';
 import { Effects } from './fx.js';
+import { ProcFX, Debris, ImpactFrame, PCELL } from './juice.js';
 
 const SKILL_COLOR = { fire: 0xff8a3a, lightning: 0xcfe3ff, wind: 0x9fffd0, ice: 0x9fe6ff, meteor: 0xcfe8ff, rift: 0xd8b4ff, rift_wave: 0xd8b4ff, parry: 0xfff0c0, booger: 0x9be15d, poison: 0xb07aff, arrow: 0xffe27a, arrow_rain: 0x7ff0ff, orbit_orbs: 0xc89bff, wisp: 0x9fffe8, holy_aura: 0xfff0a0, holy: 0xfff3b0, holy_smite: 0xfff7d0, lance: 0xfff3b0, thundercloud: 0xcfe3ff, enemy_shot: 0xff4a6a, boss_shot: 0xff3aa0 };
 export const EYE_HEIGHT = 1.65;
@@ -21,6 +22,7 @@ export class GameView {
     this.raycaster = new THREE.Raycaster();
     this.ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this.shake = 0; this.bob = 0; this.hurtDir = null;
+    this.impact = new ImpactFrame(canvas); this.kick = 0; this.hitStop = 0; this.fxk = 1;   // 美術部：衝擊畫格、FOV 衝擊、頓幀（main.js 讀 hitStop）
     this.damageTexts = [];    // 給 HUD overlay 畫傷害數字
     this.corpses = [];
     this.resize();
@@ -50,6 +52,7 @@ export class GameView {
     this.shadows.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.shadows.frustumCulled = false; scene.add(this.shadows);
     this.glow = new GlowBatch(scene, 600);
     this.sfx = new SpriteFXBatch(scene, 256);   // 美術部技能貼圖（讀不到圖就不畫）
+    this.proc = new ProcFX(scene, 320); this.debris = new Debris(scene, 160);   // 美術部：程式畫的魔法陣／命中星／衝擊波、爆炸碎石
     // 經驗寶石
     this.gemMesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x3a5a90, emissiveIntensity: 0.8, flatShading: true }), 400);
     this.gemMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.gemMesh.frustumCulled = false; scene.add(this.gemMesh);
@@ -85,15 +88,15 @@ export class GameView {
     this.corpses.length = 0; this.damageTexts.length = 0;
     const b = sim.bus;
     this.offs = [
-      b.on('fx:explode', (e) => { this.fx.explode(e.x, e.y, e.z, e.r, SKILL_COLOR[e.skill] ?? 0xffa040, Math.hypot(e.x - sim.player.x, e.z - sim.player.z)); this.sfx.flash(e.x, (e.y || 0) + 0.8, e.z, Math.min(9, (e.r || 2) * 1.6), e.skill === 'meteor' ? FX_CELL.seal : FX_CELL.impact, e.skill === 'meteor' ? 0.6 : 0.35); if (e.skill === 'meteor') this.addShake(0.6); }),
-      b.on('fx:lightning', (e) => { this.fx.lightning(e.points, e.small); if (!e.small) this.addShake(0.15); }),
+      b.on('fx:explode', (e) => { this.fx.explode(e.x, e.y, e.z, e.r, SKILL_COLOR[e.skill] ?? 0xffa040, Math.hypot(e.x - sim.player.x, e.z - sim.player.z)); this.sfx.flash(e.x, (e.y || 0) + 0.8, e.z, Math.min(9, (e.r || 2) * 1.6), e.skill === 'meteor' ? FX_CELL.seal : FX_CELL.impact, e.skill === 'meteor' ? 0.6 : 0.35); if (e.skill === 'meteor') this.addShake(0.6); this.juiceExplode(e); }),
+      b.on('fx:lightning', (e) => { this.fx.lightning(e.points, e.small); if (!e.small) this.addShake(0.15); for (const q of e.points) { this.proc.pop(q.x, 0.9, q.z, PCELL.flare, e.small ? 2.4 : 4.5, 0xcfe3ff, 0.22); this.proc.pop(q.x, 1.0, q.z, PCELL.star, e.small ? 1.6 : 3, 0xffffff, 0.16); this.proc.pop(q.x, 0.1, q.z, PCELL.shock, e.small ? 2.5 : 4.5, 0xbfdcff, 0.3, { flat: true, grow: 1.2 }); } if (!e.small) this.addKick(1.5); }),
       b.on('fx:ice', (e) => this.fx.iceWall(e.x, e.z, e.w, e.angle, sim.skillStats('ice')?.duration || 5)),
       b.on('fx:rift', (e) => { this.fx.rift(e.points); if (e.hits) this.addShake(0.12); }),
-      b.on('fx:meteor_warn', (e) => this.fx.meteorWarn(e.x, e.z, e.r, e.delay)),
+      b.on('fx:meteor_warn', (e) => { this.fx.meteorWarn(e.x, e.z, e.r, e.delay); this.magicCircles(e.x, e.z, e.r, e.delay, 0x9fd8ff, 3); }),
       b.on('fx:nova', (e) => this.fx.nova(e.x, e.z, e.r, e.color)),
       b.on('zone:spawn', (z) => { if (z.kind === 'hazard') this.fx.hazard(z.x, z.z, z.r, Math.max(0.2, z.delay || 0.8)); else if (z.kind === 'fire') this.fx.fireZone(z.x, z.z, z.r, z.life); else if (z.kind === 'defend') this.fx.defendZone(z); else if (z.kind === 'mine' || z.kind === 'pool' || z.kind === 'rain' || z.kind === 'rift_linger' || z.kind === 'sanctum') this.fx.classZone(z); }),
       b.on('fx:holy', (e) => { this.fx.holyRing(e.x, e.z, e.r, e.echo ? 0.3 : 0.4); if (!e.echo) this.fx.particles.burst(e.x, 0.6, e.z, 0xfff3b0, 14, e.r * 1.6, 0.45, 0.5); }),   // 每 0.9 秒一次：只畫細光圈和低處光點，不鋪滿地面閃爍
-      b.on('fx:smite', (e) => { for (let i = 0; i < 8; i++) this.fx.particles.burst(e.x, 6 - i * 0.75, e.z, 0xfff7d0, 2, 0.6, 0.35, 0.4); this.fx.ring(e.x, e.z, Math.max(1.2, e.r), 0xfff7d0, 0.35); if (e.r) this.fx.explode(e.x, 0.4, e.z, e.r, 0xfff3b0, Math.hypot(e.x - sim.player.x, e.z - sim.player.z)); }),
+      b.on('fx:smite', (e) => { for (let i = 0; i < 8; i++) this.fx.particles.burst(e.x, 6 - i * 0.75, e.z, 0xfff7d0, 2, 0.6, 0.35, 0.4); this.fx.ring(e.x, e.z, Math.max(1.2, e.r), 0xfff7d0, 0.35); if (e.r) this.fx.explode(e.x, 0.4, e.z, e.r, 0xfff3b0, Math.hypot(e.x - sim.player.x, e.z - sim.player.z)); this.magicCircles(e.x, e.z, Math.max(1.2, e.r || 1.2), 0.45, 0xffe9a0, 2, true); this.proc.pop(e.x, 1.2, e.z, PCELL.star, 2.6, 0xfff7d0, 0.2); }),
       b.on('player:heal', (e) => { if (e.value >= 2) this.fx.particles.burst(sim.player.x, 1.0, sim.player.z, 0x8affa0, Math.min(12, 3 + e.value), 1.5, 0.7, 0.5, -3); }),
       b.on('player:holyshield', (e) => { if (e.broke) this.fx.ring(sim.player.x, sim.player.z, 3, 0xfff3b0, 0.4); }),
       b.on('player:parry', (e) => { if (e.blocked) { this.fx.nova(e.x, e.z, 4.5, 0xfff0c0); this.addShake(0.2); } }),
@@ -105,6 +108,8 @@ export class GameView {
       b.on('boss:defeated', (e) => { this.addShake(0.9); this.fx.particles.burst(e.x, 2, e.z, 0xffd36b, 80, 12, 1.4, 1.2); this.fx.nova(e.x, e.z, 14, 0xffd36b); }),
       b.on('enemy:hit', (e) => {
         this.fx.particles.burst(e.x, (e.y || 0) + 0.9, e.z, e.crit ? 0xffe066 : 0xffffff, e.crit ? 6 : 3, 4, 0.35, 0.4);
+        if (e.crit) this.proc.pop(e.x, (e.y || 0) + 1.0, e.z, PCELL.star, 2.0, 0xfff1b0, 0.2, { grow: 1.1 });   // 爆擊：大星形火花
+        else if (Math.random() < 0.5) this.proc.pop(e.x, (e.y || 0) + 1.0, e.z, PCELL.star, 1.0, 0xffffff, 0.12);
         if (this.damageTexts.length < 60) this.damageTexts.push({ x: e.x, y: (e.y || 0) + 1.8, z: e.z, v: e.amount, crit: e.crit, t: 0 });
       }),
       b.on('enemy:die', (e) => {
@@ -112,16 +117,55 @@ export class GameView {
         this.fx.particles.burst(e.x, (e.y || 0) + 0.6, e.z, def?.color || '#ffffff', e.elite || e.boss ? 30 : 8, 5, 0.6, 0.7);
         if (this.corpses.length < 80 || e.boss) this.corpses.push({ ...e, def, t: 0 });
         if (e.boss) this.addShake(0.8);
+        if (e.elite || e.boss) this.juiceKill(e, def);
       }),
       b.on('player:hurt', (e) => { this.addShake(0.25); }),
       b.on('chest:open', () => this.fx.particles.burst(sim.player.x, 1, sim.player.z, 0xffd36b, 30, 6, 0.9, 0.8)),
       b.on('event:altar', (e) => { this.fx.ring(e.x, e.z, 4, 0x9fffb0, 0.8); this.fx.particles.burst(e.x, 1, e.z, 0x9fffb0, 30, 5, 1, 0.8); }),
-      b.on('player:levelup', () => this.fx.ring(sim.player.x, sim.player.z, 4, 0x7fe3ff, 0.7)),
+      b.on('player:levelup', () => { this.fx.ring(sim.player.x, sim.player.z, 4, 0x7fe3ff, 0.7); this.proc.add(0.9, { x: sim.player.x, y: 0.1, z: sim.player.z, cell: PCELL.rune, flat: true, color: 0x7fe3ff, spin: 1.5, upd: (it, k) => { it.x = sim.player.x; it.z = sim.player.z; it.y = 0.1 + k * 2.2; it.w = it.h = 3.2 + k * 1.5; it.a = 0.8 * (1 - k); } }); }),
     ];
     this.ready = true;
   }
   detach() { (this.offs || []).forEach((f) => f()); this.offs = []; }
   addShake(v) { this.shake = Math.max(this.shake, v); }
+  // ---- 美術部：打擊感 ----
+  addKick(deg) { this.kick = Math.max(this.kick, deg); }          // 鏡頭 FOV 往內縮一下再彈回
+  addHitStop(s) { this.hitStop = Math.max(this.hitStop, s); }     // main.js 讀：時間幾乎停住 s 秒
+  impactAt(x, y, z, opts) { const s = this.worldToScreen(x, y, z); return this.impact.fire(s.front ? s.x : innerWidth / 2, s.front ? s.y : innerHeight / 2, { intensity: this.fxk, ...opts }); }
+  // 疊起來的魔法陣：地面一大圈＋往上越來越小的幾層，交錯反轉，倒數到落下那一刻最亮
+  magicCircles(x, z, r, life, color, layers = 3, quick = false) {
+    // 第一人稱視角平放的圈只看得到一條線：地面那圈平放，上面幾層直立面向鏡頭（像空中的封印）
+    for (let i = 0; i < layers; i++) {
+      const y = i ? r * (0.9 + i * 0.85) : 0.12, size = i ? r * 1.7 * (1 - (i - 1) * 0.3) : r * 2.4, spin = (i % 2 ? -1 : 1) * (0.9 + i * 0.6);
+      this.proc.add(life, { x, y, z, cell: i ? (i === 1 ? PCELL.rune : PCELL.runeInner) : PCELL.rune, flat: !i, color, spin, rot: Math.random() * 6.283, upd: (it, k) => {
+        const intro = Math.min(1, k * life / (quick ? 0.08 : 0.25)), out = k > 0.92 ? (1 - k) / 0.08 : 1;
+        it.w = it.h = size * (0.6 + 0.4 * intro); it.a = (quick ? 0.9 : 0.5 + 0.6 * k) * intro * out * (i ? 1 : 1.1);
+        it.y = y * (quick ? 1 : 0.7 + 0.3 * intro);
+      } });
+    }
+    this.proc.add(life, { x, y: 0.1, z, cell: PCELL.glyphs, flat: true, color, spin: -0.5, upd: (it, k) => { it.w = it.h = r * 2.9; it.a = 0.5 * Math.min(1, k * 6) * (k > 0.92 ? (1 - k) / 0.08 : 1); } });
+  }
+  juiceExplode(e) {
+    const r = e.r || 2, y = (e.y || 0) + 0.7, col = SKILL_COLOR[e.skill] ?? 0xffa040, big = e.skill === 'meteor';
+    this.proc.pop(e.x, y, e.z, PCELL.burst, r * (big ? 2.2 : 1.5), col, big ? 0.3 : 0.2);
+    this.proc.pop(e.x, y, e.z, PCELL.flare, r * (big ? 3.4 : 2), 0xffffff, big ? 0.35 : 0.22, { a: 0.8 });
+    this.proc.pop(e.x, 0.12, e.z, PCELL.shock, r * 2.2, col, big ? 0.55 : 0.35, { flat: true, grow: 1.4 });
+    this.debris.burst(e.x, 0.3, e.z, big ? 26 : Math.min(8, Math.round(r * 1.5)), big ? 13 : 6 + r, this.world?.debrisColor ?? 0x4a3d33, big ? 1.6 : 0.9);
+    if (big) {
+      this.proc.pop(e.x, 0.15, e.z, PCELL.shock, r * 3.2, 0xffffff, 0.7, { flat: true, grow: 1.6, a: 0.7 });
+      this.impactAt(e.x, y, e.z, { tint: '#bfe2ff', strength: 1 });
+      this.addKick(5); this.addHitStop(0.08);
+    } else if (r >= 3) this.addKick(1.2);
+  }
+  juiceKill(e, def) {
+    const S = def?.size || (e.boss ? 4 : 2), y = (e.y || 0) + S * 0.5;
+    this.proc.pop(e.x, y, e.z, PCELL.burst, S * 1.8, e.boss ? 0xffe9a0 : 0xffffff, 0.3);
+    this.proc.pop(e.x, y, e.z, PCELL.star, S * 1.5, 0xffffff, 0.25, { grow: 1.3 });
+    this.proc.pop(e.x, 0.12, e.z, PCELL.shock, S * 2.5, 0xffe9a0, 0.5, { flat: true, grow: 1.5 });
+    this.debris.burst(e.x, S * 0.4, e.z, e.boss ? 30 : 8, e.boss ? 12 : 7, def?.color || 0x6a5a50, e.boss ? 1.8 : 1);
+    if (e.boss) { this.impactAt(e.x, y, e.z, { tint: '#fff0c0', strength: 1 }); this.addKick(7); this.addHitStop(0.15); }
+    else { this.addKick(2); this.addHitStop(0.04); }
+  }
   // 城鎮背景：白天的小村莊（序章之前的家），鏡頭緩慢環繞
   // 城鎮：村莊廢墟旁的營地（營火、看得見的艾德、每通關一關多一樣東西）
   showTownScene(progress = 0) {
@@ -149,7 +193,7 @@ export class GameView {
   clearScene() {
     this.detach(); this.sim = null; this.townWorld = null; this.camp = null;
     this.scene.clear(); this.scene.fog = null; this.scene.background = new THREE.Color(0x0d0f22);
-    this.corpses.length = 0; this.damageTexts.length = 0; this.shake = 0;
+    this.corpses.length = 0; this.damageTexts.length = 0; this.shake = 0; this.kick = 0; this.hitStop = 0; this.impact.clear();
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -189,13 +233,14 @@ export class GameView {
     const nx = Math.sin(T * 31) * 0.6 + Math.sin(T * 17.3 + 1) * 0.4, ny = Math.sin(T * 27.1 + 2) * 0.6 + Math.sin(T * 13.7) * 0.4;
     const bobAmp = settings.viewBob === false ? 0 : 0.012;   // 走路晃動 ±1.2cm（可在設定關閉）
     cam.position.set(p.x + nx * sh * 0.5, EYE_HEIGHT + Math.sin(this.bob) * bobAmp * moving + ny * sh * 0.3, p.z);
-    const fov = settings.fov || 70; if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
+    this.kick = Math.max(0, this.kick - dt * 28);   // FOV 衝擊：一瞬間往內縮，約 0.2 秒彈回
+    const fov = (settings.fov || 70) - (settings.screenShake === false ? 0 : this.kick); if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
     cam.rotation.set(-0.06 + ny * sh * 0.04, p.yaw + nx * sh * 0.04, 0, 'YXZ');
     this.world.sky.position.copy(cam.position);
     this.world.update?.(sim.time);
     // 特效強度：舒適度設定 ×（魔王倒下後到結算前壓到 35%，讓死亡演出不被技能特效蓋住）
     const fxk = (settings.fxIntensity ?? 1) * (sim.victoryAt ? 0.35 : 1);
-    this.fx.setIntensity(fxk); this.fx.wallGain = sim.victoryAt ? 0.15 : 1; if (this.glow) this.glow.uGain.value = fxk; if (this.sfx) this.sfx.uGain.value = fxk;
+    this.fx.setIntensity(fxk); this.fx.wallGain = sim.victoryAt ? 0.15 : 1; if (this.glow) this.glow.uGain.value = fxk; if (this.sfx) this.sfx.uGain.value = fxk; this.proc.uGain.value = fxk; this.fxk = fxk;
     // 環境粒子：起火房子冒出的火星、空中飄的餘燼
     if (this.world.emberColor != null) {
       this.emberT = (this.emberT || 0) + dt;
@@ -310,6 +355,7 @@ export class GameView {
     if (altar) { this.altarMesh.position.set(altar.x, 0.6, altar.z); this.altarMesh.rotation.y = t * 0.6; }
 
     this.fx.update(dt, cam.position);
+    this.proc.update(dt); this.debris.update(dt); this.impact.update(dt);
     for (let i = this.damageTexts.length - 1; i >= 0; i--) { const d = this.damageTexts[i]; d.t += dt; d.y += dt * 1.6; if (d.t > 0.7) this.damageTexts.splice(i, 1); }
     this.renderer.render(this.scene, cam);
   }

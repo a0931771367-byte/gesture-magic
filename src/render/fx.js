@@ -106,7 +106,7 @@ export class InstancedFX {
 
 // 閃電：所有閃電共用一個動態網格（每節兩片十字交叉的面），一次繪製
 class LightningBatch {
-  constructor(scene, maxSegs = 160) {
+  constructor(scene, maxSegs = 420) {
     this.max = maxSegs; this.bolts = [];
     this.pos = new Float32Array(maxSegs * 2 * 2 * 6 * 3); this.col = new Float32Array(this.pos.length);
     const g = new THREE.BufferGeometry();
@@ -116,7 +116,7 @@ class LightningBatch {
     this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; scene.add(this.mesh);
   }
-  add(pts, life, small) { this.bolts.push({ pts, life, t: 0, small }); if (this.bolts.length > 12) this.bolts.shift(); }
+  add(pts, life, small) { this.bolts.push({ pts, life, t: 0, small }); if (this.bolts.length > 40) this.bolts.shift(); }
   update(dt) {
     let v = 0;
     const quad = (a, b, ox, oz, r, g, bl) => {
@@ -132,7 +132,7 @@ class LightningBatch {
       const f = (1 - B.t / B.life) * (B.small ? 0.7 : 1) * (this.gain ?? 1);
       for (let j = 0; j + 1 < B.pts.length; j++) {
         const a = B.pts[j], b = B.pts[j + 1];
-        for (const [w, r, g, bl] of [[(B.small ? 0.08 : 0.16) * 3.5, 0.15 * f, 0.25 * f, 0.5 * f], [B.small ? 0.08 : 0.16, 0.9 * f, 0.95 * f, f]]) {
+        for (const [w, r, g, bl] of [[B.small ? 0.16 : 0.34, 0.12 * f, 0.2 * f, 0.5 * f], [B.small ? 0.035 : 0.07, 0.9 * f, 0.95 * f, f]]) {   // 美術部：細亮芯＋藍色外暈（參考影片的電絲比較細）
           quad(a, b, w, 0, r, g, bl); quad(a, b, 0, w, r, g, bl);
         }
       }
@@ -193,9 +193,17 @@ export class Effects {
   lightning(points, small = false) {
     for (const p of points) {
       const top = { x: p.x + (Math.random() - 0.5) * 4, y: small ? 12 : 30, z: p.z + (Math.random() - 0.5) * 4 };
-      const n = 8, pts = [];
-      for (let i = 0; i <= n; i++) { const t = i / n; pts.push({ x: top.x + (p.x - top.x) * t + (i && i < n ? (Math.random() - 0.5) * 2.4 : 0), y: top.y * (1 - t), z: top.z + (p.z - top.z) * t + (i && i < n ? (Math.random() - 0.5) * 2.4 : 0) }); }
+      const n = small ? 9 : 14, pts = [], J = small ? 2.0 : 2.8;
+      for (let i = 0; i <= n; i++) { const t = i / n; pts.push({ x: top.x + (p.x - top.x) * t + (i && i < n ? (Math.random() - 0.5) * J : 0), y: top.y * (1 - t), z: top.z + (p.z - top.z) * t + (i && i < n ? (Math.random() - 0.5) * J : 0) }); }
       this.bolts.add(pts, small ? 0.22 : 0.32, small);
+      // 美術部：分岔的細電弧（主幹往外岔出幾條，底部再炸開一圈短電絲）
+      const branches = small ? 2 : 7;
+      for (let b = 0; b < branches; b++) {
+        const from = pts[2 + Math.floor(Math.random() * (n - 4))], a = Math.random() * 6.283, len = small ? 3 : 4 + Math.random() * 5, m = 4, bp = [from];
+        for (let i = 1; i <= m; i++) { const t = i / m; bp.push({ x: from.x + Math.cos(a) * len * t + (Math.random() - 0.5) * 1.2, y: Math.max(0.2, from.y - len * 0.9 * t), z: from.z + Math.sin(a) * len * t + (Math.random() - 0.5) * 1.2 }); }
+        this.bolts.add(bp, 0.18, true);
+      }
+      if (!small) for (let b = 0; b < 5; b++) { const a = Math.random() * 6.283, L = 1.5 + Math.random() * 2; this.bolts.add([{ x: p.x, y: 0.3, z: p.z }, { x: p.x + Math.cos(a) * L * 0.5 + (Math.random() - 0.5), y: 0.4 + Math.random() * 0.8, z: p.z + Math.sin(a) * L * 0.5 + (Math.random() - 0.5) }, { x: p.x + Math.cos(a) * L, y: 0.15, z: p.z + Math.sin(a) * L }], 0.14, true); }
       this.particles.burst(p.x, 0.5, p.z, 0xcfe3ff, small ? 6 : 14, 7, 0.5, 0.6);
       this.ring(p.x, p.z, small ? 1.5 : 2.5, 0xcfe3ff, 0.35);
     }

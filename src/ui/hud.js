@@ -233,7 +233,8 @@ export class Hud {
     for (const d of dts) {
       const s = view.worldToScreen(d.x, d.y, d.z); if (!s.front) continue;
       const a = 1 - d.t / 0.7; g.globalAlpha = a;
-      g.font = `800 ${d.crit ? 30 : 20}px system-ui, sans-serif`; g.fillStyle = d.crit ? '#ffe066' : '#fff';
+      const pop = 1 + Math.max(0, (d.crit ? 0.9 : 0.4) - d.t * (d.crit ? 7 : 5));   // 美術部：數字跳出來時先放大再縮回
+      g.font = `800 ${Math.round((d.crit ? 30 : 20) * pop)}px system-ui, sans-serif`; g.fillStyle = d.crit ? '#ffe066' : '#fff';
       g.strokeText(d.v, s.x, s.y); g.fillText(d.v, s.x, s.y);
     }
     g.globalAlpha = 1;
