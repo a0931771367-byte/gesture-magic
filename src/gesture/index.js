@@ -58,6 +58,8 @@ export function createGestureInput({
   const newChoose = () => ({ n: 0, t: 0, done: false, armed: false, L: newHandCount(), R: newHandCount() });
   // 關掉選單時右手正比著的手勢（例如選第 2 張的 ✌️）：要先換成別的手勢，職業才開始辨識，免得選卡的手勢被當成預備或結印
   let menuHeld = null;
+  const ULT = { sword: "dimension_sever", rogue: "booger_barrage", archer: "sun_arrow", priest: "angel_descent" }, ULT_HOLD = 2.5;
+  let ultT = 0, ultFired = false;
   let choose = newChoose();
   let fatigueSent = { L: false, R: false }, fatigueHint = null;
   let move = { forward: 0, strafe: 0, turn: 0 };
@@ -165,6 +167,15 @@ export function createGestureInput({
     move = { ...movement.update(ctx) };
     if (kbActive) move = { forward: 0, strafe: 0, turn: 0 };
     if (!menuHeld) recog.update(ctx);
+    // v3.20：忍者以外的職業也有大招——右手握拳 ULT_HOLD 秒（跟忍者隕石同一個手勢）
+    const ult = ULT[recog.id];
+    if (ult) {
+      if (H.R.present && H.R.stable === "fist" && !menuHeld) {
+        ultT += dt;
+        emit({ type: "charge", skill: "ult", ult, power: Math.min(1, ultT / ULT_HOLD) });
+        if (ultT >= ULT_HOLD && !ultFired) { ultFired = true; ctx.cast(ult, { aim: H.R.palm, latencyMs: 0 }); recog.reset(); emit({ type: "charge", skill: "ult", ult, power: 0 }); }
+      } else if (ultT > 0 || ultFired) { if (ultT > 0 && !ultFired) emit({ type: "charge", skill: "ult", ult, power: 0 }); ultT = 0; ultFired = false; }
+    }
     emit({ type: "aim", x: H.R.palm?.x ?? null, y: H.R.palm?.y ?? null, visible: !!H.R.palm });
   }
 

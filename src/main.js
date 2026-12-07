@@ -78,7 +78,7 @@ async function startRun({ classId, stageId, input }) {
   game.sim = sim; game.acc = 0;
   await game.view.attach(sim, data);
   game.hud.root.hidden = false;
-  game.hud.setup(sim, save.settings); game.hud.prayCharge = null;
+  game.hud.setup(sim, save.settings); game.hud.prayCharge = null; game.hud.ultCharge = 0;
   game.hud.setSelected(game.keyboard.selected());
   game.bot = Q.has('autoplay') || Q.has('stress') ? createBot(sim) : null;
   game.perf.reset();
@@ -153,6 +153,16 @@ function endRun(result) {
   else show();
 }
 
+// 罐子回饋：空間斬劃橫線「有時候近有時候遠」——地面透視投影時，線稍微畫高一點就會投到很遠。
+// 改成線性對應：線的中心高度 → 距離 4–14 公尺（畫面越上面越遠，但等比例），左右用固定比例展開，不再受地平線透視放大。
+function riftPathToWorld(sim, pts) {
+  const p = sim.player, n = pts.length;
+  const cx = pts.reduce((a, q) => a + q.x, 0) / n, cy = pts.reduce((a, q) => a + q.y, 0) / n;
+  const depth = (y) => Math.max(4, Math.min(14, 4 + (0.9 - y) / 0.55 * 10));
+  const d = depth(cy), W = 1.6 * d;   // 畫面寬 1 ≈ 1.6×距離 公尺
+  const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
+  return pts.map((q) => { const lat = (q.x - 0.5) * W, dep = d + (depth(q.y) - d) * 0.6; return { x: p.x + fx * dep + rx * lat, z: p.z + fz * dep + rz * lat }; });
+}
 function pauseGame(reason) {
   const sim = game.sim; if (!sim || sim.state !== 'playing') return;
   sim.pause(reason); game.gesture?.setMenu?.(true); if (game.hud) game.hud.prayCharge = null;
@@ -171,7 +181,7 @@ function wireCommands() {
       c = { ...c, skill: 'fire' };
     }
     const aimed = c.target ? c.target : c.aim ? v.screenToWorld(c.aim.x, c.aim.y) : null;
-    const path = c.path ? c.path.map((q) => v.screenToWorld(q.x, q.y, { snapPx: 0 })) : null;
+    const path = c.path ? (c.skill === 'rift' ? riftPathToWorld(sim, c.path) : c.path.map((q) => v.screenToWorld(q.x, q.y, { snapPx: 0 }))) : null;
     sim.cast(c.skill, { target: aimed && { x: aimed.x, z: aimed.z }, enemyId: c.enemyId ?? aimed?.enemyId, power: c.power, path, source: c.source });
     if (c.skill === 'rift') game.hud.riftPreview = null;
     if (c.skill === 'arrow') game.hud.chargePower = 0;
@@ -181,6 +191,7 @@ function wireCommands() {
   b.on('charge', (c) => {
     if (c.skill === 'rift') game.hud.riftPreview = c.path || null;
     else if (c.skill === 'arrow') game.hud.chargePower = c.power ?? 0;
+    else if (c.skill === 'ult') game.hud.ultCharge = c.power ?? 0;   // v3.20：握拳 2.5 秒放大招的進度
     else if (c.skill === 'holy' || c.skill === 'lance') {   // 第 11 輪：牧師合十／推掌畫面回饋
       const pc = game.hud.prayCharge || (game.hud.prayCharge = { holy: 0, lance: 0, waiting: false, flash: 0 });
       const prevH = pc.holy, prevL = pc.lance;

@@ -905,7 +905,7 @@ const ZONE_UPDATE = {
     if (z.follow) { z.x = p.x; z.z = p.z; }
     z.acc = (z.acc || 0) + dt;
     if (z.acc < z.tick) return; z.acc -= z.tick;
-    sim.grid.query(z.x, z.z, z.r + 2, (e) => { if (e.dying || Math.hypot(e.x - z.x, e.z - z.z) > z.r + e.r) return; if (z.slow) { e.slow = Math.max(e.slow, z.slow); e.slowT = z.tick + 0.1; } if (z.damage) sim.damageEnemy(e, z.damage, { skill: 'holy', noCrit: true }); });
+    sim.grid.query(z.x, z.z, z.r + 2, (e) => { if (e.dying || Math.hypot(e.x - z.x, e.z - z.z) > z.r + e.r) return; if (z.slow) { e.slow = Math.max(e.slow, z.slow); e.slowT = z.tick + 0.1; } if (z.damage) sim.damageEnemy(e, z.damage, { skill: z.skill || 'holy', noCrit: true }); });
     if (z.heal && Math.hypot(p.x - z.x, p.z - z.z) < z.r + PLAYER_RADIUS) sim.healPlayer(z.heal, { src: 'zone', quiet: true });
   },
   // 流氓地雷：怪踩到就爆（mine_chain：爆炸引爆附近地雷）

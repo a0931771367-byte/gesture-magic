@@ -200,10 +200,57 @@ export const ACTIVE_SKILLS = {
       if (st.echo) { const x = p.x, z = p.z; sim.later(st.echo, () => { const h = sim.damageArea(x, z, r, st.damage * 0.5, { skill: 'holy', knock: (st.knockback ?? 4) * 0.5 }); sim.bus.emit('fx:holy', { x, z, r, hits: h, echo: true }); }); }
     },
   },
+  // v3.20 大招 ── 魔劍士 次元斷界：以自己為中心的十字裂縫，連斬 slashes 次（間隔 0.4 秒）
+  dimension_sever: {
+    cast(sim, st) {
+      const p = sim.player, R = st.radius || 14, n = Math.max(1, Math.round(st.slashes || 1)), d0 = st.delay ?? 0.6;
+      const cut = (k) => {
+        const x = p.x, z = p.z, f = { dx: -Math.sin(p.yaw), dz: -Math.cos(p.yaw) };
+        const lines = [[{ x: x - f.dx * R, z: z - f.dz * R }, { x: x + f.dx * R, z: z + f.dz * R }], [{ x: x - f.dz * R, z: z + f.dx * R }, { x: x + f.dz * R, z: z - f.dx * R }]];
+        let hits = 0; for (const l of lines) { hits += riftCut(sim, { width: 2 }, l, st.damage, false, 'dimension_sever'); sim.bus.emit('fx:rift', { points: l, hits, ultimate: true }); }
+        sim.bus.emit('fx:nova', { x, z, r: R * 0.6, color: 0xd8b4ff }); if (k === 0) sim.bus.emit('fx:shake', { k: 0.6 });
+      };
+      sim.bus.emit('fx:meteor_warn', { x: p.x, z: p.z, r: R * 0.5, delay: d0 });
+      for (let k = 0; k < n; k++) sim.later(d0 + k * 0.4, () => cut(k));
+    },
+  },
+  // 飛賊 鼻屎流星雨：duration 秒內在周圍 area_radius 落下 count 顆（優先落在有怪的位置）
+  booger_barrage: {
+    cast(sim, st) {
+      const p = sim.player, n = Math.max(1, Math.round(st.count || 20)), dur = st.duration ?? 2, A = st.area_radius || 12;
+      for (let i = 0; i < n; i++) sim.later(dur * i / n, () => {
+        const near = [];
+        sim.grid.query(p.x, p.z, A, (e) => { if (!e.dying && Math.hypot(e.x - p.x, e.z - p.z) < A) near.push(e); });
+        let x, z;
+        if (near.length && sim.rng.next() < 0.75) { const e = near[Math.floor(sim.rng.next() * near.length)]; x = e.x + sim.rng.range(-1, 1); z = e.z + sim.rng.range(-1, 1); }
+        else { const a = sim.rng.next() * Math.PI * 2, r = Math.sqrt(sim.rng.next()) * A; x = p.x + Math.cos(a) * r; z = p.z + Math.sin(a) * r; }
+        const T = 0.55;
+        sim.spawnProjectile({ skill: 'booger_barrage', x: x + 3, z: z - 2, y: 18, vx: -3 / T, vz: 2 / T, vy: -18 / T, damage: st.damage, radius: st.radius || 2.5, size: 1.0, big: true, life: T, explodeOnEnd: true, knock: 9, pierceExplode: true });
+      });
+    },
+  },
+  // 弓箭手 天弓貫日：朝準心方向寬 width、長 range 的直線貫穿
+  sun_arrow: {
+    cast(sim, st, { target }) {
+      const p = sim.player, { dx, dz } = aimDir(sim, target), L = st.range || 60, W = st.width || 5, d0 = st.delay ?? 0.4;
+      const x0 = p.x, z0 = p.z, a = { x: x0 + dx * 1, z: z0 + dz * 1 }, b = { x: x0 + dx * L, z: z0 + dz * L };
+      sim.bus.emit('fx:sun_arrow_warn', { a, b, w: W, delay: d0 });
+      sim.later(d0, () => { const hits = riftCut(sim, { width: W }, [a, b], st.damage, false, 'sun_arrow'); sim.bus.emit('fx:lightning', { points: [a, { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, b] }); sim.bus.emit('fx:sun_arrow', { a, b, w: W, hits }); sim.bus.emit('fx:shake', { k: 0.4 }); });
+    },
+  },
+  // 牧師 天使降臨：duration 秒內共回 heal_pct 最大生命、周圍 radius 每秒 dps、開頭無敵 invuln 秒
+  angel_descent: {
+    cast(sim, st) {
+      const p = sim.player, dur = st.duration || 6, tick = 0.5;
+      p.invuln = Math.max(p.invuln, st.invuln || 0);
+      sim.spawnZone({ kind: 'sanctum', x: p.x, z: p.z, r: st.radius || 8, life: dur, tick, follow: true, damage: (st.dps || 25) * tick, heal: p.maxHp * (st.heal_pct || 0.3) / (dur / tick), skill: 'angel_descent', angel: true });
+      sim.bus.emit('fx:holy', { x: p.x, z: p.z, r: st.radius || 8, hits: 0, angel: true });
+    },
+  },
 };
 
 // 空間斬判定：回傳斬中數量。吸血每刀上限 6 隻
-function riftCut(sim, st, out, dmg, primary) {
+function riftCut(sim, st, out, dmg, primary, skill = 'rift') {
   const p = sim.player, hw = (st.width || 1.8) / 2, hit = new Set();
   let heals = 0;
   for (let i = 1; i < out.length; i++) {
@@ -215,7 +262,7 @@ function riftCut(sim, st, out, dmg, primary) {
         let d = dmg;
         const ls = st.lifesteal_per_hit || 0;
         if (ls && heals < 6) { heals++; if (p.hp >= p.maxHp && st.overheal_to_damage) d += ls * 6; else p.hp = Math.min(p.maxHp, p.hp + ls); }
-        sim.damageEnemy(e, d, { skill: 'rift', kx: (e.x - mx) * 0.5, kz: (e.z - mz) * 0.5 });
+        sim.damageEnemy(e, d, { skill, kx: (e.x - mx) * 0.5, kz: (e.z - mz) * 0.5 });
       }
     });
   }

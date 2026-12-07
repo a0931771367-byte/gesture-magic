@@ -8,7 +8,7 @@
   },
   {
    "id": "armor",
-   "name": "護甲",
+   "name": "防具",
    "count": 1
   },
   {
@@ -67,7 +67,9 @@
     "stat": "damage",
     "op": "mul",
     "value": 0.05
-   }
+   },
+   "slot_name": "武器",
+   "desc": "主屬性：傷害 +5%（普通品質、1 章；實際數值依稀有度與章節放大）"
   },
   {
    "id": "w_staff_crystal",
@@ -79,7 +81,9 @@
     "op": "mul",
     "value": -0.04
    },
-   "min_chapter": 2
+   "min_chapter": 2,
+   "slot_name": "武器",
+   "desc": "主屬性：冷卻 −4%（普通品質、1 章；實際數值依稀有度與章節放大）"
   },
   {
    "id": "w_sword",
@@ -90,7 +94,9 @@
     "stat": "damage",
     "op": "mul",
     "value": 0.05
-   }
+   },
+   "slot_name": "武器",
+   "desc": "主屬性：傷害 +5%（普通品質、1 章；實際數值依稀有度與章節放大）"
   },
   {
    "id": "w_sword_void",
@@ -103,7 +109,9 @@
     "value": 0.06,
     "target": "rift"
    },
-   "min_chapter": 3
+   "min_chapter": 3,
+   "slot_name": "武器",
+   "desc": "主屬性：空間斬長度 +6%（普通品質、1 章；實際數值依稀有度與章節放大）"
   },
   {
    "id": "w_slingshot",
@@ -114,7 +122,9 @@
     "stat": "damage",
     "op": "mul",
     "value": 0.05
-   }
+   },
+   "slot_name": "武器",
+   "desc": "主屬性：傷害 +5%（普通品質、1 章；實際數值依稀有度與章節放大）"
   },
   {
    "id": "w_slingshot_gold",
@@ -126,7 +136,9 @@
     "op": "mul",
     "value": -0.04
    },
-   "min_chapter": 2
+   "min_chapter": 2,
+   "slot_name": "武器",
+   "desc": "主屬性：冷卻 −4%（普通品質、1 章；實際數值依稀有度與章節放大）"
   },
   {
    "id": "w_bow",
@@ -137,7 +149,9 @@
     "stat": "damage",
     "op": "mul",
     "value": 0.05
-   }
+   },
+   "slot_name": "武器",
+   "desc": "主屬性：傷害 +5%（普通品質、1 章；實際數值依稀有度與章節放大）"
   },
   {
    "id": "w_bow_elf",
@@ -150,7 +164,9 @@
     "value": -0.05,
     "target": "arrow"
    },
-   "min_chapter": 2
+   "min_chapter": 2,
+   "slot_name": "武器",
+   "desc": "主屬性：蓄力時間 −5%（普通品質、1 章；實際數值依稀有度與章節放大）"
   },
   {
    "id": "w_censer",
@@ -161,7 +177,9 @@
     "stat": "damage",
     "op": "mul",
     "value": 0.05
-   }
+   },
+   "slot_name": "武器",
+   "desc": "主屬性：傷害 +5%（普通品質、1 章；實際數值依稀有度與章節放大）"
   },
   {
    "id": "w_censer_sun",
@@ -173,7 +191,9 @@
     "op": "mul",
     "value": 0.08
    },
-   "min_chapter": 2
+   "min_chapter": 2,
+   "slot_name": "武器",
+   "desc": "主屬性：回血量 +8%（普通品質、1 章；實際數值依稀有度與章節放大）"
   },
   {
    "id": "a_robe",
@@ -183,7 +203,9 @@
     "stat": "max_hp",
     "op": "mul",
     "value": 0.06
-   }
+   },
+   "slot_name": "防具",
+   "desc": "主屬性：最大生命 +6%（普通品質、1 章；實際數值依稀有度與章節放大）"
   },
   {
    "id": "a_leather",
@@ -193,7 +215,9 @@
     "stat": "armor",
     "op": "add",
     "value": 1.0
-   }
+   },
+   "slot_name": "防具",
+   "desc": "主屬性：護甲 +1（普通品質、1 章；實際數值依稀有度與章節放大）"
   },
   {
    "id": "a_plate",
@@ -204,7 +228,9 @@
     "op": "add",
     "value": 1.5
    },
-   "min_chapter": 2
+   "min_chapter": 2,
+   "slot_name": "防具",
+   "desc": "主屬性：護甲 +1.5（普通品質、1 章；實際數值依稀有度與章節放大）"
   },
   {
    "id": "r_ring",
@@ -214,7 +240,9 @@
     "stat": "crit",
     "op": "add",
     "value": 0.03
-   }
+   },
+   "slot_name": "飾品",
+   "desc": "主屬性：暴擊率 +3%（普通品質、1 章；實際數值依稀有度與章節放大）"
   },
   {
    "id": "r_amulet",
@@ -224,7 +252,9 @@
     "stat": "regen",
     "op": "add",
     "value": 0.2
-   }
+   },
+   "slot_name": "飾品",
+   "desc": "主屬性：每秒回血 +0.2（普通品質、1 章；實際數值依稀有度與章節放大）"
   },
   {
    "id": "r_boots_charm",
@@ -234,7 +264,9 @@
     "stat": "move_speed",
     "op": "mul",
     "value": 0.04
-   }
+   },
+   "slot_name": "飾品",
+   "desc": "主屬性：移動速度 +4%（普通品質、1 章；實際數值依稀有度與章節放大）"
   },
   {
    "id": "r_magnet_stone",
@@ -244,7 +276,9 @@
     "stat": "pickup_radius",
     "op": "mul",
     "value": 0.15
-   }
+   },
+   "slot_name": "飾品",
+   "desc": "主屬性：拾取範圍 +15%（普通品質、1 章；實際數值依稀有度與章節放大）"
   }
  ],
  "affixes": [
@@ -492,12 +526,12 @@
   {
    "id": "lg_vampire",
    "name": "血之契約",
-   "desc": "擊殺回 1 生命（每秒上限 5）",
+   "desc": "擊殺回 0.6 生命（每秒上限 4）",
    "mods": [
     {
      "stat": "kill_heal",
      "op": "add",
-     "value": 1
+     "value": 0.6
     }
    ]
   },

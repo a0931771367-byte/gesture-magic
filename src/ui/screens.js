@@ -91,13 +91,29 @@ export class Screens {
             <div class="equip">${(D.equipment.slotList || []).map((slot) => {
               const it = itemOf(s.inventory.find((i) => i.uid === s.equipped[slot.id]), D);
               const r = it && rarity(it.rarity);
-              return `<div class="slot"><small class="dim">${esc(slot.name)}</small> ${it ? `<span style="color:${r?.color || '#ddd'}" title="${esc(describeMods(it.mods || []))}">${esc(it.name)}</span> <button class="mini" data-unequip="${slot.id}">卸下</button>` : '<span class="dim">—</span>'}</div>`;
+              return `<div class="slot"><small class="dim">${esc(slot.name)}</small> ${it ? `<span style="color:${r?.color || '#ddd'}">${esc(it.name)}</span> <small class="dim">${esc(describeMods(it.mods || []))}</small> <button class="mini" data-unequip="${slot.id}">卸下</button>` : '<span class="dim">—</span>'}</div>`;
             }).join('')}</div>
-            <div class="inv">${s.inventory.filter((i) => !equippedUids.has(i.uid)).map((i) => {
-              const it = itemOf(i, D); if (!it) return '';
-              const r = rarity(it.rarity); const wrong = it.class && it.class !== s.selectedClass;
-              return `<button class="item ${wrong ? 'wrong' : ''}" style="border-color:${r?.color || '#888'};color:${r?.color || '#ddd'}" data-equip="${i.uid}" data-new="${i.new ? 1 : ''}" title="${esc(`${r?.name || ''}　${describeMods(it.mods || [])}${wrong ? `　（${D.classes.get(it.class)?.name || it.class}專用）` : ''}`)}">${i.new ? '<b class="newtag">NEW</b> ' : ''}${esc(it.name)}</button>`;
-            }).join('') || '<span class="dim">打倒精英怪、開寶箱就有機會拿到裝備</span>'}</div>
+            ${(() => {   // 罐子回饋：背包分武器／防具／飾品，點一下先看能力值，再按「裝備」
+              const groups = [['weapon', '⚔️ 武器'], ['armor', '🛡️ 防具'], ['accessory', '💍 飾品']];
+              const inv = s.inventory.filter((i) => !equippedUids.has(i.uid)).map((i) => ({ i, it: itemOf(i, D) })).filter((x) => x.it);
+              if (!inv.length) return '<div class="inv"><span class="dim">打倒精英怪、開寶箱就有機會拿到裝備</span></div>';
+              const sel = inv.find((x) => x.i.uid === this.equipSel);
+              const btn = ({ i, it }) => { const r = rarity(it.rarity), wrong = it.class && it.class !== s.selectedClass; return `<button class="item ${wrong ? 'wrong' : ''} ${sel?.i.uid === i.uid ? 'sel' : ''}" style="border-color:${r?.color || '#888'};color:${r?.color || '#ddd'}" data-pick="${i.uid}">${i.new ? '<b class="newtag">NEW</b> ' : ''}${esc(it.name)}</button>`; };
+              const lists = groups.map(([k, n]) => { const g = inv.filter((x) => (x.it.slot === 'accessory' || x.it.slot === 'ring' ? 'accessory' : x.it.slot) === k); return `<div class="invgroup"><small class="dim">${n}（${g.length}）</small><div class="inv">${g.map(btn).join('') || '<span class="dim">—</span>'}</div></div>`; }).join('');
+              let detail = '<div class="itemdetail dim">點一件裝備，先看能力值再決定要不要裝上</div>';
+              if (sel) {
+                const it = sel.it, r = rarity(it.rarity), wrong = it.class && it.class !== s.selectedClass;
+                const slotId = (D.equipment.slotList || []).find((sl) => sl.base === it.slot)?.id;
+                const cur = itemOf(s.inventory.find((i) => i.uid === s.equipped[slotId]), D);
+                detail = `<div class="itemdetail"><b style="color:${r?.color || '#ddd'}">${esc(it.name)}</b> <small class="dim">${esc(r?.name || '')}・${esc(it.slot_name || it.slot)}${it.class ? `・${esc(D.classes.get(it.class)?.name || it.class)}專用` : ''}</small>
+                  ${it.desc ? `<div class="dim">${esc(it.desc)}</div>` : ''}
+                  <div class="mods">${esc(describeMods(it.mods || []) || '（無額外能力）')}</div>
+                  ${cur ? `<div class="dim">目前裝備：${esc(cur.name)}（${esc(describeMods(cur.mods || []) || '無')}）</div>` : '<div class="dim">這個欄位目前是空的</div>'}
+                  ${wrong ? '<div class="warn">⚠️ 不是目前職業的專用武器，裝上不會生效</div>' : ''}
+                  <button class="mini go" data-equip="${sel.i.uid}">裝備</button></div>`;
+              }
+              return lists + detail;
+            })()}
           </section>
           <section class="pane ${tab === 'talent' ? '' : 'hide'}" data-pane="talent">
             <h3>天賦 <small>剩餘 ${s.talentPoints} 點</small> <button class="mini" data-respec>免費洗點</button></h3>
@@ -124,7 +140,8 @@ export class Screens {
       else if (b.dataset.go) this.onStart({ classId: this.store.get().selectedClass, stageId: this.stage, input: b.dataset.go });
       else if (b.dataset.talent) { this.store.update((sv) => talentBuy(sv, D, b.dataset.talent)); again(); }
       else if (b.hasAttribute('data-respec')) { this.store.update((sv) => talentRespec(sv, D)); again(); }
-      else if (b.dataset.equip) { this.store.update((sv) => equip(sv, D, b.dataset.equip)); again(); }
+      else if (b.dataset.pick) { this.equipSel = b.dataset.pick; this.store.update((sv) => { const it = sv.inventory.find((i) => i.uid === b.dataset.pick); if (it) it.new = false; }); again(); }
+      else if (b.dataset.equip) { this.store.update((sv) => equip(sv, D, b.dataset.equip)); this.equipSel = null; again(); }
       else if (b.dataset.unequip) { this.store.update((sv) => unequip(sv, b.dataset.unequip)); again(); }
     });
   }

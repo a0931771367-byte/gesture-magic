@@ -13,7 +13,7 @@ export class Hud {
       <div class="hp"><div class="bar"><i></i></div><span class="txt"></span></div>
       <div class="boss hidden"><div class="name"></div><div class="bar"><i></i></div></div>
       <div class="skills"></div>
-      <div class="energy hidden"><div class="bar"><i></i></div><span>☄️ 隕石 <b></b></span></div>
+      <div class="energy hidden"><div class="bar"><i></i></div><span><em class="ultname">☄️ 隕石</em> <b></b></span></div>
       <div class="splash"></div>
       <div class="toast"></div>
       <div class="story"></div>
@@ -169,7 +169,7 @@ export class Hud {
     set('time', Math.floor(s.time), () => (el.timer.textContent = fmt(s.time)));
     set('kills', s.kills, (v) => (el.kills.textContent = `💀 ${v}`));
     set('hp', Math.ceil(s.hp) * 1000 + Math.ceil(s.shield || 0), () => { const v = Math.ceil(s.hp), sh = Math.ceil(s.shield || 0); el.hp.style.width = `${Math.max(0, v / s.maxHp * 100)}%`; el.hpTxt.textContent = `${Math.max(0, v)} / ${s.maxHp}${sh > 0 ? `  🛡${sh}` : ''}`; el.hp.parentElement.classList.toggle('low', v < s.maxHp * 0.3); });
-    set('energy', `${s.energy}|${this.getInput?.()}`, () => { const v = s.energy; { el.energyBar.style.width = `${v / s.energyMax * 100}%`; el.energyTxt.textContent = v >= s.energyMax ? (this.getInput?.() === 'gesture' ? '✌️→✊ 握 2.5 秒＝隕石！' : '空白鍵施放！') : `${v}/${s.energyMax}`; el.energy.classList.toggle('full', v >= s.energyMax); } });
+    set('energy', `${s.energy}|${this.getInput?.()}`, () => { const v = s.energy; { el.energyBar.style.width = `${v / s.energyMax * 100}%`; const ultSk = [...(this.sim?.skills?.values?.() || [])].find((k) => k.def?.ultimate || k.stats?.energy), uName = ultSk?.def?.name || ultSk?.name || '隕石', isMage = this.sim?.classDef?.id === 'mage'; const ne = this.root?.querySelector?.('.ultname'); if (ne) ne.textContent = `${isMage ? '☄️' : '✨'} ${uName}`; el.energyTxt.textContent = v >= s.energyMax ? (this.getInput?.() === 'gesture' ? (isMage ? '✌️→✊ 握 2.5 秒＝隕石！' : `✊ 握拳 2.5 秒＝${uName}！`) : '空白鍵施放！') : `${v}/${s.energyMax}`; el.energy.classList.toggle('full', v >= s.energyMax); } });
     for (const [id, c] of Object.entries(s.cooldowns)) {
       const e = this.skillEls.get(id); if (!e) continue;
       const k = c.max ? Math.min(1, c.cd / c.max) : 0;
@@ -346,6 +346,12 @@ export class Hud {
     if (this.riftPreview?.length > 1) {
       g.strokeStyle = 'rgba(216,180,255,.9)'; g.lineWidth = 6; g.shadowColor = '#d8b4ff'; g.shadowBlur = 16; g.beginPath();
       this.riftPreview.forEach((q, i) => (i ? g.lineTo(q.x * W, q.y * H) : g.moveTo(q.x * W, q.y * H))); g.stroke(); g.shadowBlur = 0;
+    }
+    if (this.ultCharge > 0) {   // v3.20：握拳蓄大招
+      const cx = W / 2, cy = H * 0.5, k = this.ultCharge, ready = (this.sim?.player.energy ?? 0) >= (this.sim?.energyMax?.() ?? 1);
+      g.strokeStyle = ready ? '#ffb347' : 'rgba(180,180,180,.8)'; g.lineWidth = 6; g.shadowColor = '#ffb347'; g.shadowBlur = ready ? 18 : 0;
+      g.beginPath(); g.arc(cx, cy, 60, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); g.stroke(); g.shadowBlur = 0;
+      g.fillStyle = '#fff'; g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.fillText(ready ? `✊ 大招 ${Math.round(k * 100)}%` : '✊ 能量還沒滿', cx, cy + 86); g.textAlign = 'left';
     }
     // 第 11 輪：牧師合十／推掌的畫面中央回饋（金色光環＝聖光環蓄力；往上長的光矛＝推掌進度；藍色閃爍＝聖光矛冷卻中等待）
     const pc = this.prayCharge;
