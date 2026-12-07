@@ -214,30 +214,30 @@
     },
     {
      "t": [
-      86,
+      43,
       180
      ],
      "enemy": "spit_slime",
      "rate": 0.08,
      "rate_end": 0.14,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "front_arc",
-     "wave": 2,
+     "wave": 1,
      "max_alive": 4,
      "xpMul": 1.25
     },
     {
      "t": [
-      99,
+      30,
       180
      ],
      "enemy": "boar",
      "rate": 0.1,
      "rate_end": 0.2,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "ring",
-     "wave": 2,
-     "xpMul": 1.69
+     "wave": 1,
+     "xpMul": 0.88
     },
     {
      "t": [
@@ -785,30 +785,30 @@
     },
     {
      "t": [
-      77,
+      43,
       180
      ],
      "enemy": "thorn_shooter",
      "rate": 0.09,
      "rate_end": 0.16,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "front_arc",
-     "wave": 2,
+     "wave": 1,
      "max_alive": 6,
      "xpMul": 0.69
     },
     {
      "t": [
-      116,
+      30,
       180
      ],
      "enemy": "fog_wolf",
      "rate": 0.11,
      "rate_end": 0.23,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "ring",
-     "wave": 2,
-     "xpMul": 0.93
+     "wave": 1,
+     "xpMul": 0.48
     },
     {
      "t": [
@@ -1364,30 +1364,30 @@
     },
     {
      "t": [
-      77,
+      43,
       180
      ],
      "enemy": "thorn_shooter",
      "rate": 0.11,
      "rate_end": 0.19,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "front_arc",
-     "wave": 2,
+     "wave": 1,
      "max_alive": 6,
      "xpMul": 0.69
     },
     {
      "t": [
-      116,
+      30,
       180
      ],
      "enemy": "fog_wolf",
      "rate": 0.14,
      "rate_end": 0.28,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "ring",
-     "wave": 2,
-     "xpMul": 0.93
+     "wave": 1,
+     "xpMul": 0.48
     },
     {
      "t": [
@@ -1944,30 +1944,30 @@
     },
     {
      "t": [
-      77,
+      43,
       180
      ],
      "enemy": "thorn_shooter",
      "rate": 0.12,
      "rate_end": 0.21,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "front_arc",
-     "wave": 2,
+     "wave": 1,
      "max_alive": 6,
      "xpMul": 0.69
     },
     {
      "t": [
-      116,
+      30,
       180
      ],
      "enemy": "fog_wolf",
      "rate": 0.15,
      "rate_end": 0.3,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "ring",
-     "wave": 2,
-     "xpMul": 0.93
+     "wave": 1,
+     "xpMul": 0.48
     },
     {
      "t": [
@@ -2523,30 +2523,30 @@
     },
     {
      "t": [
-      51,
+      29,
       120
      ],
      "enemy": "thorn_shooter",
      "rate": 0.08,
      "rate_end": 0.14,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "front_arc",
-     "wave": 2,
+     "wave": 1,
      "max_alive": 4,
      "xpMul": 0.75
     },
     {
      "t": [
-      77,
+      20,
       120
      ],
      "enemy": "fog_wolf",
      "rate": 0.1,
      "rate_end": 0.2,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "ring",
-     "wave": 2,
-     "xpMul": 1.01
+     "wave": 1,
+     "xpMul": 0.52
     },
     {
      "t": [
@@ -3093,21 +3093,21 @@
     },
     {
      "t": [
-      86,
+      43,
       180
      ],
      "enemy": "scorpion_archer",
      "rate": 0.13,
      "rate_end": 0.23,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "front_arc",
-     "wave": 2,
+     "wave": 1,
      "max_alive": 6,
      "xpMul": 0.74
     },
     {
      "t": [
-      51,
+      30,
       180
      ],
      "enemy": "dune_lizard",
@@ -3116,7 +3116,7 @@
      "hpMul": 1.0,
      "pattern": "ring",
      "wave": 1,
-     "xpMul": 0.74
+     "xpMul": 0.52
     },
     {
      "t": [
@@ -3673,21 +3673,21 @@
     },
     {
      "t": [
-      86,
+      43,
       180
      ],
      "enemy": "scorpion_archer",
      "rate": 0.14,
      "rate_end": 0.24,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "front_arc",
-     "wave": 2,
+     "wave": 1,
      "max_alive": 6,
      "xpMul": 0.71
     },
     {
      "t": [
-      51,
+      30,
       180
      ],
      "enemy": "dune_lizard",
@@ -3696,7 +3696,7 @@
      "hpMul": 1.0,
      "pattern": "ring",
      "wave": 1,
-     "xpMul": 0.71
+     "xpMul": 0.5
     },
     {
      "t": [
@@ -4252,21 +4252,21 @@
     },
     {
      "t": [
-      86,
+      43,
       180
      ],
      "enemy": "scorpion_archer",
      "rate": 0.15,
      "rate_end": 0.26,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "front_arc",
-     "wave": 2,
+     "wave": 1,
      "max_alive": 6,
      "xpMul": 0.69
     },
     {
      "t": [
-      51,
+      30,
       180
      ],
      "enemy": "dune_lizard",
@@ -4275,7 +4275,7 @@
      "hpMul": 1.0,
      "pattern": "ring",
      "wave": 1,
-     "xpMul": 0.69
+     "xpMul": 0.48
     },
     {
      "t": [
@@ -4831,21 +4831,21 @@
     },
     {
      "t": [
-      57,
+      29,
       120
      ],
      "enemy": "scorpion_archer",
      "rate": 0.13,
      "rate_end": 0.23,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "front_arc",
-     "wave": 2,
+     "wave": 1,
      "max_alive": 4,
      "xpMul": 0.74
     },
     {
      "t": [
-      34,
+      20,
       120
      ],
      "enemy": "dune_lizard",
@@ -4854,7 +4854,7 @@
      "hpMul": 1.0,
      "pattern": "ring",
      "wave": 1,
-     "xpMul": 0.74
+     "xpMul": 0.52
     },
     {
      "t": [
@@ -5400,30 +5400,30 @@
     },
     {
      "t": [
-      94,
+      43,
       180
      ],
      "enemy": "ice_mage",
      "rate": 0.16,
      "rate_end": 0.28,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "front_arc",
-     "wave": 2,
+     "wave": 1,
      "max_alive": 6,
-     "xpMul": 0.9
+     "xpMul": 0.67
     },
     {
      "t": [
-      81,
+      30,
       180
      ],
      "enemy": "frost_hound",
      "rate": 0.2,
      "rate_end": 0.4,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "ring",
-     "wave": 2,
-     "xpMul": 0.67
+     "wave": 1,
+     "xpMul": 0.47
     },
     {
      "t": [
@@ -5983,30 +5983,30 @@
     },
     {
      "t": [
-      94,
+      43,
       180
      ],
      "enemy": "ice_mage",
      "rate": 0.17,
      "rate_end": 0.3,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "front_arc",
-     "wave": 2,
+     "wave": 1,
      "max_alive": 6,
-     "xpMul": 0.88
+     "xpMul": 0.65
     },
     {
      "t": [
-      81,
+      30,
       180
      ],
      "enemy": "frost_hound",
      "rate": 0.21,
      "rate_end": 0.42,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "ring",
-     "wave": 2,
-     "xpMul": 0.65
+     "wave": 1,
+     "xpMul": 0.45
     },
     {
      "t": [
@@ -6563,30 +6563,30 @@
     },
     {
      "t": [
-      94,
+      43,
       180
      ],
      "enemy": "ice_mage",
      "rate": 0.18,
      "rate_end": 0.32,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "front_arc",
-     "wave": 2,
+     "wave": 1,
      "max_alive": 6,
-     "xpMul": 0.85
+     "xpMul": 0.63
     },
     {
      "t": [
-      81,
+      30,
       180
      ],
      "enemy": "frost_hound",
      "rate": 0.23,
      "rate_end": 0.45,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "ring",
-     "wave": 2,
-     "xpMul": 0.63
+     "wave": 1,
+     "xpMul": 0.44
     },
     {
      "t": [
@@ -7144,30 +7144,30 @@
     },
     {
      "t": [
-      63,
+      29,
       120
      ],
      "enemy": "ice_mage",
      "rate": 0.16,
      "rate_end": 0.28,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "front_arc",
-     "wave": 2,
+     "wave": 1,
      "max_alive": 4,
-     "xpMul": 0.9
+     "xpMul": 0.67
     },
     {
      "t": [
-      54,
+      20,
       120
      ],
      "enemy": "frost_hound",
      "rate": 0.2,
      "rate_end": 0.4,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "ring",
-     "wave": 2,
-     "xpMul": 0.67
+     "wave": 1,
+     "xpMul": 0.47
     },
     {
      "t": [
@@ -7715,30 +7715,30 @@
     },
     {
      "t": [
-      86,
+      43,
       180
      ],
      "enemy": "void_caster",
      "rate": 0.19,
      "rate_end": 0.33,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "front_arc",
-     "wave": 2,
+     "wave": 1,
      "max_alive": 6,
      "xpMul": 0.61
     },
     {
      "t": [
-      94,
+      30,
       180
      ],
      "enemy": "void_hound",
      "rate": 0.24,
      "rate_end": 0.47,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "ring",
-     "wave": 2,
-     "xpMul": 0.82
+     "wave": 1,
+     "xpMul": 0.43
     },
     {
      "t": [
@@ -8310,30 +8310,30 @@
     },
     {
      "t": [
-      57,
+      29,
       120
      ],
      "enemy": "void_caster",
      "rate": 0.18,
      "rate_end": 0.32,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "front_arc",
-     "wave": 2,
+     "wave": 1,
      "max_alive": 4,
      "xpMul": 0.63
     },
     {
      "t": [
-      63,
+      20,
       120
      ],
      "enemy": "void_hound",
      "rate": 0.23,
      "rate_end": 0.45,
-     "hpMul": 1.2,
+     "hpMul": 1.0,
      "pattern": "ring",
-     "wave": 2,
-     "xpMul": 0.85
+     "wave": 1,
+     "xpMul": 0.44
     },
     {
      "t": [
