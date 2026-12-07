@@ -100,6 +100,7 @@ export class GPUParticles {
   setViewport(h, fovDeg) { const s = h / (2 * Math.tan(fovDeg * Math.PI / 360)); this.add.uniforms.uScale.value = s; this.smoke.uniforms.uScale.value = s; }
   // 通用噴發：o = { n, color, kind, speed, up, spread(位置散布), life, size, grav, drag, dir:{x,y,z}, cone }
   emit(x, y, z, o) {
+    if (this.off) return;   // ?lowfx=1 測試模式不發粒子
     const n = Math.round((o.n ?? 20) * this.budget), kind = o.kind ?? GP.fire, pool = kind === GP.smoke ? this.smoke : this.add;
     this.c.set(o.color ?? 0xffffff); const { r, g, b } = this.c;
     const sp = o.speed ?? 4, up = o.up ?? 0, spread = o.spread ?? 0, life = o.life ?? 0.8, size = o.size ?? 0.5, grav = o.grav ?? 0, drag = o.drag ?? 1.5;

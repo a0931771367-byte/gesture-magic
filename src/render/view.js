@@ -412,7 +412,7 @@ export class GameView {
 
     this.fx.update(dt, cam.position);
     this.proc.update(dt); this.debris.update(dt); this.impact.update(dt);
-    this.gp.setGain(this.autoLow ? fxk * 0.6 : fxk); this.gp.setViewport(this.renderer.getSize(this.tmpV2 || (this.tmpV2 = new THREE.Vector2())).y, cam.fov); this.gp.update(dt);
+    this.gp.off = !!this.noBloom; this.gp.setGain(this.autoLow ? fxk * 0.6 : fxk); this.gp.setViewport(this.renderer.getSize(this.tmpV2 || (this.tmpV2 = new THREE.Vector2())).y, cam.fov); this.gp.update(dt);
     this.grade.amt = Math.max(0, this.grade.amt - dt * 0.9); this.grade.flash = Math.max(0, this.grade.flash - dt * 2.5);
     for (let i = this.damageTexts.length - 1; i >= 0; i--) { const d = this.damageTexts[i]; d.t += dt; d.y += dt * 1.6; if (d.t > 0.7) this.damageTexts.splice(i, 1); }
     this.present(cam, settings);
@@ -422,7 +422,7 @@ export class GameView {
     // 自動降畫質：連續 3 秒低於約 40fps 就先關泛光（舊電腦、內顯不會因為特效卡住）
     this.slowT = Math.max(0, (this.slowT || 0) + (this.lastDt > 1 / 40 ? this.lastDt : -this.lastDt * 0.5));
     if (this.slowT > 3) this.autoLow = true;
-    if (settings.bloom === false || this.autoLow) { this.renderer.render(this.scene, cam); return; }
+    if (settings.bloom === false || this.autoLow || this.noBloom) { this.renderer.render(this.scene, cam); return; }
     const size = this.renderer.getSize(new THREE.Vector2());
     if (!this.composer) {
       this.composer = new EffectComposer(this.renderer);

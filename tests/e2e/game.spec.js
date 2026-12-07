@@ -45,7 +45,7 @@ test('城鎮 → 鍵盤開局：WASD 移動、左鍵施法、升級用數字鍵�
 // 自動玩家在瀏覽器裡的出招時機跟 node 模擬不同（指令經過輸入層），結果不一定通關；
 // 通關率由單元測試的 5 種子模擬把關，這裡驗證「整局跑得完、結算寫進存檔」。
 test('整局自動遊玩（6 倍速）：跑完一局 → 結算 → 金幣存進存檔', async ({ page }) => {
-  await page.goto('./?autoplay=1&speed=6&seed=2');
+  await page.goto('./?autoplay=1&speed=6&seed=2&lowfx=1');   // CI 軟體渲染：關泛光和 GPU 粒子避免逾時
   await expect(page.locator('.result')).toBeVisible({ timeout: 150_000 });
   const r = await page.evaluate(() => window.__lastResult);
   console.log('結果', JSON.stringify({ victory: r.victory, time: Math.round(r.time), kills: r.kills, level: r.level, perf: r.perf }));

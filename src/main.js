@@ -36,7 +36,7 @@ async function boot() {
     game.data = await loadData('./data/');
   } catch (e) { document.getElementById('ui').innerHTML = `<div class="screen"><div class="card"><h2>資料載入失敗</h2><pre>${e.message}</pre></div></div>`; throw e; }
   game.store = createSaveStore();
-  game.view = new GameView(document.getElementById('three'));
+  game.view = new GameView(document.getElementById('three')); game.view.noBloom = Q.has('lowfx');   // 測試用：?lowfx=1 關泛光和 GPU 粒子（CI 的軟體渲染太慢）
   game.hud = new Hud(document.getElementById('hud'));
   game.hud.getInput = () => game.inputMode;
   game.screens = new Screens(ui, { data: game.data, store: game.store, onStart: startRun });
