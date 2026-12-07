@@ -139,7 +139,7 @@
       "width": 5,
       "burst_radius": 6,
       "burst_damage": 100,
-      "energy_cost": 50,
+      "energy_cost": 45,
       "delay": 0.6,
       "boss_damage_mul": 0.5,
       "slashes": 2

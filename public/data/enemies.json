@@ -1806,8 +1806,8 @@
    "theme": "desert",
    "boss": true,
    "hp": 20000,
-   "contact_damage": 20,
-   "speed": 3.0,
+   "contact_damage": 14,
+   "speed": 2.6,
    "radius": 3.5,
    "fly": true,
    "phases": [
@@ -1830,19 +1830,19 @@
    ],
    "skills": {
     "dive": {
-     "damage": 24,
-     "windup": 1.0,
-     "cooldown": 5
+     "damage": 16,
+     "windup": 1.4,
+     "cooldown": 6
     },
     "sonic_ring": {
-     "damage": 14,
-     "speed": 8,
-     "cooldown": 7
+     "damage": 10,
+     "speed": 7,
+     "cooldown": 8
     },
     "summon_bats": {
      "spawn": "sand_bat",
-     "count": 10,
-     "cooldown": 10
+     "count": 6,
+     "cooldown": 12
     },
     "sandstorm": {
      "duration": 5,
@@ -1860,7 +1860,7 @@
    },
    "phase_overrides": [
     {
-     "min_enemies": 10,
+     "min_enemies": 8,
      "summon": {
       "enemy": "sand_crab",
       "count": 3,
@@ -1868,7 +1868,7 @@
      }
     },
     {
-     "min_enemies": 13,
+     "min_enemies": 11,
      "summon": {
       "enemy": "sand_bat",
       "count": 4,
