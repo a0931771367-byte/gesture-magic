@@ -136,6 +136,11 @@ describe('提示佇列', () => {
     }
     expect(townLines(story, { classId: 'sword' }).lines[0]).toContain('雷恩');
   });
+  it('大招教學用 speaker 小標，內文不重複名字；夥伴本人通關有 self_clear', () => {
+    const t = triggerTutorials(story, { classId: 'sword', input: 'keyboard' })[0];
+    expect(t.speaker).toBe('雷恩'); expect(t.text).not.toContain('雷恩');
+    for (const c of ['priest', 'rogue', 'archer', 'sword']) expect(story.classes[c].self_clear).toBeTruthy();
+  });
   it('結局依職業換成第一人稱', () => {
     const e = endingLines(story, { stageId: story.ending_stage, firstClear: true, classId: 'sword' });
     expect(e.every((l) => typeof l === 'string')).toBe(true); expect(e.join('')).toContain('你回王都前');

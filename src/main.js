@@ -110,17 +110,15 @@ async function startRun({ classId, stageId, input }) {
   game.hud.splash(chapFirst ? `${chap.title}・${chap.subtitle}` : sim.stage.name || stageId, '#ffd36b');
   if (chapFirst && !seen && (sim.stage.name || stageId) !== chap.subtitle) setTimeout(() => game.sim === sim && game.hud.tq?.push({ text: `📍 ${sim.stage.name || stageId}`, sec: 2.5, life: 40 }), 1800);   // 第 9 輪：開場劇情＋教學約 14 秒，life 拉長才不會過期沒播   // 第一次來才提示關卡名；和章節副標一樣就不重複
   const fullIntro = introLines(data.story, stageId, { input, classId, seen });
-  const tut0 = tutFor(input), firstTime = tut0.some((t) => /:0$/.test(t.key));
-  const intro = fullIntro.slice(0, firstTime ? 1 : tut0.length ? 2 : 3);   // 這個職業的攻擊還沒教：劇情只留 1 句、馬上教攻擊；其他教學留 2 句
+  const tut0 = tutFor(input);
+  const intro = tut0.length ? fullIntro.slice(0, 2).map((l) => ({ ...l, hold: 2.0 })) : fullIntro;   // 劇情部 v15：有教學時劇情先播完 2 句（每句 2 秒）再接教學，不把教學插在劇情中間；第 3 句省略
   if (intro[0]) intro[0] = { ...intro[0], onStart: () => store.update((s) => { s.storySeenIntro = [...new Set([...(s.storySeenIntro || []), stageId])]; }) };   // 第 1 句真的出現才算看過開場
   game.hud.storyLines(intro, 2.4, 1.7);
   const startTutorial = () => {
     if (game.sim !== sim) return;
     const inp = game.inputMode, tut = tutFor(inp);
     game.hud.appendStory(tutorialLines(tut));
-    const skip = tut.length ? data.story?.stages?.[stageId]?.preFight || [] : [];
-    const rest = introLines(data.story, stageId, { input: inp, classId, seen }).map((l, i) => ({ ...l, i })).slice(intro.length).filter((l) => !skip.includes(l.i));
-    game.hud.appendStory(rest);   // 教完補回剩下的劇情句；story.json 標 preFight 的「開打前才合理」句子（例如「快跑」）有教學時略過（依實際輸入方式重挑）
+    if (!tut.length) game.hud.appendStory(introLines(data.story, stageId, { input: inp, classId, seen }).slice(intro.length));   // 攝影機失敗改鍵盤、鍵盤版已教完：補回第 3 句
     game.hud.setTriggers(triggerTutorials(data.story, { classId, input: inp, taught }));
   };
   sim.bus.on('boss:defeated', (e) => {
@@ -146,7 +144,8 @@ function endRun(result) {
   const defeat = result.victory ? '' : defeatLine(story, { chapter: stInfo?.chapter ?? 0, vars: bossAlive ? { bossHp: Math.max(1, Math.round(bossAlive.hp / bossAlive.maxHp * 100)) } : {}, last: game.lastDefeat });
   if (defeat) game.lastDefeat = defeat;
   // 第 6 輪：按「下一關」直接走的人也看得到艾德的串場句與新夥伴加入句
-  const edLines = result.victory ? [...(firstClear ? [...game.data.classes.values()].filter((c) => c.unlock === result.stage && c.id !== rc.classId).map((c) => story?.classes?.[c.id]?.unlock) : []).filter(Boolean), pickLine(story?.town?.[result.stage], 'keyboard', rc.classId)].filter(Boolean) : [];
+  // 劇情部 v15：用夥伴本人打通他的加入關，不播「某某追上來」，改播艾德對他說的 self_clear
+  const edLines = result.victory ? [...(firstClear ? [...game.data.classes.values()].filter((c) => c.unlock === result.stage).map((c) => (c.id === rc.classId ? story?.classes?.[c.id]?.self_clear : story?.classes?.[c.id]?.unlock)) : []).filter(Boolean), pickLine(story?.town?.[result.stage], 'keyboard', rc.classId)].filter(Boolean) : [];
   const ending = result.victory ? endingLines(story, { stageId: result.stage, firstClear, classId: rc.classId }) : [];
   if (edLines.length && !ending.length) { game.store.update((s) => { s.storySeenTown = [...new Set([...(s.storySeenTown || []), result.stage])]; }); game.pendingClassUnlock = null; }   // 結算真的顯示了艾德句（和夥伴加入句）才記看過，回城不再整段重讀
   const rcNow = { ...rc, input: game.inputMode || rc.input };   // 攝影機失敗退回鍵盤的人，看鍵盤版句子

@@ -194,7 +194,7 @@ export class Hud {
     if (this.triggers?.length && !frozenNow) {
       const need = this.sim.energyMax?.() ?? this.sim.skills?.get?.('meteor')?.stats?.energy;   // 各職業大招共用能量條
       this.triggers = this.triggers.filter((tr) => {
-        if (tr.when === 'energy_ready' && need && this.sim.player.energy >= need) { this.tq.push({ text: tr.text, sec: 4.5, priority: 2.5, keep: true, key: tr.key, tag: 'tut_ult' }); return false; }
+        if (tr.when === 'energy_ready' && need && this.sim.player.energy >= need) { this.tq.push({ text: tr.text, speaker: tr.speaker, sec: 4.5, priority: 2.5, keep: true, key: tr.key, tag: 'tut_ult' }); return false; }
         return true;
       });
     }

@@ -27,7 +27,7 @@ export function pendingTutorial(story, { classId, input, taught = [], max = 2, m
 
 /** 依條件觸發的一次性教學（例如第一次能量夠放隕石）。回傳 [{key, when, text}] */
 export function triggerTutorials(story, { classId, input, taught = [] }) {
-  return Object.entries(story?.tutorial_triggers?.[classId] || {}).map(([id, t]) => ({ key: `${classId}:${input}:${id}`, when: t.when, text: pickLine(t.line, input, classId) }))
+  return Object.entries(story?.tutorial_triggers?.[classId] || {}).map(([id, t]) => ({ key: `${classId}:${input}:${id}`, when: t.when, text: pickLine(t.line, input, classId), speaker: t.speaker }))
     .filter((x) => x.text && !taught.includes(x.key));
 }
 
