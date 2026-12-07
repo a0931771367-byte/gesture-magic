@@ -63,7 +63,7 @@ function showTown() {
   { const s0 = game.store.get(), add = [...game.data.classes.values()].filter((c) => !s0.unlockedClasses.includes(c.id))   /* 罐子要求：所有職業一開始就開放 */.map((c) => c.id); if (add.length) game.store.update((s) => { s.unlockedClasses = [...s.unlockedClasses, ...add]; }); }
   const sv = game.store.get(), story = game.data.story;
   const lastCleared = [...(game.data.stageOrder || [])].reverse().find((id) => sv.clearedStages.includes(id));
-  const tl = townLines(story, { lastCleared, newClass: game.pendingClassUnlock, seenTown: sv.storySeenTown || [], classId: game.runConfig?.classId });
+  const tl = townLines(story, { lastCleared, newClass: game.pendingClassUnlock, seenTown: sv.storySeenTown || [], classId: game.runConfig?.classId || sv.selectedClass });
   game.pendingClassUnlock = null;
   game.store.update((s) => { s.storySeenTown = [...new Set([...(s.storySeenTown || []), tl.markSeen])]; });
   game.screens.showTown({ townLines: tl.lines, campItems: camp?.unlocked || [], gestureAvailable: Object.keys(gestureModules).length > 0, devUnlock: Q.has('unlockall'), dev: Q.has('dev') || Q.has('unlockall') });

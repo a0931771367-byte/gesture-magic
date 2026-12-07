@@ -48,7 +48,7 @@ export class Screens {
     const lastCleared = [...(D.stageOrder || [])].reverse().find((id) => s.clearedStages.includes(id));
     // 第 7 輪：本身帶「」的句子（例如新夥伴加入句）是第三人稱旁白，另起一行、不包進艾德的引號
     const tls = opts.townLines || [], said = tls.filter((t) => !/「/.test(t)), told = tls.filter((t) => /「/.test(t));
-    const narr = tls.length ? said.join('　') : D.story?.town?.[lastCleared || '_start'];
+    const tv = D.story?.town?.[lastCleared || '_start'], narr = tls.length ? said.join('　') : typeof tv === 'string' ? tv : (tv?.byClass?.[s.selectedClass] || tv?.keyboard || '');   // town 句可能是 {keyboard, byClass}
     const branches = D.branches?.length ? D.branches : [{ id: '_', name: '天賦', nodes: [...D.talents.values()] }];
     const capNeed = D.talentRules?.capstone_requires_points_in_branch ?? 15;
     const rarity = (id) => (D.equipment.rarities || []).find((x) => x.id === id);

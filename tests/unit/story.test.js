@@ -129,6 +129,13 @@ describe('提示佇列', () => {
     const b = townLines(story, { lastCleared: 'c3_s3', seenTown: [], classId: 'mage' }).lines[0];
     expect(a).not.toContain('雷恩快撐不住'); expect(b).toContain('雷恩');
   });
+  it('每個職業的大招都有能量滿教學，城鎮開場依職業', () => {
+    for (const [c, id] of [['mage', 'meteor'], ['sword', 'dimension_sever'], ['rogue', 'booger_barrage'], ['archer', 'sun_arrow'], ['priest', 'angel_descent']]) for (const input of ['gesture', 'keyboard']) {
+      const t = triggerTutorials(story, { classId: c, input });
+      expect(t[0]).toMatchObject({ when: 'energy_ready', key: `${c}:${input}:${id}` }); expect(t[0].text).toBeTruthy();
+    }
+    expect(townLines(story, { classId: 'sword' }).lines[0]).toContain('雷恩');
+  });
   it('結局依職業換成第一人稱', () => {
     const e = endingLines(story, { stageId: story.ending_stage, firstClear: true, classId: 'sword' });
     expect(e.every((l) => typeof l === 'string')).toBe(true); expect(e.join('')).toContain('你回王都前');

@@ -86,7 +86,7 @@ export class Hud {
     b.on('event:chest', (e) => e.reason === 'pre_boss' && this.tq.push({ text: '🎁 前方出現寶箱——魔王就要來了', sec: 3, tag: 'preboss', noResume: true }));
     b.on('event:altar', (e) => this.tq.push({ text: `💚 祭壇回復 ${e.heal} 生命`, life: 12 }));
     b.on('skill:notready', (e) => { const s = this.skillEls.get(e.skill); if (s) { s.root.classList.remove('deny'); void s.root.offsetWidth; s.root.classList.add('deny'); } });
-    b.on('skill:cast', (e) => { if (this.meteorKey && (e.skill === 'meteor' || this.sim?.skills?.get(e.skill)?.def?.ultimate)) { this.tq.drop('tut_meteor'); this.triggers = (this.triggers || []).filter((t) => t.key !== this.meteorKey); this.onStoryDone?.(this.meteorKey); this.meteorKey = null; } });   // 自己放出隕石了：隕石教學不用再出
+    b.on('skill:cast', (e) => { const k = this.ultKey; if (k && k.endsWith(`:${e.skill}`)) { this.tq.drop('tut_ult'); this.triggers = (this.triggers || []).filter((t) => t.key !== k); this.onStoryDone?.(k); this.ultKey = null; } });   // 自己放出大招了：大招教學不用再出（隕石、次元斷界、鼻屎流星雨、天弓貫日、天使降臨）
     b.on('game:resume', () => this.extendStory());   // 暫停回來：正在顯示的字幕補足 1.5 秒
     b.on('skill:cast', (e) => { const s = this.skillEls.get(e.skill); if (s) { s.root.classList.remove('fire'); void s.root.offsetWidth; s.root.classList.add('fire'); } });
     b.on('boss:defeated', (e) => this.splash(`擊敗 ${e.name || '魔王'}！`, '#ffd36b'));
@@ -150,7 +150,7 @@ export class Hud {
     if (d > 0) for (let j = i; j < q.length; j++) { if (j > i) q[j].at += d; q[j].until += d; }
   }
   /** 條件教學（例如第一次能量夠放隕石）：[{key, when, text}] */
-  setTriggers(list = []) { this.triggers = list; this.meteorKey = list.find((t) => t.when === 'energy_ready')?.key || null; }
+  setTriggers(list = []) { this.triggers = list; this.ultKey = list.find((t) => t.when === 'energy_ready')?.key || null; }
   // 淡出淡入轉身：黑幕眨一下（0.18 秒）
   blink() { const b = this.root.querySelector('.blink'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }
   // 劇情部建議：所有 toast 進同一個佇列，一次一則、間隔 0.7 秒、選卡／開場字幕時延後、過時的丟掉
@@ -192,9 +192,9 @@ export class Hud {
     const frozenNow = this.choosing || this.sim?.state !== 'playing';
     this.tickStory(frozenNow ? 0 : gdt);   // 劇情部：字幕用遊戲時間，選卡、暫停時停住
     if (this.triggers?.length && !frozenNow) {
-      const need = this.sim.skills?.get?.('meteor')?.stats?.energy;
+      const need = this.sim.energyMax?.() ?? this.sim.skills?.get?.('meteor')?.stats?.energy;   // 各職業大招共用能量條
       this.triggers = this.triggers.filter((tr) => {
-        if (tr.when === 'energy_ready' && need && this.sim.player.energy >= need) { this.tq.push({ text: tr.text, sec: 4.5, priority: 2.5, keep: true, key: tr.key, tag: 'tut_meteor' }); return false; }
+        if (tr.when === 'energy_ready' && need && this.sim.player.energy >= need) { this.tq.push({ text: tr.text, sec: 4.5, priority: 2.5, keep: true, key: tr.key, tag: 'tut_ult' }); return false; }
         return true;
       });
     }
