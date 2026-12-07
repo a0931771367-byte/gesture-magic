@@ -71,7 +71,7 @@ export function normalize(raw) {
       s = typeof s === 'string' ? { id: s } : { ...s };
       s.stats = fixStats(s.stats);
       s.key = normKey(s.key);
-      s.icon = s.icon || { fire: '🔥', lightning: '⚡', wind: '🌪️', ice: '🧊', meteor: '☄️', rift: '🌀', booger: '🟢', arrow: '🏹' }[s.id] || '✦';
+      s.icon = s.icon || { fire: '🔥', lightning: '⚡', wind: '🌪️', ice: '🧊', meteor: '☄️', rift: '🌀', booger: '🟢', arrow: '🏹', holy: '✨', lance: '🔱', dimension_sever: '🌌', booger_barrage: '🤧', sun_arrow: '🌞', angel_descent: '👼' }[s.id] || '✦';
       s.color = s.color || { fire: '#ff8a3a', lightning: '#cfe3ff', wind: '#b8ffd8', ice: '#9fe6ff', meteor: '#ffcf6b', rift: '#d8b4ff', booger: '#9be15d', arrow: '#ffe27a' }[s.id];
       return s;
     });

@@ -200,42 +200,42 @@ export const ACTIVE_SKILLS = {
       if (st.echo) { const x = p.x, z = p.z; sim.later(st.echo, () => { const h = sim.damageArea(x, z, r, st.damage * 0.5, { skill: 'holy', knock: (st.knockback ?? 4) * 0.5 }); sim.bus.emit('fx:holy', { x, z, r, hits: h, echo: true }); }); }
     },
   },
-  // v3.20 大招 ── 魔劍士 次元斷界：以自己為中心的十字裂縫，連斬 slashes 次（間隔 0.4 秒）
+  // v3.20 大招 ── 魔劍士 次元斷界：以自己為中心斬裂縫，第一刀「＋」、第二刀「×」（間隔 0.4 秒）。fx:ult 格式見 art-src/README.md
   dimension_sever: {
     cast(sim, st) {
       const p = sim.player, R = st.radius || 14, n = Math.max(1, Math.round(st.slashes || 1)), d0 = st.delay ?? 0.6;
       const cut = (k) => {
-        const x = p.x, z = p.z, f = { dx: -Math.sin(p.yaw), dz: -Math.cos(p.yaw) };
+        const x = p.x, z = p.z, yaw = p.yaw + (k % 2) * Math.PI / 4, f = { dx: -Math.sin(yaw), dz: -Math.cos(yaw) };
         const lines = [[{ x: x - f.dx * R, z: z - f.dz * R }, { x: x + f.dx * R, z: z + f.dz * R }], [{ x: x - f.dz * R, z: z + f.dx * R }, { x: x + f.dz * R, z: z - f.dx * R }]];
-        let hits = 0; for (const l of lines) { hits += riftCut(sim, { width: 2 }, l, st.damage, false, 'dimension_sever'); sim.bus.emit('fx:rift', { points: l, hits, ultimate: true }); }
-        sim.bus.emit('fx:nova', { x, z, r: R * 0.6, color: 0xd8b4ff }); if (k === 0) sim.bus.emit('fx:shake', { k: 0.6 });
+        for (const l of lines) riftCut(sim, { width: 2 }, l, st.damage, false, 'dimension_sever');
+        sim.bus.emit('fx:ult', { skill: 'dimension_sever', x, z, yaw, r: R, slash: k % 2 });
       };
-      sim.bus.emit('fx:meteor_warn', { x: p.x, z: p.z, r: R * 0.5, delay: d0 });
       for (let k = 0; k < n; k++) sim.later(d0 + k * 0.4, () => cut(k));
     },
   },
-  // 飛賊 鼻屎流星雨：duration 秒內在周圍 area_radius 落下 count 顆（優先落在有怪的位置）
+  // 飛賊 鼻屎流星雨：duration 秒內在周圍 area_radius 落下 count 顆（優先落在有怪的位置）。落點施放時就決定，跟畫面同一組
   booger_barrage: {
     cast(sim, st) {
-      const p = sim.player, n = Math.max(1, Math.round(st.count || 20)), dur = st.duration ?? 2, A = st.area_radius || 12;
-      for (let i = 0; i < n; i++) sim.later(dur * i / n, () => {
-        const near = [];
-        sim.grid.query(p.x, p.z, A, (e) => { if (!e.dying && Math.hypot(e.x - p.x, e.z - p.z) < A) near.push(e); });
+      const p = sim.player, n = Math.max(1, Math.round(st.count || 20)), dur = st.duration ?? 2, A = st.area_radius || 12, T = 0.55, R = st.radius || 2.5;   // T：畫面上鼻屎下落時間
+      const near = []; sim.grid.query(p.x, p.z, A, (e) => { if (!e.dying && Math.hypot(e.x - p.x, e.z - p.z) < A) near.push(e); });
+      const drops = [];
+      for (let i = 0; i < n; i++) {
         let x, z;
         if (near.length && sim.rng.next() < 0.75) { const e = near[Math.floor(sim.rng.next() * near.length)]; x = e.x + sim.rng.range(-1, 1); z = e.z + sim.rng.range(-1, 1); }
         else { const a = sim.rng.next() * Math.PI * 2, r = Math.sqrt(sim.rng.next()) * A; x = p.x + Math.cos(a) * r; z = p.z + Math.sin(a) * r; }
-        const T = 0.55;
-        sim.spawnProjectile({ skill: 'booger_barrage', x: x + 3, z: z - 2, y: 18, vx: -3 / T, vz: 2 / T, vy: -18 / T, damage: st.damage, radius: st.radius || 2.5, size: 1.0, big: true, life: T, explodeOnEnd: true, knock: 9, pierceExplode: true });
-      });
+        const delay = T + dur * i / n; drops.push({ x, z, delay, r: R });
+        sim.later(delay, () => sim.damageArea(x, z, R, st.damage, { skill: 'booger_barrage', knock: 9 }));   // 落下的鼻屎由畫面演出（fx:ult），這裡只算落地傷害
+      }
+      sim.bus.emit('fx:ult', { skill: 'booger_barrage', r: A, drops });
     },
   },
-  // 弓箭手 天弓貫日：朝準心方向寬 width、長 range 的直線貫穿
+  // 弓箭手 天弓貫日：朝準心方向寬 width、長 range 的直線貫穿（畫面聚光 0.25 秒，傷害至少延後 0.25 秒）
   sun_arrow: {
     cast(sim, st, { target }) {
-      const p = sim.player, { dx, dz } = aimDir(sim, target), L = st.range || 60, W = st.width || 5, d0 = st.delay ?? 0.4;
-      const x0 = p.x, z0 = p.z, a = { x: x0 + dx * 1, z: z0 + dz * 1 }, b = { x: x0 + dx * L, z: z0 + dz * L };
-      sim.bus.emit('fx:sun_arrow_warn', { a, b, w: W, delay: d0 });
-      sim.later(d0, () => { const hits = riftCut(sim, { width: W }, [a, b], st.damage, false, 'sun_arrow'); sim.bus.emit('fx:lightning', { points: [a, { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, b] }); sim.bus.emit('fx:sun_arrow', { a, b, w: W, hits }); sim.bus.emit('fx:shake', { k: 0.4 }); });
+      const p = sim.player, { dx, dz } = aimDir(sim, target), L = st.range || 60, W = st.width || 5, d0 = Math.max(0.25, st.delay ?? 0.4);
+      const x0 = p.x, z0 = p.z, a = { x: x0 + dx, z: z0 + dz }, b = { x: x0 + dx * L, z: z0 + dz * L };
+      sim.bus.emit('fx:ult', { skill: 'sun_arrow', x: x0, z: z0, yaw: Math.atan2(-dx, -dz), w: W, len: L });
+      sim.later(d0, () => riftCut(sim, { width: W }, [a, b], st.damage, false, 'sun_arrow'));
     },
   },
   // 牧師 天使降臨：duration 秒內共回 heal_pct 最大生命、周圍 radius 每秒 dps、開頭無敵 invuln 秒
@@ -244,7 +244,7 @@ export const ACTIVE_SKILLS = {
       const p = sim.player, dur = st.duration || 6, tick = 0.5;
       p.invuln = Math.max(p.invuln, st.invuln || 0);
       sim.spawnZone({ kind: 'sanctum', x: p.x, z: p.z, r: st.radius || 8, life: dur, tick, follow: true, damage: (st.dps || 25) * tick, heal: p.maxHp * (st.heal_pct || 0.3) / (dur / tick), skill: 'angel_descent', angel: true });
-      sim.bus.emit('fx:holy', { x: p.x, z: p.z, r: st.radius || 8, hits: 0, angel: true });
+      sim.bus.emit('fx:ult', { skill: 'angel_descent', life: dur, r: st.radius || 8 });
     },
   },
 };
