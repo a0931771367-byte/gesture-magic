@@ -1,0 +1,3099 @@
+{
+ "schemaVersion": 1,
+ "rules": {
+  "offer": "每次升級從可抽卡池依 weight 抽 3 張不重複；已持有的卡權重 x2（鼓勵成形）；欄位滿了就只抽已持有的卡",
+  "owned_weight_mult": 2.0,
+  "new_auto_weight_mult_after_level": {
+   "level": 8,
+   "mult": 0.6
+  },
+  "guaranteed_first_offer": "第一次升級必含本職業招式強化卡 2 張 + 自動技能卡 1 張",
+  "evolution_path_offer": "持有任一進化路線上的招式強化卡且未滿級時，每次升級的 3 張選項中必含 1 張該卡（若有多張，取等級最高的）；選卡畫面標示「進化素材」",
+  "evolution_stat_offer": "招式強化卡到 Lv4 後，若還沒有對應的屬性卡，下一次升級必出該屬性卡",
+  "evolution": "前置卡滿級且持有指定屬性卡時，寶箱必出進化（優先於一般升級）；3:30 魔王前固定掉 1 個寶箱",
+  "chest": "寶箱只升級已持有的卡（不給新卡）：優先升級在進化路線上、還沒滿級的招式強化卡，其次隨機已持有未滿級的卡；全部滿級給 full_build_fallback"
+ },
+ "cards": [
+  {
+   "id": "mage_fire_split",
+   "kind": "skill",
+   "name": "火球分裂",
+   "desc": "火球爆炸後分裂成小火球（每顆 40% 傷害）",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "split_count",
+      "op": "set",
+      "value": 3,
+      "target": "fire"
+     },
+     {
+      "stat": "split_damage",
+      "op": "set",
+      "value": 0.4,
+      "target": "fire"
+     }
+    ],
+    [
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.3,
+      "target": "fire"
+     }
+    ],
+    [
+     {
+      "stat": "split_count",
+      "op": "set",
+      "value": 4,
+      "target": "fire"
+     },
+     {
+      "stat": "radius",
+      "op": "mul",
+      "value": 0.15,
+      "target": "fire"
+     }
+    ],
+    [
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.3,
+      "target": "fire"
+     }
+    ],
+    [
+     {
+      "stat": "split_count",
+      "op": "set",
+      "value": 6,
+      "target": "fire"
+     },
+     {
+      "stat": "split_damage",
+      "op": "set",
+      "value": 0.5,
+      "target": "fire"
+     }
+    ]
+   ],
+   "class": "mage",
+   "target": "fire"
+  },
+  {
+   "id": "mage_lightning_chain",
+   "kind": "skill",
+   "name": "連鎖落雷",
+   "desc": "落雷命中後彈跳到附近敵人（每跳 70% 傷害）",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "chain",
+      "op": "set",
+      "value": 1,
+      "target": "lightning"
+     },
+     {
+      "stat": "chain_falloff",
+      "op": "set",
+      "value": 0.7,
+      "target": "lightning"
+     }
+    ],
+    [
+     {
+      "stat": "chain",
+      "op": "set",
+      "value": 2,
+      "target": "lightning"
+     }
+    ],
+    [
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.35,
+      "target": "lightning"
+     }
+    ],
+    [
+     {
+      "stat": "chain",
+      "op": "set",
+      "value": 3,
+      "target": "lightning"
+     }
+    ],
+    [
+     {
+      "stat": "chain",
+      "op": "set",
+      "value": 5,
+      "target": "lightning"
+     },
+     {
+      "stat": "chain_falloff",
+      "op": "set",
+      "value": 0.8,
+      "target": "lightning"
+     }
+    ]
+   ],
+   "class": "mage",
+   "target": "lightning"
+  },
+  {
+   "id": "mage_wind_fan",
+   "kind": "skill",
+   "name": "疾風連刃",
+   "desc": "風刃一次射出多道（扇形）",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "projectiles",
+      "op": "set",
+      "value": 2,
+      "target": "wind"
+     }
+    ],
+    [
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.3,
+      "target": "wind"
+     }
+    ],
+    [
+     {
+      "stat": "projectiles",
+      "op": "set",
+      "value": 3,
+      "target": "wind"
+     }
+    ],
+    [
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.15,
+      "target": "wind"
+     }
+    ],
+    [
+     {
+      "stat": "projectiles",
+      "op": "set",
+      "value": 5,
+      "target": "wind"
+     },
+     {
+      "stat": "width",
+      "op": "mul",
+      "value": 0.3,
+      "target": "wind"
+     }
+    ]
+   ],
+   "class": "mage",
+   "target": "wind"
+  },
+  {
+   "id": "mage_ice_shatter",
+   "kind": "skill",
+   "name": "碎冰",
+   "desc": "被凍住的怪受到額外傷害；冰牆消失時爆炸",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "frozen_damage_taken",
+      "op": "set",
+      "value": 0.25,
+      "target": "ice"
+     }
+    ],
+    [
+     {
+      "stat": "shatter_damage",
+      "op": "set",
+      "value": 30,
+      "target": "ice"
+     }
+    ],
+    [
+     {
+      "stat": "frozen_damage_taken",
+      "op": "set",
+      "value": 0.4,
+      "target": "ice"
+     },
+     {
+      "stat": "length",
+      "op": "mul",
+      "value": 0.25,
+      "target": "ice"
+     }
+    ],
+    [
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.25,
+      "target": "ice"
+     }
+    ],
+    [
+     {
+      "stat": "frozen_damage_taken",
+      "op": "set",
+      "value": 0.6,
+      "target": "ice"
+     },
+     {
+      "stat": "shatter_damage",
+      "op": "set",
+      "value": 60,
+      "target": "ice"
+     }
+    ]
+   ],
+   "class": "mage",
+   "target": "ice"
+  },
+  {
+   "id": "mage_arcane_flow",
+   "kind": "skill",
+   "name": "奧術迴流",
+   "desc": "結印更快（每次施法所需時間縮短），法術冷卻縮短",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "seal_hold_time",
+      "op": "mul",
+      "value": -0.1
+     },
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.05
+     }
+    ],
+    [
+     {
+      "stat": "seal_hold_time",
+      "op": "mul",
+      "value": -0.1
+     }
+    ],
+    [
+     {
+      "stat": "seal_hold_time",
+      "op": "mul",
+      "value": -0.1
+     },
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.05
+     }
+    ],
+    [
+     {
+      "stat": "seal_hold_time",
+      "op": "mul",
+      "value": -0.1
+     }
+    ],
+    [
+     {
+      "stat": "seal_hold_time",
+      "op": "mul",
+      "value": -0.1
+     },
+     {
+      "stat": "free_cast_chance",
+      "op": "set",
+      "value": 0.2
+     }
+    ]
+   ],
+   "class": "mage"
+  },
+  {
+   "id": "mage_meteor_storm",
+   "kind": "skill",
+   "name": "流星雨",
+   "desc": "隕石所需能量降低，滿級一次落 5 顆",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "energy_cost",
+      "op": "mul",
+      "value": -0.15,
+      "target": "meteor"
+     }
+    ],
+    [
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.25,
+      "target": "meteor"
+     }
+    ],
+    [
+     {
+      "stat": "meteor_count",
+      "op": "set",
+      "value": 3,
+      "target": "meteor"
+     }
+    ],
+    [
+     {
+      "stat": "energy_cost",
+      "op": "mul",
+      "value": -0.15,
+      "target": "meteor"
+     }
+    ],
+    [
+     {
+      "stat": "meteor_count",
+      "op": "set",
+      "value": 5,
+      "target": "meteor"
+     },
+     {
+      "stat": "radius",
+      "op": "mul",
+      "value": 0.2,
+      "target": "meteor"
+     }
+    ]
+   ],
+   "class": "mage",
+   "target": "meteor"
+  },
+  {
+   "id": "sword_rift_linger",
+   "kind": "skill",
+   "name": "殘留裂縫",
+   "desc": "斬過的線留下裂縫，持續傷害經過的怪",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "linger_time",
+      "op": "set",
+      "value": 1.5,
+      "target": "rift"
+     },
+     {
+      "stat": "linger_dps",
+      "op": "set",
+      "value": 12,
+      "target": "rift"
+     }
+    ],
+    [
+     {
+      "stat": "linger_dps",
+      "op": "set",
+      "value": 18,
+      "target": "rift"
+     }
+    ],
+    [
+     {
+      "stat": "linger_time",
+      "op": "set",
+      "value": 2.5,
+      "target": "rift"
+     }
+    ],
+    [
+     {
+      "stat": "linger_dps",
+      "op": "set",
+      "value": 26,
+      "target": "rift"
+     }
+    ],
+    [
+     {
+      "stat": "linger_time",
+      "op": "set",
+      "value": 3.5,
+      "target": "rift"
+     },
+     {
+      "stat": "linger_slow",
+      "op": "set",
+      "value": 0.4,
+      "target": "rift"
+     }
+    ]
+   ],
+   "class": "sword",
+   "target": "rift"
+  },
+  {
+   "id": "sword_long_rift",
+   "kind": "skill",
+   "name": "延伸斬",
+   "desc": "可畫的線更長、更粗",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "max_length",
+      "op": "mul",
+      "value": 0.2,
+      "target": "rift"
+     },
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.1,
+      "target": "rift"
+     }
+    ],
+    [
+     {
+      "stat": "width",
+      "op": "mul",
+      "value": 0.25,
+      "target": "rift"
+     }
+    ],
+    [
+     {
+      "stat": "max_length",
+      "op": "mul",
+      "value": 0.2,
+      "target": "rift"
+     },
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.1,
+      "target": "rift"
+     }
+    ],
+    [
+     {
+      "stat": "width",
+      "op": "mul",
+      "value": 0.25,
+      "target": "rift"
+     }
+    ],
+    [
+     {
+      "stat": "max_length",
+      "op": "mul",
+      "value": 0.3,
+      "target": "rift"
+     },
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.3,
+      "target": "rift"
+     }
+    ]
+   ],
+   "class": "sword",
+   "target": "rift"
+  },
+  {
+   "id": "sword_double",
+   "kind": "skill",
+   "name": "二連斬",
+   "desc": "斬斷後 0.3 秒在同一條線再斬一次",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "echo_count",
+      "op": "set",
+      "value": 1,
+      "target": "rift"
+     },
+     {
+      "stat": "echo_damage",
+      "op": "set",
+      "value": 0.4,
+      "target": "rift"
+     }
+    ],
+    [
+     {
+      "stat": "echo_damage",
+      "op": "set",
+      "value": 0.55,
+      "target": "rift"
+     }
+    ],
+    [
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.3,
+      "target": "rift"
+     }
+    ],
+    [
+     {
+      "stat": "echo_damage",
+      "op": "set",
+      "value": 0.7,
+      "target": "rift"
+     }
+    ],
+    [
+     {
+      "stat": "echo_count",
+      "op": "set",
+      "value": 2,
+      "target": "rift"
+     },
+     {
+      "stat": "echo_damage",
+      "op": "set",
+      "value": 0.8,
+      "target": "rift"
+     }
+    ]
+   ],
+   "class": "sword",
+   "target": "rift"
+  },
+  {
+   "id": "sword_wave",
+   "kind": "skill",
+   "name": "劍氣",
+   "desc": "斬擊同時往前射出貫穿劍氣",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "wave_damage",
+      "op": "set",
+      "value": 18,
+      "target": "rift"
+     },
+     {
+      "stat": "wave_count",
+      "op": "set",
+      "value": 1,
+      "target": "rift"
+     }
+    ],
+    [
+     {
+      "stat": "wave_damage",
+      "op": "set",
+      "value": 26,
+      "target": "rift"
+     }
+    ],
+    [
+     {
+      "stat": "wave_count",
+      "op": "set",
+      "value": 2,
+      "target": "rift"
+     }
+    ],
+    [
+     {
+      "stat": "wave_damage",
+      "op": "set",
+      "value": 36,
+      "target": "rift"
+     }
+    ],
+    [
+     {
+      "stat": "wave_count",
+      "op": "set",
+      "value": 3,
+      "target": "rift"
+     },
+     {
+      "stat": "wave_damage",
+      "op": "set",
+      "value": 48,
+      "target": "rift"
+     }
+    ]
+   ],
+   "class": "sword",
+   "target": "rift"
+  },
+  {
+   "id": "sword_bloodthirst",
+   "kind": "skill",
+   "name": "吸血劍",
+   "desc": "每斬中一隻怪回血（每刀上限 6 隻）",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "lifesteal_per_hit",
+      "op": "set",
+      "value": 0.6,
+      "target": "rift"
+     }
+    ],
+    [
+     {
+      "stat": "lifesteal_per_hit",
+      "op": "set",
+      "value": 0.9,
+      "target": "rift"
+     }
+    ],
+    [
+     {
+      "stat": "lifesteal_per_hit",
+      "op": "set",
+      "value": 1.2,
+      "target": "rift"
+     },
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.1,
+      "target": "rift"
+     }
+    ],
+    [
+     {
+      "stat": "lifesteal_per_hit",
+      "op": "set",
+      "value": 1.5,
+      "target": "rift"
+     }
+    ],
+    [
+     {
+      "stat": "lifesteal_per_hit",
+      "op": "set",
+      "value": 2.0,
+      "target": "rift"
+     },
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.15,
+      "target": "rift"
+     }
+    ]
+   ],
+   "class": "sword",
+   "target": "rift"
+  },
+  {
+   "id": "sword_parry",
+   "kind": "skill",
+   "name": "格擋反擊",
+   "desc": "斬擊後短時間格擋傷害並反擊周圍",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "parry_window",
+      "op": "set",
+      "value": 0.4,
+      "target": "rift"
+     },
+     {
+      "stat": "counter_damage",
+      "op": "set",
+      "value": 20,
+      "target": "rift"
+     }
+    ],
+    [
+     {
+      "stat": "counter_damage",
+      "op": "set",
+      "value": 30,
+      "target": "rift"
+     }
+    ],
+    [
+     {
+      "stat": "parry_window",
+      "op": "set",
+      "value": 0.6,
+      "target": "rift"
+     }
+    ],
+    [
+     {
+      "stat": "counter_damage",
+      "op": "set",
+      "value": 45,
+      "target": "rift"
+     }
+    ],
+    [
+     {
+      "stat": "parry_window",
+      "op": "set",
+      "value": 0.8,
+      "target": "rift"
+     },
+     {
+      "stat": "counter_damage",
+      "op": "set",
+      "value": 70,
+      "target": "rift"
+     }
+    ]
+   ],
+   "class": "sword",
+   "target": "rift"
+  },
+  {
+   "id": "rogue_sticky_mine",
+   "kind": "skill",
+   "name": "黏黏地雷",
+   "desc": "沒打中的鼻屎黏在地上變地雷",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "mine_time",
+      "op": "set",
+      "value": 3,
+      "target": "booger"
+     },
+     {
+      "stat": "mine_max",
+      "op": "set",
+      "value": 6,
+      "target": "booger"
+     }
+    ],
+    [
+     {
+      "stat": "mine_time",
+      "op": "set",
+      "value": 5,
+      "target": "booger"
+     }
+    ],
+    [
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.3,
+      "target": "booger"
+     },
+     {
+      "stat": "mine_max",
+      "op": "set",
+      "value": 10,
+      "target": "booger"
+     }
+    ],
+    [
+     {
+      "stat": "mine_time",
+      "op": "set",
+      "value": 6.5,
+      "target": "booger"
+     }
+    ],
+    [
+     {
+      "stat": "mine_time",
+      "op": "set",
+      "value": 8,
+      "target": "booger"
+     },
+     {
+      "stat": "mine_max",
+      "op": "set",
+      "value": 16,
+      "target": "booger"
+     }
+    ]
+   ],
+   "class": "rogue",
+   "target": "booger"
+  },
+  {
+   "id": "rogue_cluster",
+   "kind": "skill",
+   "name": "子母鼻屎",
+   "desc": "爆炸後噴出小鼻屎（每顆 30% 傷害）",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "split_count",
+      "op": "set",
+      "value": 2,
+      "target": "booger"
+     },
+     {
+      "stat": "split_damage",
+      "op": "set",
+      "value": 0.3,
+      "target": "booger"
+     }
+    ],
+    [
+     {
+      "stat": "radius",
+      "op": "mul",
+      "value": 0.15,
+      "target": "booger"
+     }
+    ],
+    [
+     {
+      "stat": "split_count",
+      "op": "set",
+      "value": 3,
+      "target": "booger"
+     }
+    ],
+    [
+     {
+      "stat": "split_damage",
+      "op": "set",
+      "value": 0.4,
+      "target": "booger"
+     }
+    ],
+    [
+     {
+      "stat": "split_count",
+      "op": "set",
+      "value": 5,
+      "target": "booger"
+     }
+    ]
+   ],
+   "class": "rogue",
+   "target": "booger"
+  },
+  {
+   "id": "rogue_rapid",
+   "kind": "skill",
+   "name": "連環彈指",
+   "desc": "彈得更快，三級起一次彈兩顆",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.1,
+      "target": "booger"
+     }
+    ],
+    [
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.1,
+      "target": "booger"
+     }
+    ],
+    [
+     {
+      "stat": "projectiles",
+      "op": "set",
+      "value": 2,
+      "target": "booger"
+     }
+    ],
+    [
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.1,
+      "target": "booger"
+     }
+    ],
+    [
+     {
+      "stat": "projectiles",
+      "op": "set",
+      "value": 3,
+      "target": "booger"
+     }
+    ]
+   ],
+   "class": "rogue",
+   "target": "booger"
+  },
+  {
+   "id": "rogue_toxic",
+   "kind": "skill",
+   "name": "毒鼻屎",
+   "desc": "命中附加中毒（可疊 5 層，每層每秒 3 傷害，3 秒）",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "poison_dps",
+      "op": "set",
+      "value": 3,
+      "target": "booger"
+     },
+     {
+      "stat": "poison_stacks",
+      "op": "set",
+      "value": 3,
+      "target": "booger"
+     }
+    ],
+    [
+     {
+      "stat": "poison_stacks",
+      "op": "set",
+      "value": 4,
+      "target": "booger"
+     }
+    ],
+    [
+     {
+      "stat": "poison_dps",
+      "op": "set",
+      "value": 4,
+      "target": "booger"
+     }
+    ],
+    [
+     {
+      "stat": "poison_stacks",
+      "op": "set",
+      "value": 5,
+      "target": "booger"
+     }
+    ],
+    [
+     {
+      "stat": "poison_dps",
+      "op": "set",
+      "value": 6,
+      "target": "booger"
+     },
+     {
+      "stat": "poison_spread",
+      "op": "set",
+      "value": 1,
+      "target": "booger"
+     }
+    ]
+   ],
+   "class": "rogue",
+   "target": "booger"
+  },
+  {
+   "id": "rogue_ricochet",
+   "kind": "skill",
+   "name": "彈跳鼻屎",
+   "desc": "鼻屎先彈跳打怪再爆炸",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "bounce",
+      "op": "set",
+      "value": 1,
+      "target": "booger"
+     }
+    ],
+    [
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.3,
+      "target": "booger"
+     }
+    ],
+    [
+     {
+      "stat": "bounce",
+      "op": "set",
+      "value": 2,
+      "target": "booger"
+     }
+    ],
+    [
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.3,
+      "target": "booger"
+     }
+    ],
+    [
+     {
+      "stat": "bounce",
+      "op": "set",
+      "value": 4,
+      "target": "booger"
+     }
+    ]
+   ],
+   "class": "rogue",
+   "target": "booger"
+  },
+  {
+   "id": "rogue_big_one",
+   "kind": "skill",
+   "name": "超大坨",
+   "desc": "每第 N 發是超大鼻屎（傷害 x3、範圍 x2）",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "big_every",
+      "op": "set",
+      "value": 6,
+      "target": "booger"
+     },
+     {
+      "stat": "big_mult",
+      "op": "set",
+      "value": 3,
+      "target": "booger"
+     }
+    ],
+    [
+     {
+      "stat": "big_every",
+      "op": "set",
+      "value": 5,
+      "target": "booger"
+     }
+    ],
+    [
+     {
+      "stat": "big_mult",
+      "op": "set",
+      "value": 4,
+      "target": "booger"
+     }
+    ],
+    [
+     {
+      "stat": "big_every",
+      "op": "set",
+      "value": 4,
+      "target": "booger"
+     }
+    ],
+    [
+     {
+      "stat": "big_every",
+      "op": "set",
+      "value": 3,
+      "target": "booger"
+     },
+     {
+      "stat": "big_mult",
+      "op": "set",
+      "value": 5,
+      "target": "booger"
+     }
+    ]
+   ],
+   "class": "rogue",
+   "target": "booger"
+  },
+  {
+   "id": "archer_quick_draw",
+   "kind": "skill",
+   "name": "速拉",
+   "desc": "蓄力時間縮短",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "charge_time",
+      "op": "mul",
+      "value": -0.12,
+      "target": "arrow"
+     }
+    ],
+    [
+     {
+      "stat": "charge_time",
+      "op": "mul",
+      "value": -0.12,
+      "target": "arrow"
+     }
+    ],
+    [
+     {
+      "stat": "charge_time",
+      "op": "mul",
+      "value": -0.12,
+      "target": "arrow"
+     },
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.1,
+      "target": "arrow"
+     }
+    ],
+    [
+     {
+      "stat": "charge_time",
+      "op": "mul",
+      "value": -0.12,
+      "target": "arrow"
+     }
+    ],
+    [
+     {
+      "stat": "charge_time",
+      "op": "mul",
+      "value": -0.12,
+      "target": "arrow"
+     },
+     {
+      "stat": "full_charge_hold",
+      "op": "set",
+      "value": 1,
+      "target": "arrow"
+     }
+    ]
+   ],
+   "class": "archer",
+   "target": "arrow"
+  },
+  {
+   "id": "archer_scatter",
+   "kind": "skill",
+   "name": "散射",
+   "desc": "金箭命中後散射碎片（每片 35% 傷害）",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "scatter_count",
+      "op": "set",
+      "value": 3,
+      "target": "arrow"
+     },
+     {
+      "stat": "scatter_damage",
+      "op": "set",
+      "value": 0.35,
+      "target": "arrow"
+     }
+    ],
+    [
+     {
+      "stat": "scatter_count",
+      "op": "set",
+      "value": 4,
+      "target": "arrow"
+     }
+    ],
+    [
+     {
+      "stat": "scatter_damage",
+      "op": "set",
+      "value": 0.45,
+      "target": "arrow"
+     }
+    ],
+    [
+     {
+      "stat": "scatter_count",
+      "op": "set",
+      "value": 5,
+      "target": "arrow"
+     }
+    ],
+    [
+     {
+      "stat": "scatter_count",
+      "op": "set",
+      "value": 7,
+      "target": "arrow"
+     },
+     {
+      "stat": "scatter_on_partial",
+      "op": "set",
+      "value": 1,
+      "target": "arrow"
+     }
+    ]
+   ],
+   "class": "archer",
+   "target": "arrow"
+  },
+  {
+   "id": "archer_multishot",
+   "kind": "skill",
+   "name": "多重箭",
+   "desc": "一次射出多支箭（扇形 15°）",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "projectiles",
+      "op": "set",
+      "value": 2,
+      "target": "arrow"
+     }
+    ],
+    [
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.15,
+      "target": "arrow"
+     }
+    ],
+    [
+     {
+      "stat": "projectiles",
+      "op": "set",
+      "value": 3,
+      "target": "arrow"
+     }
+    ],
+    [
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.15,
+      "target": "arrow"
+     }
+    ],
+    [
+     {
+      "stat": "projectiles",
+      "op": "set",
+      "value": 5,
+      "target": "arrow"
+     }
+    ]
+   ],
+   "class": "archer",
+   "target": "arrow"
+  },
+  {
+   "id": "archer_headshot",
+   "kind": "skill",
+   "name": "致命一擊",
+   "desc": "暴擊傷害提升，拉滿必定暴擊（5 級）",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "crit_damage",
+      "op": "add",
+      "value": 0.25
+     }
+    ],
+    [
+     {
+      "stat": "crit",
+      "op": "add",
+      "value": 0.05
+     }
+    ],
+    [
+     {
+      "stat": "crit_damage",
+      "op": "add",
+      "value": 0.25
+     }
+    ],
+    [
+     {
+      "stat": "crit",
+      "op": "add",
+      "value": 0.05
+     }
+    ],
+    [
+     {
+      "stat": "crit_damage",
+      "op": "add",
+      "value": 0.4
+     },
+     {
+      "stat": "full_charge_crit",
+      "op": "set",
+      "value": 1,
+      "target": "arrow"
+     }
+    ]
+   ],
+   "class": "archer",
+   "target": "arrow"
+  },
+  {
+   "id": "archer_mark",
+   "kind": "skill",
+   "name": "獵人標記",
+   "desc": "被箭射中的怪受到傷害增加 4 秒",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "mark_amp",
+      "op": "set",
+      "value": 0.12,
+      "target": "arrow"
+     }
+    ],
+    [
+     {
+      "stat": "mark_amp",
+      "op": "set",
+      "value": 0.18,
+      "target": "arrow"
+     }
+    ],
+    [
+     {
+      "stat": "mark_amp",
+      "op": "set",
+      "value": 0.24,
+      "target": "arrow"
+     },
+     {
+      "stat": "mark_spread",
+      "op": "set",
+      "value": 1,
+      "target": "arrow"
+     }
+    ],
+    [
+     {
+      "stat": "mark_amp",
+      "op": "set",
+      "value": 0.3,
+      "target": "arrow"
+     }
+    ],
+    [
+     {
+      "stat": "mark_amp",
+      "op": "set",
+      "value": 0.4,
+      "target": "arrow"
+     }
+    ]
+   ],
+   "class": "archer",
+   "target": "arrow"
+  },
+  {
+   "id": "archer_rain",
+   "kind": "skill",
+   "name": "箭雨",
+   "desc": "拉滿的箭在落點召喚箭雨",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "rain_dps",
+      "op": "set",
+      "value": 20,
+      "target": "arrow"
+     },
+     {
+      "stat": "rain_radius",
+      "op": "set",
+      "value": 3.5,
+      "target": "arrow"
+     },
+     {
+      "stat": "rain_time",
+      "op": "set",
+      "value": 2,
+      "target": "arrow"
+     }
+    ],
+    [
+     {
+      "stat": "rain_dps",
+      "op": "set",
+      "value": 28,
+      "target": "arrow"
+     }
+    ],
+    [
+     {
+      "stat": "rain_radius",
+      "op": "set",
+      "value": 4.5,
+      "target": "arrow"
+     }
+    ],
+    [
+     {
+      "stat": "rain_dps",
+      "op": "set",
+      "value": 38,
+      "target": "arrow"
+     }
+    ],
+    [
+     {
+      "stat": "rain_time",
+      "op": "set",
+      "value": 3.5,
+      "target": "arrow"
+     },
+     {
+      "stat": "rain_dps",
+      "op": "set",
+      "value": 50,
+      "target": "arrow"
+     }
+    ]
+   ],
+   "class": "archer",
+   "target": "arrow"
+  },
+  {
+   "id": "priest_radiance",
+   "kind": "skill",
+   "name": "聖光擴張",
+   "desc": "聖光環範圍變大",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "radius",
+      "op": "mul",
+      "value": 0.12,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "radius",
+      "op": "mul",
+      "value": 0.12,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "radius",
+      "op": "mul",
+      "value": 0.12,
+      "target": "holy"
+     },
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.1,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "radius",
+      "op": "mul",
+      "value": 0.12,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "radius",
+      "op": "mul",
+      "value": 0.15,
+      "target": "holy"
+     },
+     {
+      "stat": "knockback",
+      "op": "mul",
+      "value": 0.5,
+      "target": "holy"
+     }
+    ]
+   ],
+   "class": "priest",
+   "target": "holy"
+  },
+  {
+   "id": "priest_mend",
+   "kind": "skill",
+   "name": "治癒之光",
+   "desc": "聖光環回血更多",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "heal_per_hit",
+      "op": "add",
+      "value": 0.5,
+      "target": "holy"
+     },
+     {
+      "stat": "heal_cap",
+      "op": "add",
+      "value": 2,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "heal_base",
+      "op": "add",
+      "value": 1,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "heal_per_hit",
+      "op": "add",
+      "value": 0.5,
+      "target": "holy"
+     },
+     {
+      "stat": "heal_cap",
+      "op": "add",
+      "value": 2,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "heal_base",
+      "op": "add",
+      "value": 1,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "heal_per_hit",
+      "op": "add",
+      "value": 1,
+      "target": "holy"
+     },
+     {
+      "stat": "heal_cap",
+      "op": "add",
+      "value": 4,
+      "target": "holy"
+     }
+    ]
+   ],
+   "class": "priest",
+   "target": "holy"
+  },
+  {
+   "id": "priest_smite",
+   "kind": "skill",
+   "name": "審判之矛",
+   "desc": "每次聖光環同時射出一支光矛，優先打 25 公尺內的魔王，沒有魔王就打血量最高的怪",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "smite_damage",
+      "op": "set",
+      "value": 55,
+      "target": "holy"
+     },
+     {
+      "stat": "smite_count",
+      "op": "set",
+      "value": 1,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "smite_damage",
+      "op": "set",
+      "value": 75,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "smite_count",
+      "op": "set",
+      "value": 2,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "smite_damage",
+      "op": "set",
+      "value": 100,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "smite_count",
+      "op": "set",
+      "value": 3,
+      "target": "holy"
+     },
+     {
+      "stat": "smite_damage",
+      "op": "set",
+      "value": 125,
+      "target": "holy"
+     }
+    ]
+   ],
+   "class": "priest",
+   "target": "holy"
+  },
+  {
+   "id": "priest_sanctuary",
+   "kind": "skill",
+   "name": "聖域",
+   "desc": "聖光環在腳下留下聖域，裡面的怪持續受傷、你持續回血",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "zone_dps",
+      "op": "set",
+      "value": 10,
+      "target": "holy"
+     },
+     {
+      "stat": "zone_heal_ps",
+      "op": "set",
+      "value": 1.0,
+      "target": "holy"
+     },
+     {
+      "stat": "zone_time",
+      "op": "set",
+      "value": 2.0,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "zone_dps",
+      "op": "set",
+      "value": 14,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "zone_time",
+      "op": "set",
+      "value": 3.0,
+      "target": "holy"
+     },
+     {
+      "stat": "zone_heal_ps",
+      "op": "set",
+      "value": 1.5,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "zone_dps",
+      "op": "set",
+      "value": 19,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "zone_dps",
+      "op": "set",
+      "value": 25,
+      "target": "holy"
+     },
+     {
+      "stat": "zone_heal_ps",
+      "op": "set",
+      "value": 2.0,
+      "target": "holy"
+     }
+    ]
+   ],
+   "class": "priest",
+   "target": "holy"
+  },
+  {
+   "id": "priest_aegis",
+   "kind": "skill",
+   "name": "神聖護盾",
+   "desc": "滿血時多出來的回血變成護盾",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "overheal_shield_cap",
+      "op": "set",
+      "value": 0.1,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "overheal_shield_cap",
+      "op": "set",
+      "value": 0.15,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "overheal_shield_cap",
+      "op": "set",
+      "value": 0.2,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "overheal_shield_cap",
+      "op": "set",
+      "value": 0.25,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "overheal_shield_cap",
+      "op": "set",
+      "value": 0.3,
+      "target": "holy"
+     },
+     {
+      "stat": "shield_burst",
+      "op": "set",
+      "value": 40,
+      "target": "holy"
+     }
+    ]
+   ],
+   "class": "priest",
+   "target": "holy"
+  },
+  {
+   "id": "priest_devotion",
+   "kind": "skill",
+   "name": "虔誠",
+   "desc": "合十更快，冷卻縮短",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "seal_hold_time",
+      "op": "mul",
+      "value": -0.15,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.08,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "seal_hold_time",
+      "op": "mul",
+      "value": -0.15,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.08,
+      "target": "holy"
+     }
+    ],
+    [
+     {
+      "stat": "seal_hold_time",
+      "op": "mul",
+      "value": -0.15,
+      "target": "holy"
+     },
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.1,
+      "target": "holy"
+     }
+    ]
+   ],
+   "class": "priest",
+   "target": "holy"
+  },
+  {
+   "id": "auto_orbs",
+   "kind": "auto",
+   "name": "環繞光球",
+   "desc": "光球繞著你轉，碰到怪就傷害",
+   "weight": 1.0,
+   "levels": [
+    [],
+    [
+     {
+      "stat": "count",
+      "op": "add",
+      "value": 1,
+      "target": "auto_orbs"
+     }
+    ],
+    [
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.3,
+      "target": "auto_orbs"
+     }
+    ],
+    [
+     {
+      "stat": "count",
+      "op": "add",
+      "value": 1,
+      "target": "auto_orbs"
+     },
+     {
+      "stat": "orbit_radius",
+      "op": "mul",
+      "value": 0.2,
+      "target": "auto_orbs"
+     }
+    ],
+    [
+     {
+      "stat": "count",
+      "op": "add",
+      "value": 2,
+      "target": "auto_orbs"
+     },
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.3,
+      "target": "auto_orbs"
+     }
+    ]
+   ],
+   "tags": [
+    "auto"
+   ],
+   "stats": {
+    "damage": 12,
+    "count": 2,
+    "orbit_radius": 3.0,
+    "rot_speed": 3.0,
+    "hit_interval": 0.5
+   }
+  },
+  {
+   "id": "auto_aura",
+   "kind": "auto",
+   "name": "聖光陣",
+   "desc": "腳下光環持續傷害周圍的怪",
+   "weight": 1.0,
+   "levels": [
+    [],
+    [
+     {
+      "stat": "radius",
+      "op": "mul",
+      "value": 0.2,
+      "target": "auto_aura"
+     }
+    ],
+    [
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.4,
+      "target": "auto_aura"
+     }
+    ],
+    [
+     {
+      "stat": "radius",
+      "op": "mul",
+      "value": 0.2,
+      "target": "auto_aura"
+     },
+     {
+      "stat": "slow",
+      "op": "set",
+      "value": 0.2,
+      "target": "auto_aura"
+     }
+    ],
+    [
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.5,
+      "target": "auto_aura"
+     }
+    ]
+   ],
+   "tags": [
+    "auto"
+   ],
+   "stats": {
+    "damage": 7,
+    "radius": 3.0,
+    "tick": 0.5
+   }
+  },
+  {
+   "id": "auto_sprite",
+   "kind": "auto",
+   "name": "小精靈",
+   "desc": "召喚會自己射擊的小精靈",
+   "weight": 1.0,
+   "levels": [
+    [],
+    [
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.3,
+      "target": "auto_sprite"
+     }
+    ],
+    [
+     {
+      "stat": "count",
+      "op": "add",
+      "value": 1,
+      "target": "auto_sprite"
+     }
+    ],
+    [
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.2,
+      "target": "auto_sprite"
+     }
+    ],
+    [
+     {
+      "stat": "count",
+      "op": "add",
+      "value": 1,
+      "target": "auto_sprite"
+     },
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.3,
+      "target": "auto_sprite"
+     }
+    ]
+   ],
+   "tags": [
+    "auto",
+    "summon"
+   ],
+   "stats": {
+    "damage": 11,
+    "count": 1,
+    "cooldown": 0.8,
+    "range": 20
+   }
+  },
+  {
+   "id": "auto_thunder_cloud",
+   "kind": "auto",
+   "name": "雷雲",
+   "desc": "頭上雷雲定時劈打附近的怪",
+   "weight": 1.0,
+   "levels": [
+    [],
+    [
+     {
+      "stat": "strikes",
+      "op": "add",
+      "value": 1,
+      "target": "auto_thunder_cloud"
+     }
+    ],
+    [
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.3,
+      "target": "auto_thunder_cloud"
+     }
+    ],
+    [
+     {
+      "stat": "strikes",
+      "op": "add",
+      "value": 1,
+      "target": "auto_thunder_cloud"
+     },
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.15,
+      "target": "auto_thunder_cloud"
+     }
+    ],
+    [
+     {
+      "stat": "strikes",
+      "op": "add",
+      "value": 2,
+      "target": "auto_thunder_cloud"
+     }
+    ]
+   ],
+   "tags": [
+    "auto"
+   ],
+   "stats": {
+    "damage": 34,
+    "cooldown": 2.0,
+    "strikes": 1,
+    "range": 16,
+    "radius": 1.5
+   }
+  },
+  {
+   "id": "auto_frost_nova",
+   "kind": "auto",
+   "name": "寒霜脈衝",
+   "desc": "定時向外爆發寒氣，傷害並減速",
+   "weight": 1.0,
+   "levels": [
+    [],
+    [
+     {
+      "stat": "radius",
+      "op": "mul",
+      "value": 0.2,
+      "target": "auto_frost_nova"
+     }
+    ],
+    [
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.5,
+      "target": "auto_frost_nova"
+     }
+    ],
+    [
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.2,
+      "target": "auto_frost_nova"
+     }
+    ],
+    [
+     {
+      "stat": "freeze",
+      "op": "set",
+      "value": 1.0,
+      "target": "auto_frost_nova"
+     },
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.5,
+      "target": "auto_frost_nova"
+     }
+    ]
+   ],
+   "tags": [
+    "auto"
+   ],
+   "stats": {
+    "damage": 18,
+    "cooldown": 5.0,
+    "radius": 6.0,
+    "slow": 0.4,
+    "slow_time": 2.0
+   }
+  },
+  {
+   "id": "auto_missile",
+   "kind": "auto",
+   "name": "追蹤魔彈",
+   "desc": "定時發射追蹤最近敵人的魔彈",
+   "weight": 1.0,
+   "levels": [
+    [],
+    [
+     {
+      "stat": "count",
+      "op": "add",
+      "value": 1,
+      "target": "auto_missile"
+     }
+    ],
+    [
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.3,
+      "target": "auto_missile"
+     }
+    ],
+    [
+     {
+      "stat": "count",
+      "op": "add",
+      "value": 1,
+      "target": "auto_missile"
+     }
+    ],
+    [
+     {
+      "stat": "count",
+      "op": "add",
+      "value": 2,
+      "target": "auto_missile"
+     },
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.2,
+      "target": "auto_missile"
+     }
+    ]
+   ],
+   "tags": [
+    "auto"
+   ],
+   "stats": {
+    "damage": 17,
+    "cooldown": 1.5,
+    "count": 1,
+    "speed": 18
+   }
+  },
+  {
+   "id": "auto_boomerang",
+   "kind": "auto",
+   "name": "飛旋刃",
+   "desc": "往前丟出會飛回來的刀刃，來回貫穿",
+   "weight": 1.0,
+   "levels": [
+    [],
+    [
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.3,
+      "target": "auto_boomerang"
+     }
+    ],
+    [
+     {
+      "stat": "count",
+      "op": "add",
+      "value": 1,
+      "target": "auto_boomerang"
+     }
+    ],
+    [
+     {
+      "stat": "range",
+      "op": "mul",
+      "value": 0.25,
+      "target": "auto_boomerang"
+     },
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.2,
+      "target": "auto_boomerang"
+     }
+    ],
+    [
+     {
+      "stat": "count",
+      "op": "add",
+      "value": 1,
+      "target": "auto_boomerang"
+     },
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.2,
+      "target": "auto_boomerang"
+     }
+    ]
+   ],
+   "tags": [
+    "auto"
+   ],
+   "stats": {
+    "damage": 22,
+    "cooldown": 2.2,
+    "count": 1,
+    "range": 14,
+    "pierce": 99
+   }
+  },
+  {
+   "id": "auto_guard",
+   "kind": "auto",
+   "name": "守護結界",
+   "desc": "定時產生擋一次傷害的結界，破掉時向外震開",
+   "weight": 1.0,
+   "levels": [
+    [],
+    [
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.15,
+      "target": "auto_guard"
+     }
+    ],
+    [
+     {
+      "stat": "burst_damage",
+      "op": "mul",
+      "value": 0.6,
+      "target": "auto_guard"
+     }
+    ],
+    [
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.15,
+      "target": "auto_guard"
+     }
+    ],
+    [
+     {
+      "stat": "charges",
+      "op": "set",
+      "value": 2,
+      "target": "auto_guard"
+     },
+     {
+      "stat": "burst_damage",
+      "op": "mul",
+      "value": 0.6,
+      "target": "auto_guard"
+     }
+    ]
+   ],
+   "tags": [
+    "auto",
+    "defense"
+   ],
+   "stats": {
+    "cooldown": 10.0,
+    "burst_damage": 26,
+    "burst_radius": 4.0,
+    "knockback": 8
+   }
+  },
+  {
+   "id": "stat_might",
+   "kind": "stat",
+   "name": "力量",
+   "desc": "全部傷害 +16%",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.16
+     }
+    ],
+    [
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.16
+     }
+    ],
+    [
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.16
+     }
+    ],
+    [
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.16
+     }
+    ],
+    [
+     {
+      "stat": "damage",
+      "op": "mul",
+      "value": 0.16
+     }
+    ]
+   ]
+  },
+  {
+   "id": "stat_haste",
+   "kind": "stat",
+   "name": "急速",
+   "desc": "全部冷卻 −8%",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.08
+     }
+    ],
+    [
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.08
+     }
+    ],
+    [
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.08
+     }
+    ],
+    [
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.08
+     }
+    ],
+    [
+     {
+      "stat": "cooldown",
+      "op": "mul",
+      "value": -0.08
+     }
+    ]
+   ]
+  },
+  {
+   "id": "stat_area",
+   "kind": "stat",
+   "name": "擴張",
+   "desc": "全部範圍 +10%",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "radius",
+      "op": "mul",
+      "value": 0.1
+     }
+    ],
+    [
+     {
+      "stat": "radius",
+      "op": "mul",
+      "value": 0.1
+     }
+    ],
+    [
+     {
+      "stat": "radius",
+      "op": "mul",
+      "value": 0.1
+     }
+    ],
+    [
+     {
+      "stat": "radius",
+      "op": "mul",
+      "value": 0.1
+     }
+    ],
+    [
+     {
+      "stat": "radius",
+      "op": "mul",
+      "value": 0.1
+     },
+     {
+      "stat": "length",
+      "op": "mul",
+      "value": 0.1
+     },
+     {
+      "stat": "width",
+      "op": "mul",
+      "value": 0.1
+     }
+    ]
+   ]
+  },
+  {
+   "id": "stat_swift",
+   "kind": "stat",
+   "name": "疾行",
+   "desc": "移動速度 +8%",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "move_speed",
+      "op": "mul",
+      "value": 0.08
+     }
+    ],
+    [
+     {
+      "stat": "move_speed",
+      "op": "mul",
+      "value": 0.08
+     }
+    ],
+    [
+     {
+      "stat": "move_speed",
+      "op": "mul",
+      "value": 0.08
+     }
+    ],
+    [
+     {
+      "stat": "move_speed",
+      "op": "mul",
+      "value": 0.08
+     }
+    ],
+    [
+     {
+      "stat": "move_speed",
+      "op": "mul",
+      "value": 0.08
+     }
+    ]
+   ]
+  },
+  {
+   "id": "stat_magnet",
+   "kind": "stat",
+   "name": "磁石",
+   "desc": "拾取範圍 +30%",
+   "weight": 0.8,
+   "levels": [
+    [
+     {
+      "stat": "pickup_radius",
+      "op": "mul",
+      "value": 0.3
+     }
+    ],
+    [
+     {
+      "stat": "pickup_radius",
+      "op": "mul",
+      "value": 0.3
+     }
+    ],
+    [
+     {
+      "stat": "pickup_radius",
+      "op": "mul",
+      "value": 0.3
+     }
+    ],
+    [
+     {
+      "stat": "pickup_radius",
+      "op": "mul",
+      "value": 0.3
+     }
+    ],
+    [
+     {
+      "stat": "pickup_radius",
+      "op": "mul",
+      "value": 0.3
+     }
+    ]
+   ]
+  },
+  {
+   "id": "stat_precision",
+   "kind": "stat",
+   "name": "精準",
+   "desc": "暴擊率 +5%",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "crit",
+      "op": "add",
+      "value": 0.05
+     }
+    ],
+    [
+     {
+      "stat": "crit",
+      "op": "add",
+      "value": 0.05
+     }
+    ],
+    [
+     {
+      "stat": "crit",
+      "op": "add",
+      "value": 0.05
+     }
+    ],
+    [
+     {
+      "stat": "crit",
+      "op": "add",
+      "value": 0.05
+     }
+    ],
+    [
+     {
+      "stat": "crit",
+      "op": "add",
+      "value": 0.05
+     }
+    ]
+   ]
+  },
+  {
+   "id": "stat_vitality",
+   "kind": "stat",
+   "name": "活力",
+   "desc": "最大生命 +20%，立即回滿這次增加的量",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "max_hp",
+      "op": "mul",
+      "value": 0.2
+     }
+    ],
+    [
+     {
+      "stat": "max_hp",
+      "op": "mul",
+      "value": 0.2
+     }
+    ],
+    [
+     {
+      "stat": "max_hp",
+      "op": "mul",
+      "value": 0.2
+     }
+    ],
+    [
+     {
+      "stat": "max_hp",
+      "op": "mul",
+      "value": 0.2
+     }
+    ],
+    [
+     {
+      "stat": "max_hp",
+      "op": "mul",
+      "value": 0.2
+     }
+    ]
+   ]
+  },
+  {
+   "id": "stat_leech",
+   "kind": "stat",
+   "name": "吸血",
+   "desc": "每擊殺 1 隻回 0.4 HP（每秒上限 6）",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "kill_heal",
+      "op": "add",
+      "value": 0.4
+     }
+    ],
+    [
+     {
+      "stat": "kill_heal",
+      "op": "add",
+      "value": 0.4
+     }
+    ],
+    [
+     {
+      "stat": "kill_heal",
+      "op": "add",
+      "value": 0.4
+     }
+    ],
+    [
+     {
+      "stat": "kill_heal",
+      "op": "add",
+      "value": 0.4
+     }
+    ],
+    [
+     {
+      "stat": "kill_heal",
+      "op": "add",
+      "value": 0.4
+     }
+    ]
+   ]
+  },
+  {
+   "id": "stat_regen",
+   "kind": "stat",
+   "name": "再生",
+   "desc": "每秒回血 +0.4",
+   "weight": 1.0,
+   "levels": [
+    [
+     {
+      "stat": "regen",
+      "op": "add",
+      "value": 0.4
+     }
+    ],
+    [
+     {
+      "stat": "regen",
+      "op": "add",
+      "value": 0.4
+     }
+    ],
+    [
+     {
+      "stat": "regen",
+      "op": "add",
+      "value": 0.4
+     }
+    ],
+    [
+     {
+      "stat": "regen",
+      "op": "add",
+      "value": 0.4
+     }
+    ],
+    [
+     {
+      "stat": "regen",
+      "op": "add",
+      "value": 0.4
+     }
+    ]
+   ]
+  },
+  {
+   "id": "stat_growth",
+   "kind": "stat",
+   "name": "成長",
+   "desc": "經驗值 +8%",
+   "weight": 0.7,
+   "levels": [
+    [
+     {
+      "stat": "xp_gain",
+      "op": "mul",
+      "value": 0.08
+     }
+    ],
+    [
+     {
+      "stat": "xp_gain",
+      "op": "mul",
+      "value": 0.08
+     }
+    ],
+    [
+     {
+      "stat": "xp_gain",
+      "op": "mul",
+      "value": 0.08
+     }
+    ],
+    [
+     {
+      "stat": "xp_gain",
+      "op": "mul",
+      "value": 0.08
+     }
+    ],
+    [
+     {
+      "stat": "xp_gain",
+      "op": "mul",
+      "value": 0.08
+     }
+    ]
+   ]
+  }
+ ],
+ "evolutions": [
+  {
+   "id": "evo_sun_burst",
+   "name": "太陽爆發",
+   "class": "mage",
+   "requires": [
+    "mage_fire_split@5",
+    "stat_area@1"
+   ],
+   "replaces": "mage_fire_split",
+   "desc": "火球變成小太陽，爆炸範圍 x2，留下燃燒地面 3 秒",
+   "mods": [
+    {
+     "stat": "radius",
+     "op": "mul",
+     "value": 1.0,
+     "target": "fire"
+    },
+    {
+     "stat": "damage",
+     "op": "mul",
+     "value": 0.5,
+     "target": "fire"
+    },
+    {
+     "stat": "burn_dps",
+     "op": "set",
+     "value": 30,
+     "target": "fire"
+    },
+    {
+     "stat": "burn_time",
+     "op": "set",
+     "value": 3,
+     "target": "fire"
+    }
+   ]
+  },
+  {
+   "id": "evo_thunder_judgement",
+   "name": "天罰雷暴",
+   "class": "mage",
+   "requires": [
+    "mage_lightning_chain@5",
+    "stat_precision@1"
+   ],
+   "replaces": "mage_lightning_chain",
+   "desc": "落雷必定暴擊，連鎖不衰減，每 3 秒自動落一次",
+   "mods": [
+    {
+     "stat": "chain_falloff",
+     "op": "set",
+     "value": 1.0,
+     "target": "lightning"
+    },
+    {
+     "stat": "always_crit",
+     "op": "set",
+     "value": 1,
+     "target": "lightning"
+    },
+    {
+     "stat": "auto_cast_interval",
+     "op": "set",
+     "value": 3.0,
+     "target": "lightning"
+    }
+   ]
+  },
+  {
+   "id": "evo_dimension_collapse",
+   "name": "次元崩裂",
+   "class": "sword",
+   "requires": [
+    "sword_rift_linger@5",
+    "stat_area@1"
+   ],
+   "replaces": "sword_rift_linger",
+   "desc": "裂縫把怪吸進線上，消失時爆炸",
+   "mods": [
+    {
+     "stat": "pull",
+     "op": "set",
+     "value": 6,
+     "target": "rift"
+    },
+    {
+     "stat": "collapse_damage",
+     "op": "set",
+     "value": 80,
+     "target": "rift"
+    },
+    {
+     "stat": "linger_dps",
+     "op": "mul",
+     "value": 0.5,
+     "target": "rift"
+    }
+   ]
+  },
+  {
+   "id": "evo_blood_moon",
+   "name": "血月斬",
+   "class": "sword",
+   "requires": [
+    "sword_bloodthirst@5",
+    "stat_vitality@1"
+   ],
+   "replaces": "sword_bloodthirst",
+   "desc": "滿血時吸血轉為傷害，斬擊傷害 +50%",
+   "mods": [
+    {
+     "stat": "damage",
+     "op": "mul",
+     "value": 0.5,
+     "target": "rift"
+    },
+    {
+     "stat": "overheal_to_damage",
+     "op": "set",
+     "value": 1,
+     "target": "rift"
+    }
+   ]
+  },
+  {
+   "id": "evo_minefield",
+   "name": "地雷陣",
+   "class": "rogue",
+   "requires": [
+    "rogue_sticky_mine@5",
+    "stat_haste@1"
+   ],
+   "replaces": "rogue_sticky_mine",
+   "desc": "每顆鼻屎落地都變地雷，地雷連鎖引爆",
+   "mods": [
+    {
+     "stat": "always_mine",
+     "op": "set",
+     "value": 1,
+     "target": "booger"
+    },
+    {
+     "stat": "mine_chain",
+     "op": "set",
+     "value": 1,
+     "target": "booger"
+    },
+    {
+     "stat": "mine_max",
+     "op": "set",
+     "value": 30,
+     "target": "booger"
+    }
+   ]
+  },
+  {
+   "id": "evo_miasma",
+   "name": "瘴氣沼澤",
+   "class": "rogue",
+   "requires": [
+    "rogue_toxic@5",
+    "stat_area@1"
+   ],
+   "replaces": "rogue_toxic",
+   "desc": "爆炸留下毒沼，站在裡面的怪持續中毒",
+   "mods": [
+    {
+     "stat": "poison_pool",
+     "op": "set",
+     "value": 1,
+     "target": "booger"
+    },
+    {
+     "stat": "pool_radius",
+     "op": "set",
+     "value": 3,
+     "target": "booger"
+    },
+    {
+     "stat": "pool_time",
+     "op": "set",
+     "value": 4,
+     "target": "booger"
+    },
+    {
+     "stat": "poison_dps",
+     "op": "set",
+     "value": 8,
+     "target": "booger"
+    }
+   ]
+  },
+  {
+   "id": "evo_comet_arrow",
+   "name": "流星金箭",
+   "class": "archer",
+   "requires": [
+    "archer_scatter@5",
+    "stat_precision@1"
+   ],
+   "replaces": "archer_scatter",
+   "desc": "金箭碎片會再散射一次，碎片可暴擊",
+   "mods": [
+    {
+     "stat": "scatter_recursive",
+     "op": "set",
+     "value": 1,
+     "target": "arrow"
+    },
+    {
+     "stat": "scatter_damage",
+     "op": "set",
+     "value": 0.6,
+     "target": "arrow"
+    }
+   ]
+  },
+  {
+   "id": "evo_thousand_birds",
+   "name": "千鳥箭幕",
+   "class": "archer",
+   "requires": [
+    "archer_multishot@5",
+    "stat_haste@1"
+   ],
+   "replaces": "archer_multishot",
+   "desc": "多重箭全部變成金箭，扇形擴到 60°",
+   "mods": [
+    {
+     "stat": "all_full_charge",
+     "op": "set",
+     "value": 1,
+     "target": "arrow"
+    },
+    {
+     "stat": "projectiles",
+     "op": "set",
+     "value": 7,
+     "target": "arrow"
+    },
+    {
+     "stat": "fan_deg",
+     "op": "set",
+     "value": 60,
+     "target": "arrow"
+    }
+   ]
+  },
+  {
+   "id": "evo_divine_judgement",
+   "name": "神罰",
+   "class": "priest",
+   "requires": [
+    "priest_smite@5",
+    "stat_precision@1"
+   ],
+   "replaces": "priest_smite",
+   "desc": "光矛變成天降光柱，命中處爆炸，擊殺回 3 HP",
+   "mods": [
+    {
+     "stat": "smite_aoe_radius",
+     "op": "set",
+     "value": 3.0,
+     "target": "holy"
+    },
+    {
+     "stat": "smite_damage",
+     "op": "mul",
+     "value": 0.5,
+     "target": "holy"
+    },
+    {
+     "stat": "smite_kill_heal",
+     "op": "set",
+     "value": 3,
+     "target": "holy"
+    }
+   ]
+  },
+  {
+   "id": "evo_holy_sanctum",
+   "name": "神聖領域",
+   "class": "priest",
+   "requires": [
+    "priest_sanctuary@5",
+    "stat_area@1"
+   ],
+   "replaces": "priest_sanctuary",
+   "desc": "聖域跟著你走，範圍 x1.5，怪在裡面減速 30%",
+   "mods": [
+    {
+     "stat": "zone_follow",
+     "op": "set",
+     "value": 1,
+     "target": "holy"
+    },
+    {
+     "stat": "zone_radius_mul",
+     "op": "set",
+     "value": 1.5,
+     "target": "holy"
+    },
+    {
+     "stat": "zone_slow",
+     "op": "set",
+     "value": 0.3,
+     "target": "holy"
+    }
+   ]
+  }
+ ]
+}
