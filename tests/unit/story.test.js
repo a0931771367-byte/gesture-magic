@@ -89,6 +89,10 @@ describe('結算與城鎮', () => {
     expect(townLines(story, { lastCleared: 'c1_boss', newClass: 'rogue' }).lines).toHaveLength(2);
     expect(townLines(story, { lastCleared: 'c1_boss', seenTown: ['c1_boss'], rand: () => 0 }).lines[0]).toBe(story.town.repeat.filter((l) => !l.party).map((l) => pickLine(l, 'keyboard', 'mage')).filter(Boolean)[0]);
   });
+  it('夥伴加入句用名牌格式 {speaker, text}，名牌＝職業角色名', () => {
+    for (const [id, c] of Object.entries(story.classes)) if (c.unlock) { expect(c.unlock.speaker, id).toBe(c.name); expect(typeof c.unlock.text).toBe('string'); }
+    expect(townLines(story, { lastCleared: 'c1_boss', newClass: 'rogue' }).lines[0]).toEqual(story.classes.rogue.unlock);
+  });
   it('死亡句：打到魔王報血量；魔王前不連續同一句', () => {
     expect(defeatLine(story, { vars: { bossHp: 12 } })).toContain('再一次就倒了');
     expect(defeatLine(story, { vars: { bossHp: 90 } })).toContain('多升幾級');
