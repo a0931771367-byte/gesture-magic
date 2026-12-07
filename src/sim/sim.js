@@ -344,7 +344,9 @@ export class Sim {
   killEnemy(e, src = {}) {
     const p = this.player;
     p.kills++;
-    p.energy = Math.min(this.energyMax(), p.energy + 1);
+    { const cap = this.cfg.ult_energy_per_sec_cap, sec = Math.floor(this.time);   // v3.27：擊殺能量每秒上限（整數秒重置）
+      if (this._eSec !== sec) { this._eSec = sec; this._eGot = 0; }
+      if (!cap || this._eGot < cap) { this._eGot++; p.energy = Math.min(this.energyMax(), p.energy + 1); } }
     this.stats.lastActionT = this.time;
     const xp = (e.def.xp ?? 1) * (e.xpMul ?? 1), cfg = this.cfg;   // 設計部 xpMul：怪多的波次經驗打折
     this.stats.xpDropped = (this.stats.xpDropped || 0) + xp;

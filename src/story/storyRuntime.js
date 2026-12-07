@@ -56,15 +56,17 @@ export function endingLines(story, { stageId, firstClear, classId = 'mage' }) {
 /** 城鎮旁白：解鎖職業那次＝unlock 句＋town 句都給；同一句看過就換 repeat 隨機句 */
 export function townLines(story, { lastCleared, newClass, seenTown = [], rand = Math.random, classId = 'mage' }) {
   const key = lastCleared || '_start';
-  const main = pickLine(story?.town?.[key], 'keyboard', classId);   // town 句也支援 byClass（例如選雷恩時不講「雷恩快撐不住了」）
+  const tv = story?.town?.[key], perClass = key === '_start' && tv?.byClass?.[classId];
+  const seenKey = perClass ? `_start:${classId}` : key;   // 第 13 輪：每個職業第一次被選時都講一次自己的開場
+  const main = pickLine(tv, 'keyboard', classId);   // town 句也支援 byClass（例如選雷恩時不講「雷恩快撐不住了」）
   const out = [];
   if (newClass && story?.classes?.[newClass]?.unlock) out.push(story.classes[newClass].unlock);
-  if (main && (!seenTown.includes(key) || out.length)) out.push(main);
+  if (main && (!seenTown.includes(seenKey) || out.length)) out.push(main);
   if (!out.length) {
     const r = (story?.town?.repeat || []).map((l) => pickLine(l, 'keyboard', classId)).filter(Boolean);   // 依職業分池：byClass 為空字串＝這個職業不抽這句
     out.push(r.length ? r[Math.floor(rand() * r.length)] : main || '');
   }
-  return { lines: out, markSeen: key };
+  return { lines: out, markSeen: seenKey };
 }
 
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => (v[k] ?? `{${k}}`));

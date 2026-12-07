@@ -1050,18 +1050,37 @@ test("大招：魔劍士握拳 2.8 秒放次元斷界；中間掉 0.2 秒手不�
   assert.equal(b.casts.filter(c => c.skill === "dimension_sever").length, 1);
 });
 
-test("大招：能量不夠時握滿不送施放，改發 ultnotready；握 1 秒就放開會提示", () => {
+test("大招：能量不夠時握滿不送施放，改發 ultnotready；握 1.6 秒就放開會提示", () => {
   const ev = [];
   const g = createGestureInput({ onCommand: c => ev.push(c), storage: memStore(), classId: "archer" });
   g.tune({ ultReady: false });
   for (const f of timeline([{ R: "open", secs: 0.3 }, { R: "fist", secs: 2.8 }, { R: "open", secs: 0.3 }])) g.feed(f);
   assert.equal(ev.filter(e => e.type === "cast" && e.skill === "sun_arrow").length, 0);
   assert.equal(ev.filter(e => e.type === "ultnotready").length, 1);
-  const s = run(timeline([{ R: "open", secs: 0.3 }, { R: "fist", secs: 1.0 }, { R: "open", secs: 0.5 }]), { classId: "archer" });
+  const s = run(timeline([{ R: "open", secs: 0.3 }, { R: "fist", secs: 1.6 }, { R: "open", secs: 0.5 }]), { classId: "archer" });
   assert.ok(s.of("hint").some(h => /握拳中斷/.test(h.text)));
 });
 
 test("大招：短暫握拳 0.3 秒不顯示大招進度", () => {
   const s = run(timeline([{ R: "open", secs: 0.3 }, { R: "fist", secs: 0.3 }, { R: "open", secs: 0.3 }]), { classId: "sword" });
   assert.equal(s.of("charge").filter(c => c.skill === "ult" && c.power > 0).length, 0);
+});
+
+test("大招（第 13 輪）：飛賊拇指壓食指的握拳也能放大招；追丟 0.3 秒、閃 3 幀比讚不中斷", () => {
+  const a = run(timeline([{ R: "open", secs: 0.3 }, { R: "fistLow", secs: 2.9 }, { R: "open", secs: 0.3 }]), { classId: "rogue" });
+  assert.equal(a.casts.filter(c => c.skill === "booger_barrage").length, 1);
+  const b = run(timeline([{ R: "open", secs: 0.3 }, { R: "fist", secs: 1.2 }, { R: null, secs: 0.3 }, { R: "fist", secs: 1.5 }, { R: "open", secs: 0.3 }]), { classId: "sword" });
+  assert.equal(b.casts.filter(c => c.skill === "dimension_sever").length, 1);
+  const c = run(timeline([{ R: "open", secs: 0.3 }, { R: "fist", secs: 1.2 }, { R: "thumbup", secs: 0.1 }, { R: "fist", secs: 1.5 }, { R: "open", secs: 0.3 }]), { classId: "sword" });
+  assert.equal(c.casts.filter(x => x.skill === "dimension_sever").length, 1);
+});
+
+test("大招（第 13 輪）：握拳到一半進選單，進度環歸零", () => {
+  const ev = [];
+  const g = createGestureInput({ onCommand: c => ev.push(c), storage: memStore(), classId: "sword" });
+  const fr = timeline([{ R: "open", secs: 0.3 }, { R: "fist", secs: 1.2 }]);
+  for (const f of fr) g.feed(f);
+  g.setMenu(true);
+  const last = ev.filter(e => e.type === "charge" && e.skill === "ult").at(-1);
+  assert.equal(last.power, 0);
 });

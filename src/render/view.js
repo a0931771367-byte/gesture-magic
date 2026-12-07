@@ -446,7 +446,9 @@ export class GameView {
         continue;
       }
       const size = (c.def?.size || 1.2) * (1 - k * 0.6);
-      eb.push(c.x, (c.y || 0) * (1 - k), c.z, size * (1 + k * 0.4), size, (this.atlas.index.get(c.type) ?? 0) + 3, 1 - k, 1);
+      const dc = Math.hypot(c.x - cp.x, c.z - cp.z), fade = Math.min(1, Math.max(0, (dc - size * 0.5) / 3));   // 第 13 輪：貼近鏡頭的屍體（白閃大方塊）淡掉，不擋視野
+      if (fade <= 0.02) continue;
+      eb.push(c.x, (c.y || 0) * (1 - k), c.z, size * (1 + k * 0.4), size, (this.atlas.index.get(c.type) ?? 0) + 3, (1 - k) * fade, fade);
     }
     const nb = this.nearBatch; nb.begin();
     // 只有最近的 8 隻走平滑淡化（被包圍時填充率不爆掉）；更外圈的照常不透明畫

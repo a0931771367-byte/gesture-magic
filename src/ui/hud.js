@@ -351,7 +351,7 @@ export class Hud {
       const cx = W / 2, cy = H * 0.5, k = this.ultCharge, ready = (this.sim?.player.energy ?? 0) >= (this.sim?.energyMax?.() ?? 1);
       g.strokeStyle = ready ? '#ffb347' : 'rgba(180,180,180,.8)'; g.lineWidth = 6; g.shadowColor = '#ffb347'; g.shadowBlur = ready ? 18 : 0;
       g.beginPath(); g.arc(cx, cy, 60, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); g.stroke(); g.shadowBlur = 0;
-      g.fillStyle = '#fff'; g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.fillText(ready ? `✊ 大招 ${Math.round(k * 100)}%` : '✊ 能量還沒滿', cx, cy + 86); g.textAlign = 'left';
+      g.fillStyle = '#fff'; g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.fillText(ready ? `✊ 大招 ${Math.round(k * 100)}%` : '✊ 能量還沒滿', cx, cy - 78);   // 第 13 輪：字放在環上方，不跟提示字幕疊 g.textAlign = 'left';
     }
     // 第 11 輪：牧師合十／推掌的畫面中央回饋（金色光環＝聖光環蓄力；往上長的光矛＝推掌進度；藍色閃爍＝聖光矛冷卻中等待）
     const pc = this.prayCharge;

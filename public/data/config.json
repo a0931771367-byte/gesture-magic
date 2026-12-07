@@ -32,6 +32,7 @@
   "heal_pickup_despawn": 30
  },
  "levelup_heal_pct": 0.05,
+ "ult_energy_per_sec_cap": 3,
  "kill_heal_cap_per_sec": 4,
  "gold_drop_chance": 0.04,
  "chest_choices": {

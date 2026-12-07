@@ -83,7 +83,7 @@ export class Screens {
               <button class="primary" data-go="keyboard">⌨️ 開始（鍵盤滑鼠）</button>
               <button class="primary alt" data-go="gesture" ${gestureAvailable ? '' : 'disabled title="手勢模組整合中"'}>📷 開始（攝影機手勢）</button>
             </div>
-            <div class="help">WASD 移動　右鍵拖曳轉向（Q/E 也可）　按住左鍵往準心連續施法　1–4 切換並施放招式　空白鍵大招　Shift 閃避　Esc 暫停　升級時按 1／2／3 選卡　牧師：左鍵聖光環、右鍵點一下聖光矛</div>
+            <div class="help">WASD 移動　右鍵拖曳轉向（Q/E 也可）　按住左鍵往準心連續施法　1–4 切換並施放招式　空白鍵大招　Shift 閃避　Esc 暫停　升級時按 1／2／3 選卡${({ priest: '　牧師：左鍵聖光環、右鍵點一下聖光矛', sword: '　魔劍士：按住左鍵拖曳劃出裂縫，放開就斬', archer: '　弓箭手：按住左鍵蓄力，放開射箭', rogue: '　飛賊：左鍵彈鼻屎炸彈' })[s.selectedClass] || ''}</div>
             ${dev ? '<div class="help"><a href="./legacy/" target="_blank">開啟舊版原型（手勢魔法 v9）</a></div>' : ''}
           </section>
           <section class="pane ${tab === 'equip' ? '' : 'hide'}" data-pane="equip">
@@ -135,7 +135,7 @@ export class Screens {
     el.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b || b.disabled) return;
       if (b.dataset.tab) { this.townTab = b.dataset.tab; again(); return; }
-      if (b.dataset.class) { this.store.update((sv) => (sv.selectedClass = b.dataset.class)); again(); }
+      if (b.dataset.class) { this.store.update((sv) => (sv.selectedClass = b.dataset.class)); if (this.townOpts?.townLinesFor) this.townOpts = { ...this.townOpts, townLines: this.townOpts.townLinesFor(b.dataset.class) }; again(); }   // 第 13 輪：換職業時艾德那句跟著換
       else if (b.dataset.stage) { this.stage = b.dataset.stage; again(); }
       else if (b.dataset.go) this.onStart({ classId: this.store.get().selectedClass, stageId: this.stage, input: b.dataset.go });
       else if (b.dataset.talent) { this.store.update((sv) => talentBuy(sv, D, b.dataset.talent)); again(); }

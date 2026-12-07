@@ -116,8 +116,7 @@ export const ACTIVE_SKILLS = {
         const cx = p.x + dx * dist, cz = p.z + dz * dist, L = Math.min(8, (st.max_length || 14) / 2);
         pts = [{ x: cx - dz * L, z: cz + dx * L }, { x: cx + dz * L, z: cz - dx * L }];
       }
-      const out = [pts[0]]; let len = 0;
-      for (let i = 1; i < pts.length && len < (st.max_length || 14); i++) { len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z); out.push(pts[i]); }
+      const out = clipPathCentered(pts, st.max_length || 14);
       const hits = riftCut(sim, st, out, st.damage, true);
       sim.bus.emit('fx:rift', { points: out, hits });
       for (let k = 1; k <= Math.round(st.echo_count || 0); k++) sim.later(0.3 * k, () => { const h = riftCut(sim, st, out, st.damage * (st.echo_damage ?? 0.5), false); sim.bus.emit('fx:rift', { points: out, hits: h, echo: true }); });
@@ -315,4 +314,18 @@ function holySmite(sim, st, n) {
     else sim.damageEnemy(e, st.smite_damage, src);
     sim.bus.emit('fx:smite', { x: e.x, z: e.z, fromX: p.x, fromZ: p.z, r: st.smite_aoe_radius || 0 });
   }
+}
+
+// 第 13 輪：裂縫超過最長長度時，以筆畫弧長的中點為中心往兩邊各留一半（不管從哪邊劃，留下的都是中間那段）。畫面預覽也用這個。
+export function clipPathCentered(pts, max) {
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
+  const L = cum[cum.length - 1];
+  if (L <= max) return pts.slice();
+  const a = (L - max) / 2, b = a + max;
+  const at = (d) => { let i = 1; while (i < cum.length - 1 && cum[i] < d) i++; const k = (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1); return { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * k, z: pts[i - 1].z + (pts[i].z - pts[i - 1].z) * k }; };
+  const out = [at(a)];
+  for (let i = 1; i < pts.length - 1; i++) if (cum[i] > a && cum[i] < b) out.push(pts[i]);
+  out.push(at(b));
+  return out;
 }

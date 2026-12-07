@@ -907,7 +907,7 @@
      "t": 21,
      "enemy": "fog_wolf",
      "count": 3,
-     "hpMul": 1.0,
+     "hpMul": 1.7,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -916,7 +916,7 @@
      "t": 34,
      "enemy": "thorn_shooter",
      "count": 2,
-     "hpMul": 1.0,
+     "hpMul": 1.7,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -925,7 +925,7 @@
      "t": 60,
      "enemy": "fog_wolf",
      "count": 3,
-     "hpMul": 1.0,
+     "hpMul": 1.7,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -934,7 +934,7 @@
      "t": 86,
      "enemy": "thorn_shooter",
      "count": 2,
-     "hpMul": 1.2,
+     "hpMul": 2.04,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -943,7 +943,7 @@
      "t": 111,
      "enemy": "fog_wolf",
      "count": 3,
-     "hpMul": 1.2,
+     "hpMul": 2.04,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -952,7 +952,7 @@
      "t": 137,
      "enemy": "thorn_shooter",
      "count": 2,
-     "hpMul": 1.2,
+     "hpMul": 2.04,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -961,7 +961,7 @@
      "t": 163,
      "enemy": "fog_wolf",
      "count": 3,
-     "hpMul": 1.8,
+     "hpMul": 3.06,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -1549,7 +1549,7 @@
      "t": 21,
      "enemy": "fog_wolf",
      "count": 3,
-     "hpMul": 1.0,
+     "hpMul": 1.7,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -1558,7 +1558,7 @@
      "t": 34,
      "enemy": "thorn_shooter",
      "count": 2,
-     "hpMul": 1.0,
+     "hpMul": 1.7,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -1567,7 +1567,7 @@
      "t": 60,
      "enemy": "fog_wolf",
      "count": 3,
-     "hpMul": 1.0,
+     "hpMul": 1.7,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -1576,7 +1576,7 @@
      "t": 86,
      "enemy": "thorn_shooter",
      "count": 2,
-     "hpMul": 1.2,
+     "hpMul": 2.04,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -1585,7 +1585,7 @@
      "t": 111,
      "enemy": "fog_wolf",
      "count": 3,
-     "hpMul": 1.2,
+     "hpMul": 2.04,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -1594,7 +1594,7 @@
      "t": 137,
      "enemy": "thorn_shooter",
      "count": 2,
-     "hpMul": 1.2,
+     "hpMul": 2.04,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -1603,7 +1603,7 @@
      "t": 163,
      "enemy": "fog_wolf",
      "count": 3,
-     "hpMul": 1.8,
+     "hpMul": 3.06,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -2192,7 +2192,7 @@
      "t": 21,
      "enemy": "fog_wolf",
      "count": 3,
-     "hpMul": 1.0,
+     "hpMul": 1.7,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -2201,7 +2201,7 @@
      "t": 34,
      "enemy": "thorn_shooter",
      "count": 2,
-     "hpMul": 1.0,
+     "hpMul": 1.7,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -2210,7 +2210,7 @@
      "t": 60,
      "enemy": "fog_wolf",
      "count": 3,
-     "hpMul": 1.0,
+     "hpMul": 1.7,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -2219,7 +2219,7 @@
      "t": 86,
      "enemy": "thorn_shooter",
      "count": 2,
-     "hpMul": 1.2,
+     "hpMul": 2.04,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -2228,7 +2228,7 @@
      "t": 111,
      "enemy": "fog_wolf",
      "count": 3,
-     "hpMul": 1.2,
+     "hpMul": 2.04,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -2237,7 +2237,7 @@
      "t": 137,
      "enemy": "thorn_shooter",
      "count": 2,
-     "hpMul": 1.2,
+     "hpMul": 2.04,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -2246,7 +2246,7 @@
      "t": 163,
      "enemy": "fog_wolf",
      "count": 3,
-     "hpMul": 1.8,
+     "hpMul": 3.06,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -2834,7 +2834,7 @@
      "t": 14,
      "enemy": "fog_wolf",
      "count": 3,
-     "hpMul": 1.0,
+     "hpMul": 1.7,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -2843,7 +2843,7 @@
      "t": 23,
      "enemy": "thorn_shooter",
      "count": 2,
-     "hpMul": 1.0,
+     "hpMul": 1.7,
      "pattern": "front_arc",
      "spread": 6,
      "max_alive": 4
@@ -2853,7 +2853,7 @@
      "t": 40,
      "enemy": "fog_wolf",
      "count": 3,
-     "hpMul": 1.0,
+     "hpMul": 1.7,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -2862,7 +2862,7 @@
      "t": 57,
      "enemy": "thorn_shooter",
      "count": 2,
-     "hpMul": 1.2,
+     "hpMul": 2.04,
      "pattern": "front_arc",
      "spread": 6,
      "max_alive": 4
@@ -2872,7 +2872,7 @@
      "t": 74,
      "enemy": "fog_wolf",
      "count": 3,
-     "hpMul": 1.2,
+     "hpMul": 2.04,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -2881,7 +2881,7 @@
      "t": 91,
      "enemy": "thorn_shooter",
      "count": 2,
-     "hpMul": 1.2,
+     "hpMul": 2.04,
      "pattern": "front_arc",
      "spread": 6,
      "max_alive": 4
@@ -2891,7 +2891,7 @@
      "t": 109,
      "enemy": "fog_wolf",
      "count": 3,
-     "hpMul": 1.8,
+     "hpMul": 3.06,
      "pattern": "front_arc",
      "spread": 6
     },
@@ -3193,8 +3193,8 @@
    "chapter": 2,
    "name": "黃金沙漠·外圍",
    "theme": "desert",
-   "hpMul": 0.85,
-   "damageMul": 0.82,
+   "hpMul": 0.78,
+   "damageMul": 0.75,
    "densityMul": 0.65,
    "mechanic": "quicksand",
    "boss": "guardian_desert",
@@ -3454,7 +3454,7 @@
     },
     {
      "t": [
-      129,
+      100,
       180
      ],
      "enemy": "scarab_bomb",
@@ -3648,7 +3648,7 @@
     },
     {
      "type": "elite",
-     "t": 137,
+     "t": 153,
      "enemy": "elite_dune_lizard",
      "hpMul": 1.2,
      "drops": {
@@ -4097,7 +4097,7 @@
     },
     {
      "t": [
-      129,
+      100,
       180
      ],
      "enemy": "scarab_bomb",
@@ -4291,7 +4291,7 @@
     },
     {
      "type": "elite",
-     "t": 144,
+     "t": 159,
      "enemy": "elite_dune_lizard",
      "hpMul": 1.2,
      "drops": {
@@ -4739,7 +4739,7 @@
     },
     {
      "t": [
-      129,
+      100,
       180
      ],
      "enemy": "scarab_bomb",
@@ -4933,7 +4933,7 @@
     },
     {
      "type": "elite",
-     "t": 130,
+     "t": 146,
      "enemy": "elite_dune_lizard",
      "hpMul": 1.2,
      "drops": {
@@ -5381,7 +5381,7 @@
     },
     {
      "t": [
-      86,
+      67,
       120
      ],
      "enemy": "scarab_bomb",
@@ -6210,7 +6210,7 @@
     },
     {
      "type": "elite",
-     "t": 137,
+     "t": 153,
      "enemy": "elite_frost_hound",
      "hpMul": 1.2,
      "drops": {
@@ -6856,7 +6856,7 @@
     },
     {
      "type": "elite",
-     "t": 144,
+     "t": 159,
      "enemy": "elite_frost_hound",
      "hpMul": 1.2,
      "drops": {
@@ -7499,7 +7499,7 @@
     },
     {
      "type": "elite",
-     "t": 130,
+     "t": 146,
      "enemy": "elite_frost_hound",
      "hpMul": 1.2,
      "drops": {
@@ -8794,7 +8794,7 @@
     },
     {
      "type": "elite",
-     "t": 137,
+     "t": 153,
      "enemy": "elite_void_hound",
      "hpMul": 1.2,
      "drops": {
