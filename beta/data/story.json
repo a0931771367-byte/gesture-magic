@@ -1,8 +1,8 @@
 {
  "schemaVersion": 1,
- "version": 13,
+ "version": 14,
  "narrator": "老忍者・艾德",
- "_note": "故事劇情部 v13。intro/outro 每行是字串，或 {gesture, keyboard, byClass?}；現有程式直接可讀（byClass 沒接時退回通用版）。其他欄位與串接規則見 story/STORY.md，參考實作 story/storyRuntime.js。",
+ "_note": "故事劇情部 v14。intro/outro 每行是字串，或 {gesture, keyboard, byClass?}；現有程式直接可讀（byClass 沒接時退回通用版）。其他欄位與串接規則見 story/STORY.md，參考實作 story/storyRuntime.js。",
  "title": "三印之誓",
  "chapters": {
   "0": {
@@ -118,10 +118,55 @@
      "keyboard": "能量夠了！按空白鍵放隕石！"
     }
    }
+  },
+  "sword": {
+   "dimension_sever": {
+    "when": "energy_ready",
+    "line": {
+     "gesture": "雷恩：不凍了，斬開它！右手 ✊ 握 2.5 秒！",
+     "keyboard": "雷恩：不凍了，斬開它！按空白鍵！"
+    }
+   }
+  },
+  "rogue": {
+   "booger_barrage": {
+    "when": "energy_ready",
+    "line": {
+     "gesture": "阿飛：鼻屎流星雨！右手 ✊ 握 2.5 秒！",
+     "keyboard": "阿飛：鼻屎流星雨，按空白鍵！"
+    }
+   }
+  },
+  "archer": {
+   "sun_arrow": {
+    "when": "energy_ready",
+    "line": {
+     "gesture": "莎菈：天弓貫日！右手 ✊ 握 2.5 秒！",
+     "keyboard": "莎菈：天弓貫日，按空白鍵！"
+    }
+   }
+  },
+  "priest": {
+   "angel_descent": {
+    "when": "energy_ready",
+    "line": {
+     "gesture": "諾雅：不合十了！右手 ✊ 握 2.5 秒＝天使降臨！",
+     "keyboard": "諾雅：不再害怕！空白鍵＝天使降臨！"
+    }
+   }
   }
  },
  "town": {
-  "_start": "我是艾德，村裡的老忍者。孩子，村子在燒，可你手心的印亮了——出發吧！",
+  "_start": {
+   "gesture": "我是艾德，村裡的老忍者。孩子，村子在燒，可你手心的印亮了——出發吧！",
+   "keyboard": "我是艾德，村裡的老忍者。孩子，村子在燒，可你手心的印亮了——出發吧！",
+   "byClass": {
+    "sword": "我是艾德。雷恩，你的身子還凍在王都，可你的印聽見了天上的裂縫——借著它出戰吧！",
+    "archer": "我是艾德。莎菈，神殿的光還沒醒，你的弓卻先聽見了——出發吧！",
+    "rogue": "我是艾德。小飛賊，森林在痛，你也感覺到了吧？跟上！",
+    "priest": "我是艾德。諾雅，鐘樓還在響，別怕——跟我來！"
+   }
+  },
   "p_1": "史萊姆王吐出一塊黑水晶，是天上裂縫掉下來的。要縫起天空，得集齊三道印。你手心那道，就是第一道。",
   "c1_s1": "霧裡也有黑水晶的味道。看門的樹人是被它操控的，病根在深處。",
   "c1_s2": "聽見那陣心跳了嗎？是古樹。它在痛，不是在生氣。",
