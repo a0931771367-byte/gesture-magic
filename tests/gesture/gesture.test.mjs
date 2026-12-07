@@ -1041,3 +1041,27 @@ test("牧師（第11輪）：暫停恢復時雙手正合十，恢復後繼續合
   for (const f of timeline([{ R: "open", L: "open", Rpos: PR, Lpos: PL, secs: 1.0 }], { t0: b.at(-1).t + 33 })) g.feed(f);
   assert.deepEqual(ev.filter(e => e.type === "cast").map(e => e.skill), ["holy"]);
 });
+
+// ---------------------------------------------------------------- 第 12 輪：大招握拳
+test("大招：魔劍士握拳 2.8 秒放次元斷界；中間掉 0.2 秒手不會歸零", () => {
+  const a = run(timeline([{ R: "open", secs: 0.3 }, { R: "fist", secs: 2.8 }, { R: "open", secs: 0.3 }]), { classId: "sword" });
+  assert.equal(a.casts.filter(c => c.skill === "dimension_sever").length, 1);
+  const b = run(timeline([{ R: "open", secs: 0.3 }, { R: "fist", secs: 1.4 }, { R: null, secs: 0.2 }, { R: "fist", secs: 1.3 }, { R: "open", secs: 0.3 }]), { classId: "sword" });
+  assert.equal(b.casts.filter(c => c.skill === "dimension_sever").length, 1);
+});
+
+test("大招：能量不夠時握滿不送施放，改發 ultnotready；握 1 秒就放開會提示", () => {
+  const ev = [];
+  const g = createGestureInput({ onCommand: c => ev.push(c), storage: memStore(), classId: "archer" });
+  g.tune({ ultReady: false });
+  for (const f of timeline([{ R: "open", secs: 0.3 }, { R: "fist", secs: 2.8 }, { R: "open", secs: 0.3 }])) g.feed(f);
+  assert.equal(ev.filter(e => e.type === "cast" && e.skill === "sun_arrow").length, 0);
+  assert.equal(ev.filter(e => e.type === "ultnotready").length, 1);
+  const s = run(timeline([{ R: "open", secs: 0.3 }, { R: "fist", secs: 1.0 }, { R: "open", secs: 0.5 }]), { classId: "archer" });
+  assert.ok(s.of("hint").some(h => /握拳中斷/.test(h.text)));
+});
+
+test("大招：短暫握拳 0.3 秒不顯示大招進度", () => {
+  const s = run(timeline([{ R: "open", secs: 0.3 }, { R: "fist", secs: 0.3 }, { R: "open", secs: 0.3 }]), { classId: "sword" });
+  assert.equal(s.of("charge").filter(c => c.skill === "ult" && c.power > 0).length, 0);
+});

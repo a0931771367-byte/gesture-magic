@@ -75,7 +75,7 @@ export class Screens {
               const need = us ? `通關第${['序', '一', '二', '三', '終'][us.chapter ?? 0] || us.chapter}章「${us.name}」` : '';
               return `<button class="pick ${s.selectedClass === c.id ? 'on' : ''}" data-class="${c.id}" ${ok ? '' : 'disabled'} title="${ok ? '' : `${esc(need)}解鎖`}"><img class="portrait" src="assets/classes/${c.id}.webp" alt="" onerror="this.remove()">${c.icon || ''} ${esc(c.name)}${ok ? '' : `<small class="lock">🔒 ${esc(need)}</small>`}</button>`;
             }).join('')}</div>
-            <div class="desc">${esc(sel?.desc)}</div>
+            <div class="desc">${esc(sel?.desc || D.story?.classes?.[sel?.id]?.bio || '')}</div>
             <h3>副本</h3>
             <div class="row stages">${stages.map((st) => `<button class="pick ${this.stage === st.id ? 'on' : ''}" data-stage="${st.id}">${esc(st.name)}${s.clearedStages.includes(st.id) ? ' ✓' : ''}</button>`).join('')}${lockedNext ? `<button class="pick" disabled>🔒 ${esc(lockedNext.name)}</button>` : ''}</div>
             ${stageInfo?.profile ? `<div class="profile">🌊 本關節奏：${esc(stageInfo.profile)}</div>` : ''}

@@ -136,6 +136,9 @@
      "stats": {
       "damage": 150,
       "radius": 14,
+      "width": 5,
+      "burst_radius": 6,
+      "burst_damage": 100,
       "energy_cost": 60,
       "delay": 0.6,
       "boss_damage_mul": 0.5,
@@ -155,7 +158,7 @@
     "move_speed": 6.6,
     "armor": 0.5,
     "crit": 0.08,
-    "regen": 0.35,
+    "regen": 0.45,
     "boss_damage": 0.5
    },
    "skills": [
@@ -234,7 +237,7 @@
      "ultimate": true,
      "stats": {
       "damage": 220,
-      "width": 5,
+      "width": 7,
       "range": 60,
       "pierce": 99,
       "energy_cost": 60,
@@ -255,7 +258,7 @@
     "move_speed": 5.9,
     "armor": 0.5,
     "crit": 0.05,
-    "regen": 0.6,
+    "regen": 0.7,
     "boss_damage": 1.5,
     "heal_power": 1.0
    },
@@ -272,12 +275,12 @@
       "cooldown": 0.9,
       "radius": 6.0,
       "knockback": 4,
-      "heal_base": 1,
-      "heal_per_hit": 0.7,
-      "heal_cap": 6,
+      "heal_base": 1.5,
+      "heal_per_hit": 0.85,
+      "heal_cap": 7,
       "seal_hold_time": 0.4
      },
-     "role": "雙手合十，以自己為中心擴散聖光：傷害周圍的怪並擊退，每打中 1 隻回 0.7 HP（每次上限 6＋基礎 1）"
+     "role": "雙手合十，以自己為中心擴散聖光：傷害周圍的怪並擊退，每打中 1 隻回 0.85 HP（每次上限 7＋基礎 1.5）"
     },
     {
      "id": "lance",

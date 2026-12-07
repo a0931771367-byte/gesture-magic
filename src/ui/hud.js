@@ -86,7 +86,7 @@ export class Hud {
     b.on('event:chest', (e) => e.reason === 'pre_boss' && this.tq.push({ text: '🎁 前方出現寶箱——魔王就要來了', sec: 3, tag: 'preboss', noResume: true }));
     b.on('event:altar', (e) => this.tq.push({ text: `💚 祭壇回復 ${e.heal} 生命`, life: 12 }));
     b.on('skill:notready', (e) => { const s = this.skillEls.get(e.skill); if (s) { s.root.classList.remove('deny'); void s.root.offsetWidth; s.root.classList.add('deny'); } });
-    b.on('skill:cast', (e) => { if (e.skill === 'meteor' && this.meteorKey) { this.tq.drop('tut_meteor'); this.triggers = (this.triggers || []).filter((t) => t.key !== this.meteorKey); this.onStoryDone?.(this.meteorKey); this.meteorKey = null; } });   // 自己放出隕石了：隕石教學不用再出
+    b.on('skill:cast', (e) => { if (this.meteorKey && (e.skill === 'meteor' || this.sim?.skills?.get(e.skill)?.def?.ultimate)) { this.tq.drop('tut_meteor'); this.triggers = (this.triggers || []).filter((t) => t.key !== this.meteorKey); this.onStoryDone?.(this.meteorKey); this.meteorKey = null; } });   // 自己放出隕石了：隕石教學不用再出
     b.on('game:resume', () => this.extendStory());   // 暫停回來：正在顯示的字幕補足 1.5 秒
     b.on('skill:cast', (e) => { const s = this.skillEls.get(e.skill); if (s) { s.root.classList.remove('fire'); void s.root.offsetWidth; s.root.classList.add('fire'); } });
     b.on('boss:defeated', (e) => this.splash(`擊敗 ${e.name || '魔王'}！`, '#ffd36b'));

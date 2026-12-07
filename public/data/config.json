@@ -26,8 +26,8 @@
   "elite_heal": 35,
   "tank_heal_chance": 0.05,
   "low_hp_pity": {
-   "hp_below": 0.4,
-   "seconds": 12
+   "hp_below": 0.45,
+   "seconds": 10
   },
   "heal_pickup_despawn": 30
  },

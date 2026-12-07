@@ -207,8 +207,9 @@ export const ACTIVE_SKILLS = {
       const cut = (k) => {
         const x = p.x, z = p.z, yaw = p.yaw + (k % 2) * Math.PI / 4, f = { dx: -Math.sin(yaw), dz: -Math.cos(yaw) };
         const lines = [[{ x: x - f.dx * R, z: z - f.dz * R }, { x: x + f.dx * R, z: z + f.dz * R }], [{ x: x - f.dz * R, z: z + f.dx * R }, { x: x + f.dz * R, z: z - f.dx * R }]];
-        for (const l of lines) riftCut(sim, { width: 2 }, l, st.damage, false, 'dimension_sever');
-        sim.bus.emit('fx:ult', { skill: 'dimension_sever', x, z, yaw, r: R, slash: k % 2 });
+        for (const l of lines) riftCut(sim, { width: st.width || 2 }, l, st.damage, false, 'dimension_sever');
+        if (st.burst_radius && st.burst_damage) sim.damageArea(x, z, st.burst_radius, st.burst_damage, { skill: 'dimension_sever', knock: 6 });   // v3.23：每斬在玩家中心再爆一次
+        sim.bus.emit('fx:ult', { skill: 'dimension_sever', x, z, yaw, r: R, slash: k % 2, width: st.width || 2, burst: st.burst_radius || 0 });
       };
       for (let k = 0; k < n; k++) sim.later(d0 + k * 0.4, () => cut(k));
     },

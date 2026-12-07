@@ -266,6 +266,72 @@
      "xpMul": 1.69
     },
     {
+     "type": "squad",
+     "t": 21,
+     "enemy": "boar",
+     "count": 3,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 34,
+     "enemy": "spit_slime",
+     "count": 3,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6,
+     "max_alive": 4
+    },
+    {
+     "type": "squad",
+     "t": 60,
+     "enemy": "boar",
+     "count": 3,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 86,
+     "enemy": "spit_slime",
+     "count": 3,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6,
+     "max_alive": 4
+    },
+    {
+     "type": "squad",
+     "t": 111,
+     "enemy": "boar",
+     "count": 3,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 137,
+     "enemy": "spit_slime",
+     "count": 3,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6,
+     "max_alive": 4
+    },
+    {
+     "type": "squad",
+     "t": 163,
+     "enemy": "boar",
+     "count": 3,
+     "hpMul": 1.8,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
      "t": [
       51,
       62
@@ -835,6 +901,69 @@
      "pattern": "ring",
      "wave": 3,
      "xpMul": 0.93
+    },
+    {
+     "type": "squad",
+     "t": 21,
+     "enemy": "fog_wolf",
+     "count": 3,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 34,
+     "enemy": "thorn_shooter",
+     "count": 3,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 60,
+     "enemy": "fog_wolf",
+     "count": 3,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 86,
+     "enemy": "thorn_shooter",
+     "count": 3,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 111,
+     "enemy": "fog_wolf",
+     "count": 3,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 137,
+     "enemy": "thorn_shooter",
+     "count": 3,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 163,
+     "enemy": "fog_wolf",
+     "count": 3,
+     "hpMul": 1.8,
+     "pattern": "front_arc",
+     "spread": 6
     },
     {
      "t": [
@@ -1414,6 +1543,69 @@
      "pattern": "ring",
      "wave": 3,
      "xpMul": 0.93
+    },
+    {
+     "type": "squad",
+     "t": 21,
+     "enemy": "fog_wolf",
+     "count": 3,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 34,
+     "enemy": "thorn_shooter",
+     "count": 3,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 60,
+     "enemy": "fog_wolf",
+     "count": 3,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 86,
+     "enemy": "thorn_shooter",
+     "count": 3,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 111,
+     "enemy": "fog_wolf",
+     "count": 3,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 137,
+     "enemy": "thorn_shooter",
+     "count": 3,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 163,
+     "enemy": "fog_wolf",
+     "count": 3,
+     "hpMul": 1.8,
+     "pattern": "front_arc",
+     "spread": 6
     },
     {
      "t": [
@@ -1996,6 +2188,69 @@
      "xpMul": 0.93
     },
     {
+     "type": "squad",
+     "t": 21,
+     "enemy": "fog_wolf",
+     "count": 3,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 34,
+     "enemy": "thorn_shooter",
+     "count": 3,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 60,
+     "enemy": "fog_wolf",
+     "count": 3,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 86,
+     "enemy": "thorn_shooter",
+     "count": 3,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 111,
+     "enemy": "fog_wolf",
+     "count": 3,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 137,
+     "enemy": "thorn_shooter",
+     "count": 3,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 163,
+     "enemy": "fog_wolf",
+     "count": 3,
+     "hpMul": 1.8,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
      "t": [
       19,
       29
@@ -2575,6 +2830,72 @@
      "xpMul": 1.01
     },
     {
+     "type": "squad",
+     "t": 14,
+     "enemy": "fog_wolf",
+     "count": 3,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 23,
+     "enemy": "thorn_shooter",
+     "count": 3,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6,
+     "max_alive": 4
+    },
+    {
+     "type": "squad",
+     "t": 40,
+     "enemy": "fog_wolf",
+     "count": 3,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 57,
+     "enemy": "thorn_shooter",
+     "count": 3,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6,
+     "max_alive": 4
+    },
+    {
+     "type": "squad",
+     "t": 74,
+     "enemy": "fog_wolf",
+     "count": 3,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 91,
+     "enemy": "thorn_shooter",
+     "count": 3,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6,
+     "max_alive": 4
+    },
+    {
+     "type": "squad",
+     "t": 109,
+     "enemy": "fog_wolf",
+     "count": 3,
+     "hpMul": 1.8,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
      "t": [
       17,
       24
@@ -3143,6 +3464,69 @@
      "pattern": "ring",
      "wave": 2,
      "xpMul": 1.0
+    },
+    {
+     "type": "squad",
+     "t": 21,
+     "enemy": "dune_lizard",
+     "count": 4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 34,
+     "enemy": "scorpion_archer",
+     "count": 4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 60,
+     "enemy": "dune_lizard",
+     "count": 4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 86,
+     "enemy": "scorpion_archer",
+     "count": 4,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 111,
+     "enemy": "dune_lizard",
+     "count": 4,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 137,
+     "enemy": "scorpion_archer",
+     "count": 4,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 163,
+     "enemy": "dune_lizard",
+     "count": 4,
+     "hpMul": 1.8,
+     "pattern": "front_arc",
+     "spread": 6
     },
     {
      "t": [
@@ -3725,6 +4109,69 @@
      "xpMul": 0.96
     },
     {
+     "type": "squad",
+     "t": 21,
+     "enemy": "dune_lizard",
+     "count": 4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 34,
+     "enemy": "scorpion_archer",
+     "count": 4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 60,
+     "enemy": "dune_lizard",
+     "count": 4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 86,
+     "enemy": "scorpion_archer",
+     "count": 4,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 111,
+     "enemy": "dune_lizard",
+     "count": 4,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 137,
+     "enemy": "scorpion_archer",
+     "count": 4,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 163,
+     "enemy": "dune_lizard",
+     "count": 4,
+     "hpMul": 1.8,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
      "t": [
       45,
       56
@@ -4302,6 +4749,69 @@
      "pattern": "ring",
      "wave": 2,
      "xpMul": 0.93
+    },
+    {
+     "type": "squad",
+     "t": 21,
+     "enemy": "dune_lizard",
+     "count": 4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 34,
+     "enemy": "scorpion_archer",
+     "count": 4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 60,
+     "enemy": "dune_lizard",
+     "count": 4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 86,
+     "enemy": "scorpion_archer",
+     "count": 4,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 111,
+     "enemy": "dune_lizard",
+     "count": 4,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 137,
+     "enemy": "scorpion_archer",
+     "count": 4,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 163,
+     "enemy": "dune_lizard",
+     "count": 4,
+     "hpMul": 1.8,
+     "pattern": "front_arc",
+     "spread": 6
     },
     {
      "t": [
@@ -4883,6 +5393,72 @@
      "xpMul": 1.0
     },
     {
+     "type": "squad",
+     "t": 14,
+     "enemy": "dune_lizard",
+     "count": 4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 23,
+     "enemy": "scorpion_archer",
+     "count": 4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6,
+     "max_alive": 4
+    },
+    {
+     "type": "squad",
+     "t": 40,
+     "enemy": "dune_lizard",
+     "count": 4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 57,
+     "enemy": "scorpion_archer",
+     "count": 4,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6,
+     "max_alive": 4
+    },
+    {
+     "type": "squad",
+     "t": 74,
+     "enemy": "dune_lizard",
+     "count": 4,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 91,
+     "enemy": "scorpion_archer",
+     "count": 4,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6,
+     "max_alive": 4
+    },
+    {
+     "type": "squad",
+     "t": 109,
+     "enemy": "dune_lizard",
+     "count": 4,
+     "hpMul": 1.8,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
      "t": [
       26,
       33
@@ -5450,6 +6026,69 @@
      "pattern": "ring",
      "wave": 3,
      "xpMul": 0.9
+    },
+    {
+     "type": "squad",
+     "t": 21,
+     "enemy": "frost_hound",
+     "count": 4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 34,
+     "enemy": "ice_mage",
+     "count": 4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 60,
+     "enemy": "frost_hound",
+     "count": 4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 86,
+     "enemy": "ice_mage",
+     "count": 4,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 111,
+     "enemy": "frost_hound",
+     "count": 4,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 137,
+     "enemy": "ice_mage",
+     "count": 4,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 163,
+     "enemy": "frost_hound",
+     "count": 4,
+     "hpMul": 1.8,
+     "pattern": "front_arc",
+     "spread": 6
     },
     {
      "t": [
@@ -6035,6 +6674,69 @@
      "xpMul": 0.88
     },
     {
+     "type": "squad",
+     "t": 21,
+     "enemy": "frost_hound",
+     "count": 4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 34,
+     "enemy": "ice_mage",
+     "count": 4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 60,
+     "enemy": "frost_hound",
+     "count": 4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 86,
+     "enemy": "ice_mage",
+     "count": 4,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 111,
+     "enemy": "frost_hound",
+     "count": 4,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 137,
+     "enemy": "ice_mage",
+     "count": 4,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 163,
+     "enemy": "frost_hound",
+     "count": 4,
+     "hpMul": 1.8,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
      "t": [
       93,
       103
@@ -6613,6 +7315,69 @@
      "pattern": "ring",
      "wave": 3,
      "xpMul": 0.85
+    },
+    {
+     "type": "squad",
+     "t": 21,
+     "enemy": "frost_hound",
+     "count": 4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 34,
+     "enemy": "ice_mage",
+     "count": 4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 60,
+     "enemy": "frost_hound",
+     "count": 4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 86,
+     "enemy": "ice_mage",
+     "count": 4,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 111,
+     "enemy": "frost_hound",
+     "count": 4,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 137,
+     "enemy": "ice_mage",
+     "count": 4,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 163,
+     "enemy": "frost_hound",
+     "count": 4,
+     "hpMul": 1.8,
+     "pattern": "front_arc",
+     "spread": 6
     },
     {
      "t": [
@@ -7196,6 +7961,72 @@
      "xpMul": 0.9
     },
     {
+     "type": "squad",
+     "t": 14,
+     "enemy": "frost_hound",
+     "count": 4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 23,
+     "enemy": "ice_mage",
+     "count": 4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6,
+     "max_alive": 4
+    },
+    {
+     "type": "squad",
+     "t": 40,
+     "enemy": "frost_hound",
+     "count": 4,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 57,
+     "enemy": "ice_mage",
+     "count": 4,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6,
+     "max_alive": 4
+    },
+    {
+     "type": "squad",
+     "t": 74,
+     "enemy": "frost_hound",
+     "count": 4,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 91,
+     "enemy": "ice_mage",
+     "count": 4,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6,
+     "max_alive": 4
+    },
+    {
+     "type": "squad",
+     "t": 109,
+     "enemy": "frost_hound",
+     "count": 4,
+     "hpMul": 1.8,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
      "t": [
       57,
       64
@@ -7765,6 +8596,69 @@
      "pattern": "ring",
      "wave": 2,
      "xpMul": 0.61
+    },
+    {
+     "type": "squad",
+     "t": 21,
+     "enemy": "void_hound",
+     "count": 5,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 34,
+     "enemy": "void_caster",
+     "count": 5,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 60,
+     "enemy": "void_hound",
+     "count": 5,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 86,
+     "enemy": "void_caster",
+     "count": 5,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 111,
+     "enemy": "void_hound",
+     "count": 5,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 137,
+     "enemy": "void_caster",
+     "count": 5,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 163,
+     "enemy": "void_hound",
+     "count": 5,
+     "hpMul": 1.8,
+     "pattern": "front_arc",
+     "spread": 6
     },
     {
      "t": [
@@ -8360,6 +9254,72 @@
      "pattern": "ring",
      "wave": 2,
      "xpMul": 0.63
+    },
+    {
+     "type": "squad",
+     "t": 14,
+     "enemy": "void_hound",
+     "count": 5,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 23,
+     "enemy": "void_caster",
+     "count": 5,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6,
+     "max_alive": 4
+    },
+    {
+     "type": "squad",
+     "t": 40,
+     "enemy": "void_hound",
+     "count": 5,
+     "hpMul": 1.0,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 57,
+     "enemy": "void_caster",
+     "count": 5,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6,
+     "max_alive": 4
+    },
+    {
+     "type": "squad",
+     "t": 74,
+     "enemy": "void_hound",
+     "count": 5,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6
+    },
+    {
+     "type": "squad",
+     "t": 91,
+     "enemy": "void_caster",
+     "count": 5,
+     "hpMul": 1.2,
+     "pattern": "front_arc",
+     "spread": 6,
+     "max_alive": 4
+    },
+    {
+     "type": "squad",
+     "t": 109,
+     "enemy": "void_hound",
+     "count": 5,
+     "hpMul": 1.8,
+     "pattern": "front_arc",
+     "spread": 6
     },
     {
      "t": [

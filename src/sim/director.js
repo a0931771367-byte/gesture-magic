@@ -14,7 +14,7 @@ export class Director {
     // 事件時間 ±15 秒隨機抖動（每局不一樣，玩家背不出時間表）；魔王、魔王前寶箱、清場不抖
     const J = sim.cfg.event_jitter ?? 15;
     for (const e of this.singles) {
-      if (e.type === 'boss' || e.type === 'clear_field' || e.reason === 'pre_boss' || e.t <= 35) continue;   // 開場 35 秒內的（第一個寶箱）不抖，保證準時
+      if (e.type === 'boss' || e.type === 'squad' || e.type === 'clear_field' || e.reason === 'pre_boss' || e.t <= 35) continue;   // v3.23 squad：設計部指定時間點，不抖   // 開場 35 秒內的（第一個寶箱）不抖，保證準時
       e.t = Math.max(15, e.t + sim.rng.range(-J, J));
     }
     // 魔王時間也隨機：-10～+15 秒（魔王前寶箱、清場一起移動），玩家背不出「3:30 魔王」
@@ -109,7 +109,7 @@ export class Director {
     for (const e of this.singles) {
       if (e.done || t < e.t) continue;
       e.done = true;
-      if (e.type !== 'clear_field') this.lastSpecial = t;
+      if (e.type !== 'clear_field' && e.type !== 'squad') this.lastSpecial = t;
       if (e.type === 'elite' || e.type === 'boss') {
         let dist = e.type === 'boss' ? 15 : sim.data.enemies.get(e.enemy)?.behavior === 'wander' ? 12 : 20, angle = sim.player.yaw + sim.rng.range(-0.25, 0.25);
         if (e.type === 'boss') {
@@ -133,6 +133,24 @@ export class Director {
       } else if (e.type === 'event') sim.spawnEvent(e.kind, e);
       else if (e.type === 'chest') { const p = sim.player; sim.dropGem(p.x - Math.sin(p.yaw) * 5, p.z - Math.cos(p.yaw) * 5, 0, 'chest', { source: e.reason || 'event', quality: e.quality || null }); sim.bus.emit('event:chest', { reason: e.reason, quality: e.quality }); }
       else if (e.type === 'clear_field') sim.clearField(e.keep ?? 20);
+      else if (e.type === 'squad') this.squad(e);
     }
+  }
+  // v3.23 保證刷怪：一次刷 count 隻（不乘密度、不受 min_enemies／topup／場上上限影響，只看 max_alive）
+  squad(e) {
+    const sim = this.sim, p = sim.player;
+    let n = e.count ?? 3;
+    if (e.max_alive != null) n = Math.min(n, Math.max(0, e.max_alive - sim.enemies.active.filter((m) => m.type === e.enemy).length));
+    if (n <= 0) return;
+    const ring = e.pattern === 'ring', ang = p.yaw + (ring ? 0 : sim.rng.range(-0.6, 0.6)), D = 20, spread = e.spread ?? 6;
+    let cx = p.x - Math.sin(ang) * D, cz = p.z - Math.cos(ang) * D;
+    const r0 = Math.hypot(cx, cz), lim = Math.max(4, sim.arena - 3 - spread); if (r0 > lim) { cx *= lim / r0; cz *= lim / r0; }
+    const ids = [];
+    for (let i = 0; i < n; i++) {
+      const o = ring ? { angle: p.yaw + i / n * Math.PI * 2, dist: D } : (() => { const a = i / n * Math.PI * 2 + sim.rng.range(-0.4, 0.4), r = spread * (0.5 + 0.5 * sim.rng.next()); return { x: cx + Math.cos(a) * r, z: cz + Math.sin(a) * r }; })();
+      const m = sim.spawnEnemy(e.enemy, { hpMul: this.hp(e), xpMul: e.xpMul ?? 1, force: true, ...o });
+      if (m) ids.push(m.id);
+    }
+    sim.bus.emit('wave:squad', { enemy: e.enemy, count: ids.length });
   }
 }

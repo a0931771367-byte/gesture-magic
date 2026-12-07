@@ -13,7 +13,7 @@ import { createRogue } from "./classes/rogue.js";
 import { createArcher } from "./classes/archer.js";
 import { createPriest } from "./classes/priest.js";
 import { CameraSource, ReplaySource, Recorder, HandAssigner } from "./sources.js";
-import { countFingers } from "./classify.js";
+import { countFingers, dist, handSize } from "./classify.js";
 import { loadCalibration, saveCalibration } from "./calibration.js";
 
 export { CameraSource, ReplaySource, Recorder, HandAssigner, MAGE_SPELLS };
@@ -59,7 +59,7 @@ export function createGestureInput({
   // 關掉選單時右手正比著的手勢（例如選第 2 張的 ✌️）：要先換成別的手勢，職業才開始辨識，免得選卡的手勢被當成預備或結印
   let menuHeld = null;
   const ULT = { sword: "dimension_sever", rogue: "booger_barrage", archer: "sun_arrow", priest: "angel_descent" }, ULT_HOLD = 2.5;
-  let ultT = 0, ultFired = false;
+  let ultT = 0, ultFired = false, ultOff = 0;
   let choose = newChoose();
   let fatigueSent = { L: false, R: false }, fatigueHint = null;
   let move = { forward: 0, strafe: 0, turn: 0 };
@@ -170,11 +170,26 @@ export function createGestureInput({
     // v3.20：忍者以外的職業也有大招——右手握拳 ULT_HOLD 秒（跟忍者隕石同一個手勢）
     const ult = ULT[recog.id];
     if (ult) {
-      if (H.R.present && H.R.stable === "fist" && !menuHeld) {
-        ultT += dt;
-        emit({ type: "charge", skill: "ult", ult, power: Math.min(1, ultT / ULT_HOLD) });
-        if (ultT >= ULT_HOLD && !ultFired) { ultFired = true; ctx.cast(ult, { aim: H.R.palm, latencyMs: 0 }); recog.reset(); emit({ type: "charge", skill: "ult", ult, power: 0 }); }
-      } else if (ultT > 0 || ultFired) { if (ultT > 0 && !ultFired) emit({ type: "charge", skill: "ult", ult, power: 0 }); ultT = 0; ultFired = false; }
+      // 第 12 輪：飛賊上膛（拇指扣食指／中指）也會被認成拳頭，上膛中不累積；手短暫掉幀 0.3 秒內只凍結、不歸零
+      const P = H.R.pts, hs = P && handSize(P);
+      const flickLoad = recog.id === "rogue" && (recog.state?.().loaded || (P && Math.min(dist(P[4], P[8]), dist(P[4], P[12])) / hs < 0.35));
+      const holding = H.R.present && H.R.stable === "fist" && !menuHeld && !flickLoad;
+      // 手短暫追丟、或剛追回來還沒穩定成拳頭：0.3 秒內只凍結進度（換成別的手勢就立刻中斷）
+      const grace = !holding && ultT > 0 && !flickLoad && (ultOff += dt) < 0.3 && (!H.R.present || H.R.stable === "none" || H.R.stable === "fist");
+      if (holding) {
+        ultOff = 0; ultT += dt;
+        if (ultT > 0.4 && !ultFired) emit({ type: "charge", skill: "ult", ult, power: Math.min(1, ultT / ULT_HOLD), ready: tuned?.ultReady !== false });
+        if (ultT >= ULT_HOLD && !ultFired) {
+          ultFired = true;
+          if (tuned?.ultReady === false) emit({ type: "ultnotready", skill: ult });   // 能量不夠：不送施放、不打斷職業手勢，只提示
+          else { ctx.cast(ult, { aim: H.R.palm, latencyMs: 0 }); recog.reset(); }
+          emit({ type: "charge", skill: "ult", ult, power: 0 });
+        }
+      } else if (!grace && (ultT > 0 || ultFired)) {
+        if (ultT > 0.4 && !ultFired) emit({ type: "charge", skill: "ult", ult, power: 0 });
+        if (ultT > 0.6 && !ultFired) ctx.hint("握拳中斷了，大招要握滿 2.5 秒");
+        ultT = 0; ultFired = false; ultOff = 0;
+      }
     }
     emit({ type: "aim", x: H.R.palm?.x ?? null, y: H.R.palm?.y ?? null, visible: !!H.R.palm });
   }
@@ -224,7 +239,7 @@ export function createGestureInput({
     setMoveMode(m) { movement.mode = m; },
     get moveMode() { return movement.mode; },
     // 開關選單都把職業狀態清掉：選單前結好的印不會在選完卡後放出去，選卡比的 ☝️ 也不會接成隕石的印
-    setMenu(on) { const was = menu; menu = !!on; choose = newChoose(); recog.reset(); menuHeld = was && !menu && H.R.present && H.R.stable !== "none" && recog.id !== "priest" ? H.R.stable : null; },   // 第 11 輪：牧師合十（右手 open）不擋，否則恢復後合十會被凍住
+    setMenu(on) { ultT = 0; ultFired = false; const was = menu; menu = !!on; choose = newChoose(); recog.reset(); menuHeld = was && !menu && H.R.present && H.R.stable !== "none" && recog.id !== "priest" ? H.R.stable : null; },   // 第 11 輪：牧師合十（右手 open）不擋，否則恢復後合十會被凍住
     setSwapHands(on) { if (source && "swap" in source) source.swap = !!on; },
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     /** 每一幀原始手部資料（校準、除錯畫面用）。 */

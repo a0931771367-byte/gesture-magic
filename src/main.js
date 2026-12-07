@@ -140,7 +140,7 @@ function endRun(result) {
   const defeat = result.victory ? '' : defeatLine(story, { chapter: stInfo?.chapter ?? 0, vars: bossAlive ? { bossHp: Math.max(1, Math.round(bossAlive.hp / bossAlive.maxHp * 100)) } : {}, last: game.lastDefeat });
   if (defeat) game.lastDefeat = defeat;
   // 第 6 輪：按「下一關」直接走的人也看得到艾德的串場句與新夥伴加入句
-  const edLines = result.victory ? [...(metaOut.newUnlocks || []).map((u) => story?.classes?.[u]?.unlock).filter(Boolean), pickLine(story?.town?.[result.stage], 'keyboard', rc.classId)].filter(Boolean) : [];
+  const edLines = result.victory ? [...(firstClear ? [...game.data.classes.values()].filter((c) => c.unlock === result.stage).map((c) => story?.classes?.[c.id]?.unlock) : []).filter(Boolean), pickLine(story?.town?.[result.stage], 'keyboard', rc.classId)].filter(Boolean) : [];
   const ending = result.victory ? endingLines(story, { stageId: result.stage, firstClear, classId: rc.classId }) : [];
   if (edLines.length && !ending.length) { game.store.update((s) => { s.storySeenTown = [...new Set([...(s.storySeenTown || []), result.stage])]; }); game.pendingClassUnlock = null; }   // 結算真的顯示了艾德句（和夥伴加入句）才記看過，回城不再整段重讀
   const rcNow = { ...rc, input: game.inputMode || rc.input };   // 攝影機失敗退回鍵盤的人，看鍵盤版句子
@@ -155,13 +155,26 @@ function endRun(result) {
 
 // 罐子回饋：空間斬劃橫線「有時候近有時候遠」——地面透視投影時，線稍微畫高一點就會投到很遠。
 // 改成線性對應：線的中心高度 → 距離 4–14 公尺（畫面越上面越遠，但等比例），左右用固定比例展開，不再受地平線透視放大。
-function riftPathToWorld(sim, pts) {
-  const p = sim.player, n = pts.length;
-  const cx = pts.reduce((a, q) => a + q.x, 0) / n, cy = pts.reduce((a, q) => a + q.y, 0) / n;
-  const depth = (y) => Math.max(4, Math.min(14, 4 + (0.9 - y) / 0.55 * 10));
-  const d = depth(cy), W = 1.6 * d;   // 畫面寬 1 ≈ 1.6×距離 公尺
-  const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
-  return pts.map((q) => { const lat = (q.x - 0.5) * W, dep = d + (depth(q.y) - d) * 0.6; return { x: p.x + fx * dep + rx * lat, z: p.z + fz * dep + rz * lat }; });
+// 第 12 輪：空間斬落點改回「畫面點投影到地面」，再把距離限制在 4–14 公尺（看地平線以上的點＝14 公尺）。
+// 同一條水平線在地面上就是同一個距離，不會一下近一下遠。
+function riftPathToWorld(sim, pts, view = game.view) {
+  const p = sim.player;
+  return pts.map((q) => {
+    const g = view.screenToWorld(q.x, q.y, { snapPx: 0 }) || { x: p.x, z: p.z - 14 };
+    let dx = g.x - p.x, dz = g.z - p.z, d = Math.hypot(dx, dz);
+    if (d < 1e-3) { dx = -Math.sin(p.yaw); dz = -Math.cos(p.yaw); d = 1; }
+    const above = q.y < riftHorizonY(view);
+    const r = above ? 14 : Math.max(4, Math.min(14, d));
+    return { x: p.x + dx / d * r, z: p.z + dz / d * r };
+  });
+}
+function riftHorizonY(view) { const c = view.camera; if (!c) return 0; const h = view.worldToScreen(c.position.x - Math.sin(game.sim.player.yaw) * 1e4, 0, c.position.z - Math.cos(game.sim.player.yaw) * 1e4); return h.y / innerHeight; }
+// 預覽：用跟施放一樣的地面落點，再投回畫面，連超過最長長度被截掉的部分也一樣
+function riftPreviewPath(sim, pts) {
+  const w = riftPathToWorld(sim, pts), max = sim.skills.get('rift')?.stats?.max_length || 14;
+  const out = [w[0]]; let len = 0;
+  for (let i = 1; i < w.length && len < max; i++) { len += Math.hypot(w[i].x - w[i - 1].x, w[i].z - w[i - 1].z); out.push(w[i]); }
+  return out.map((q) => { const s = game.view.worldToScreen(q.x, 0.05, q.z); return { x: s.x / innerWidth, y: s.y / innerHeight }; });
 }
 function pauseGame(reason) {
   const sim = game.sim; if (!sim || sim.state !== 'playing') return;
@@ -186,10 +199,13 @@ function wireCommands() {
     if (c.skill === 'rift') game.hud.riftPreview = null;
     if (c.skill === 'arrow') game.hud.chargePower = 0;
   });
+  b.on('charged', (c) => { if (c.skill === 'rift' && game.sim && c.path?.length > 1) game.hud.riftPreview = riftPreviewPath(game.sim, c.path); });   // 手勢劃好裂縫也顯示預覽
+  b.on('fail', (c) => { if (c.skill === 'rift' && c.reason === 'timeout') game.hud.riftPreview = null; });
+  b.on('ultnotready', () => { const p = game.sim?.player; if (!p) return; const need = game.sim.energyMax(); game.hud.tq?.push({ text: `✊ 能量 ${p.energy}/${need}，還差 ${Math.max(0, need - p.energy)}`, sec: 2.5, priority: 2, dedupe: 'ult_energy', dedupeWindow: 4 }); });
   b.on('aim', (c) => { game.aim = { x: c.x, y: c.y }; game.hud.aim = game.aim; });
   for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, unlockAudio, { passive: true });   // 瀏覽器要求使用者操作後才能出聲
   b.on('charge', (c) => {
-    if (c.skill === 'rift') game.hud.riftPreview = c.path || null;
+    if (c.skill === 'rift') game.hud.riftPreview = c.path && game.sim && c.path.length > 1 ? riftPreviewPath(game.sim, c.path) : null;
     else if (c.skill === 'arrow') game.hud.chargePower = c.power ?? 0;
     else if (c.skill === 'ult') game.hud.ultCharge = c.power ?? 0;   // v3.20：握拳 2.5 秒放大招的進度
     else if (c.skill === 'holy' || c.skill === 'lance') {   // 第 11 輪：牧師合十／推掌畫面回饋
@@ -280,6 +296,7 @@ function frame(now) {
     const cr = !!game.store.get().settings.cruise; if (game.gesture.setCruise && game._cruise !== cr) { game._cruise = cr; game.gesture.setCruise(cr); }   // 第 8 輪：設定裡的定速前進開關
     // 牧師：把聖光環剩餘冷卻告訴手勢模組（冷卻中合十會保持住，冷卻一好就放）
     if (game.sim?.skills?.has('holy')) game.gesture.tune?.({ cdLeft: game.sim.skills.get('holy').cd, lanceCd: game.sim.skills.get('lance')?.cd ?? 0 });
+    { const ul = game.sim && [...game.sim.skills.values()].find((k) => k.def?.ultimate); if (ul) game.gesture.tune?.({ ultReady: game.sim.canCast(ul.id) === true || game.sim.canCast(ul.id) === 'lock' }); }   // 第 12 輪：能量不夠就不送大招、不打斷職業手勢
     game.gesture.update(now);
     const gs = game.gesture.state; if (gs && game.gestureUi) { game.gestureUi.preview.draw(gs); game.gestureUi.hint.update(gs); }
   }
