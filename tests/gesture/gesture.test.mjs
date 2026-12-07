@@ -1067,7 +1067,7 @@ test("大招：短暫握拳 0.3 秒不顯示大招進度", () => {
 });
 
 test("大招（第 13 輪）：飛賊拇指壓食指的握拳也能放大招；追丟 0.3 秒、閃 3 幀比讚不中斷", () => {
-  const a = run(timeline([{ R: "open", secs: 0.3 }, { R: "fistLow", secs: 2.9 }, { R: "open", secs: 0.3 }]), { classId: "rogue" });
+  const a = run(timeline([{ R: "open", secs: 0.3 }, { R: "fistLow", secs: 3.8 }, { R: "open", secs: 0.3 }]), { classId: "rogue" });
   assert.equal(a.casts.filter(c => c.skill === "booger_barrage").length, 1);
   const b = run(timeline([{ R: "open", secs: 0.3 }, { R: "fist", secs: 1.2 }, { R: null, secs: 0.3 }, { R: "fist", secs: 1.5 }, { R: "open", secs: 0.3 }]), { classId: "sword" });
   assert.equal(b.casts.filter(c => c.skill === "dimension_sever").length, 1);
@@ -1083,4 +1083,9 @@ test("大招（第 13 輪）：握拳到一半進選單，進度環歸零", () =
   g.setMenu(true);
   const last = ev.filter(e => e.type === "charge" && e.skill === "ult").at(-1);
   assert.equal(last.power, 0);
+});
+
+test("大招（第 14 輪）：飛賊上膛等 2.9 秒再放開，不會誤放鼻屎流星雨", () => {
+  const a = run(timeline([{ R: "open", secs: 0.3 }, { R: "fistLow", secs: 2.9 }, { R: "open", secs: 0.3 }]), { classId: "rogue" });
+  assert.equal(a.casts.filter(c => c.skill === "booger_barrage").length, 0);
 });

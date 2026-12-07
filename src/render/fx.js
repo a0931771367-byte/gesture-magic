@@ -264,14 +264,14 @@ export class Effects {
     const it = this.walls.items.find((q) => q.m === m); if (it) it.seg = { ax: x - cs0 * w / 2, az: z - sn0 * w / 2, bx: x + cs0 * w / 2, bz: z + sn0 * w / 2 };
     this.particles.burst(x, 0.5, z, 0xdff8ff, 24, 7, 0.9, 0.8);
   }
-  rift(points, life = 0.6, alpha = 1) {
+  rift(points, life = 0.6, alpha = 0.7) {   // 第 14 輪：整體淡一點
     const m = this.rifts.take(life, (mm, k) => { mm.material.opacity = alpha * (life > 1 ? (0.7 + 0.3 * Math.sin(k * life * 8)) * Math.min(1, (1 - k) * 6) : 1 - k * k); });
     const pos = [], w = 0.5;
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1], b = points[i], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1, nx = -dz / L * w, nz = dx / L * w;
       pos.push(a.x + nx, 0.12, a.z + nz, a.x - nx, 0.12, a.z - nz, b.x + nx, 0.12, b.z + nz, b.x + nx, 0.12, b.z + nz, a.x - nx, 0.12, a.z - nz, b.x - nx, 0.12, b.z - nz);
-      // 立起來的光幕
-      pos.push(a.x, 0, a.z, b.x, 0, b.z, a.x, 2.6, a.z, a.x, 2.6, a.z, b.x, 0, b.z, b.x, 2.6, b.z);
+      // 立起來的光幕：第 14 輪壓到腰高 1.2 公尺（原本 2.6 公尺，靠近時白牆蓋住 1/3 畫面）
+      pos.push(a.x, 0, a.z, b.x, 0, b.z, a.x, 1.2, a.z, a.x, 1.2, a.z, b.x, 0, b.z, b.x, 1.2, b.z);
     }
     m.geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); m.geometry.computeBoundingSphere();
     for (const p of points) this.particles.burst(p.x, 1.2, p.z, 0xd8b4ff, 2, 4, 0.5, 0.6);

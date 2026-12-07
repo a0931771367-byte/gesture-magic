@@ -7,12 +7,12 @@
    "unlock": "start",
    "difficulty": 2,
    "stats": {
-    "max_hp": 110,
+    "max_hp": 120,
     "move_speed": 6.0,
-    "armor": 0,
+    "armor": 0.5,
     "crit": 0.05,
     "regen": 0.3,
-    "boss_damage": 0
+    "boss_damage": 0.5
    },
    "skills": [
     {
@@ -92,7 +92,8 @@
       "radius": 12,
       "energy_cost": 60,
       "delay": 0.8,
-      "boss_damage_mul": 0.5
+      "boss_damage_mul": 0.5,
+      "invuln": 1.0
      },
      "role": "大招，擊殺 1 隻 +1 能量"
     }
@@ -237,7 +238,7 @@
      "ultimate": true,
      "stats": {
       "damage": 220,
-      "width": 7,
+      "width": 9,
       "range": 60,
       "pierce": 99,
       "energy_cost": 70,
@@ -259,7 +260,7 @@
     "armor": 1.0,
     "crit": 0.05,
     "regen": 0.45,
-    "boss_damage": 1.5,
+    "boss_damage": 1.0,
     "heal_power": 1.0
    },
    "skills": [
@@ -274,13 +275,13 @@
       "damage": 38,
       "cooldown": 0.8,
       "radius": 7.0,
-      "knockback": 5,
+      "knockback": 3,
       "heal_base": 1.0,
       "heal_per_hit": 0.4,
-      "heal_cap": 3,
+      "heal_cap": 2,
       "seal_hold_time": 0.4
      },
-     "role": "雙手合十，以自己為中心擴散聖光：傷害周圍的怪並擊退，每打中 1 隻回 0.4 HP（每次上限 3＋基礎 1）"
+     "role": "雙手合十，以自己為中心擴散聖光：傷害周圍的怪並擊退，每打中 1 隻回 0.4 HP（每次上限 2＋基礎 1）"
     },
     {
      "id": "lance",

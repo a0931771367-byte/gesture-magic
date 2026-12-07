@@ -53,7 +53,7 @@ export function createRogue() {
         return;
       }
     }
-    if (ctx.now - f.lastLoad > window) { if (f.finger) ctx.emit({ type: "charge", skill: "booger", power: 0 }); unload(); }
+    if (ctx.now - f.lastLoad > window) { if (f.finger) { ctx.emit({ type: "charge", skill: "booger", power: 0 }); if (f.loadT > 0.6 && R.stable !== "fist") ctx.hint("彈快一點！食指要一口氣彈直", "fail"); } unload(); }   // 第 14 輪：上膛後沒彈出去，告訴玩家怎麼彈
   }
 
   return {

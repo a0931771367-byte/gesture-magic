@@ -149,28 +149,34 @@ function endRun(result) {
   const ending = result.victory ? endingLines(story, { stageId: result.stage, firstClear, classId: rc.classId }) : [];
   if (edLines.length && !ending.length) { game.store.update((s) => { s.storySeenTown = [...new Set([...(s.storySeenTown || []), result.stage])]; }); game.pendingClassUnlock = null; }   // 結算真的顯示了艾德句（和夥伴加入句）才記看過，回城不再整段重讀
   const rcNow = { ...rc, input: game.inputMode || rc.input };   // 攝影機失敗退回鍵盤的人，看鍵盤版句子
-  const show = () => game.screens.showResult({ ...result, edLines: ending.length ? [] : edLines, outro: ending.length ? [] : result.victory ? outroLines(story, result.stage, rc) : [defeat].filter(Boolean) }, metaOut, (again) => {   // 播過全螢幕結局：結算只留數據，不再重讀
+  // 第 14 輪：結算畫面出現時收掉魔王大寶箱橫幅和提示
+  const show = () => { game.hud.root.querySelector('.chestbanner')?.classList.remove('go'); game.hud.el?.toast?.classList.remove('show'); return game.screens.showResult({ ...result, edLines: ending.length ? [] : edLines, outro: ending.length ? [] : result.victory ? outroLines(story, result.stage, rc) : [defeat].filter(Boolean) }, metaOut, (again) => {   // 播過全螢幕結局：結算只留數據，不再重讀
     if (again === 'next' && result.nextStage) startRun({ ...game.runConfig, stageId: result.nextStage });
     else if (again) startRun(game.runConfig);
     else { game.sim = null; game.view.detach(); showTown(); }
-  });
+  }); };
   if (ending.length) game.screens.showEnding([...outroLines(story, result.stage, rcNow), ...ending], show);   // 劇情部 v8：第一次打倒最終魔王＝全螢幕逐句結局，任何鍵／點擊跳過，播完才進結算
   else show();
 }
 
-// 罐子回饋：空間斬劃橫線「有時候近有時候遠」——地面透視投影時，線稍微畫高一點就會投到很遠。
-// 改成線性對應：線的中心高度 → 距離 4–14 公尺（畫面越上面越遠，但等比例），左右用固定比例展開，不再受地平線透視放大。
+// 罐子回饋：空間斬劃橫線「有時候近有時候遠」。
 // 空間斬落點：畫面點先看有沒有劃過怪物身體（腳到頭之間、身體寬度內），有就落在那隻怪的距離；
 // 沒有才投影到地面。距離限制 4–14 公尺（地平線以上＝14 公尺），再沿筆畫做 3 點中位數平滑，手抖不會讓落點跳。
-function riftPathToWorld(sim, pts, view = game.view) {
+function riftPathToWorld(sim, pts0, view = game.view) {
   const p = sim.player, W = innerWidth, H = innerHeight, hy = riftHorizonY(view);
+  // 第 14 輪：先依固定間距（畫面寬 0.01）補點，快劃只有幾個點也不會漏掉怪
+  const pts = [pts0[0]];
+  for (let i = 1; i < pts0.length; i++) {
+    const a = pts0[i - 1], b = pts0[i], n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.01));
+    for (let k = 1; k <= n; k++) pts.push({ x: a.x + (b.x - a.x) * k / n, y: a.y + (b.y - a.y) * k / n });
+  }
   const bodies = [];
   for (const e of sim.enemies.active) {
     if (e.dying) continue;
     const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < 2 || d > 16) continue;
-    const sz = e.def.size || 1.2, f = view.worldToScreen(e.x, e.y || 0, e.z), h = view.worldToScreen(e.x, (e.y || 0) + sz * 1.6, e.z);
+    const sz = e.def.size || 1.2, f = view.worldToScreen(e.x, e.y || 0, e.z), h = view.worldToScreen(e.x, (e.y || 0) + sz * 1.3, e.z);
     if (!f.front) continue;
-    const half = Math.max(18, Math.abs(f.y - h.y) * 0.45);
+    const half = Math.max(14, Math.abs(f.y - h.y) * 0.4);
     bodies.push({ x: f.x / W, top: h.y / H, bot: f.y / H, half: half / W, d });
   }
   const raw = pts.map((q) => {
@@ -179,13 +185,21 @@ function riftPathToWorld(sim, pts, view = game.view) {
     const g = view.screenToWorld(q.x, q.y, { snapPx: 0 }) || { x: p.x, z: p.z - 14 };
     let dx = g.x - p.x, dz = g.z - p.z, d = Math.hypot(dx, dz);
     if (d < 1e-3) { dx = -Math.sin(p.yaw); dz = -Math.cos(p.yaw); d = 1; }
-    const r = best ? best.d : q.y < hy ? 14 : d;
-    return { ux: dx / d, uz: dz / d, r: Math.max(4, Math.min(14, r)) };
+    return { ux: dx / d, uz: dz / d, hit: best ? best.d : null, ground: Math.max(4, Math.min(14, q.y < hy ? 14 : d)) };
   });
+  // 有劃過怪物：沒碰到怪的點用前後打到的點內插距離（兩端延用最近的），裂縫不會變成凵形；完全沒碰到才用地面投影
+  const idx = raw.map((q, i) => (q.hit != null ? i : -1)).filter((i) => i >= 0);
+  const r = raw.map((q, i) => {
+    if (!idx.length) return q.ground;
+    if (q.hit != null) return q.hit;
+    let lo = -1, hi = -1; for (const k of idx) { if (k < i) lo = k; else { hi = k; break; } }
+    if (lo < 0) return raw[hi].hit; if (hi < 0) return raw[lo].hit;
+    return raw[lo].hit + (raw[hi].hit - raw[lo].hit) * (i - lo) / (hi - lo);
+  }).map((v) => Math.max(4, Math.min(14, v)));
   return raw.map((q, i) => {
-    const a = raw[Math.max(0, i - 1)].r, b = q.r, c = raw[Math.min(raw.length - 1, i + 1)].r;
-    const r = Math.max(Math.min(a, b), Math.min(Math.max(a, b), c));
-    return { x: p.x + q.ux * r, z: p.z + q.uz * r };
+    const a = r[Math.max(0, i - 1)], b = r[i], c = r[Math.min(r.length - 1, i + 1)];
+    const m = idx.length ? b : Math.max(Math.min(a, b), Math.min(Math.max(a, b), c));   // 沒打到怪才做中位數平滑
+    return { x: p.x + q.ux * m, z: p.z + q.uz * m };
   });
 }
 function riftHorizonY(view) { const c = view.camera; if (!c) return 0; const h = view.worldToScreen(c.position.x - Math.sin(game.sim.player.yaw) * 1e4, 0, c.position.z - Math.cos(game.sim.player.yaw) * 1e4); return h.y / innerHeight; }
@@ -214,12 +228,12 @@ function wireCommands() {
     const aimed = c.target ? c.target : c.aim ? v.screenToWorld(c.aim.x, c.aim.y) : null;
     const path = c.path ? (c.skill === 'rift' ? riftPathToWorld(sim, c.path) : c.path.map((q) => v.screenToWorld(q.x, q.y, { snapPx: 0 }))) : null;
     sim.cast(c.skill, { target: aimed && { x: aimed.x, z: aimed.z }, enemyId: c.enemyId ?? aimed?.enemyId, power: c.power, path, source: c.source });
-    if (c.skill === 'rift') game.hud.riftPreview = null;
+    if (c.skill === 'rift') { game.hud.riftPreview = null; game.riftPts = null; }
     if (c.skill === 'arrow') game.hud.chargePower = 0;
   });
-  b.on('charged', (c) => { if (c.skill === 'rift' && game.sim && c.path?.length > 1) game.hud.riftPreview = riftPreviewPath(game.sim, c.path); });   // 手勢劃好裂縫也顯示預覽
-  b.on('fail', (c) => { if (c.skill === 'rift' && c.reason === 'timeout') game.hud.riftPreview = null; });
-  b.on('reset', (c) => { if (c.skill === 'sword') game.hud.riftPreview = null; });   // 第 13 輪：大招或選單清掉裂縫時，預覽線也收掉
+  b.on('charged', (c) => { if (c.skill === 'rift' && game.sim && c.path?.length > 1) { game.riftPts = c.path; game.hud.riftPreview = riftPreviewPath(game.sim, c.path); } });   // 劃好裂縫：存畫面路徑，每幀用當下鏡頭重算預覽（跟施放同一套）   // 手勢劃好裂縫也顯示預覽
+  b.on('fail', (c) => { if (c.skill === 'rift' && c.reason === 'timeout') { game.hud.riftPreview = null; game.riftPts = null; } });
+  b.on('reset', (c) => { if (c.skill === 'sword') { game.hud.riftPreview = null; game.riftPts = null; } });   // 第 13 輪：大招或選單清掉裂縫時，預覽線也收掉
   b.on('ultnotready', () => { const p = game.sim?.player; if (!p) return; const need = game.sim.energyMax(); game.hud.tq?.push({ text: `✊ 能量 ${p.energy}/${need}，還差 ${Math.max(0, need - p.energy)}`, sec: 2.5, priority: 2, dedupe: 'ult_energy', dedupeWindow: 4 }); });
   b.on('aim', (c) => { game.aim = { x: c.x, y: c.y }; game.hud.aim = game.aim; });
   for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, unlockAudio, { passive: true });   // 瀏覽器要求使用者操作後才能出聲
@@ -228,7 +242,7 @@ function wireCommands() {
     else if (c.skill === 'arrow') game.hud.chargePower = c.power ?? 0;
     else if (c.skill === 'ult') {   // v3.20：握拳 2.5 秒放大招的進度；第 13 輪：環出現、蓄滿各一聲
       const prev = game.hud.ultCharge || 0, k = c.power ?? 0; game.hud.ultCharge = k;
-      if (game.sim?.state === 'playing' && c.ready !== false) { if (prev === 0 && k > 0) sfx.pushStart?.(); else if (prev < 1 && k >= 1) sfx.ready?.(); }
+      if (game.sim?.state === 'playing' && c.ready !== false) { if (prev < 0.3 && k >= 0.3) sfx.pushStart?.(); else if (prev < 1 && k >= 1) sfx.ready?.(); }
     }
     else if (c.skill === 'holy' || c.skill === 'lance') {   // 第 11 輪：牧師合十／推掌畫面回饋
       const pc = game.hud.prayCharge || (game.hud.prayCharge = { holy: 0, lance: 0, waiting: false, flash: 0 });
@@ -320,6 +334,7 @@ function frame(now) {
     if (game.sim?.skills?.has('holy')) game.gesture.tune?.({ cdLeft: game.sim.skills.get('holy').cd, lanceCd: game.sim.skills.get('lance')?.cd ?? 0 });
     { const ul = game.sim && [...game.sim.skills.values()].find((k) => k.def?.ultimate); if (ul) game.gesture.tune?.({ ultReady: game.sim.canCast(ul.id) === true || game.sim.canCast(ul.id) === 'lock' }); }   // 第 12 輪：能量不夠就不送大招、不打斷職業手勢
     game.gesture.update(now);
+    if (game.riftPts && game.sim?.state === 'playing' && game.view.ready) game.hud.riftPreview = riftPreviewPath(game.sim, game.riftPts);   // 第 14 輪：轉身或怪物移動，預覽跟著更新
     const gs = game.gesture.state; if (gs && game.gestureUi) { game.gestureUi.preview.draw(gs); game.gestureUi.hint.update(gs); }
   }
   const sim = game.sim;

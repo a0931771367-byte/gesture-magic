@@ -209,6 +209,15 @@
   "pick_screen_shared_interval": true,
   "chest_queue_merge": 2,
   "boss_reward_max_gap": 20,
+  "burst_rewards": {
+   "sources": [
+    "elite",
+    "treasure_imp",
+    "boss_phase"
+   ],
+   "picks": 2,
+   "gap": 3
+  },
   "reward_pacing": {
    "pace_interval": 14,
    "chest_queue_max": 2,

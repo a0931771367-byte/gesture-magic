@@ -208,6 +208,7 @@ export class Sim {
     if (this.levelQueued && this.state === 'playing') this.tryLevelUp();
     if (this.flushPending && this.state === 'playing' && !this.pendingLevels && this.pickReady()) { this.flushPending = false; this.flushChests(); }   // v3.14：排隊中的升級到了間隔就放
     if (this.pendingLevels > 0 && !this.choice && this.state === 'playing' && !(this.introHold > this.time) && this.victoryAt == null && this.pickReady()) this.openChoice();
+    if (this.burstAt != null && this.time >= this.burstAt && !this.choice && this.state === 'playing' && this.victoryAt == null && !(this.introHold > this.time)) { this.burstAt = null; this.pendingLevels++; this.bus.emit('reward:burst', {}); this.openChoice(); }   // v3.30：連續選卡的第 2 張
     // v3.8 pick_screen_shared_interval：排隊中的寶箱，等離上一個選卡／寶箱畫面滿間隔才開
     if (this.chestQueue?.length && this.state === 'playing' && this.victoryAt == null && !this.pendingLevels && this.pickReady(true)) {
       if (nd?.reward_pacing) { const grp = this.chestQueue.shift(); grp.length > 1 ? this.openChests(grp) : this.openChest(grp[0]); }   // v3.14：一次放一組（第 3 個以上已併進最後一組）
@@ -291,7 +292,7 @@ export class Sim {
           this.bus.emit('reward:phase', { reward: r.reward, at: r.at_hp, upgrades: ups, n: r.upgrades || 2 });
         }
         if (r.reward === 'heal') { const g = this.dropGem(e.x + dx / d * 2.5, e.z + dz / d * 2.5, r.amount || 50, 'heal'); if (g) g.big = true; this.lastRewardT = this.time; this.bus.emit('reward:phase', { reward: r.reward, at: r.at_hp }); }   // v3.12：魔王 85%／15% 掉大雞腿
-        if (r.reward === 'level_orb') { this.dropGem(e.x + dx / d * 2.5, e.z + dz / d * 2.5, 0, 'level', { magnet: true }); this.bus.emit('reward:phase', { reward: r.reward, at: r.at_hp }); }
+        if (r.reward === 'level_orb') { this.dropGem(e.x + dx / d * 2.5, e.z + dz / d * 2.5, 0, 'level', { magnet: true }); this.bus.emit('reward:phase', { reward: r.reward, at: r.at_hp }); this.armBurst('boss_phase'); }
       }
     }
     if (e.boss && !e.halfDone && e.hp > 0 && e.hp <= e.maxHp * 0.5) { e.halfDone = true; this.bus.emit('boss:half', { id: e.id, enemy: e.type }); }
@@ -365,6 +366,7 @@ export class Sim {
     this.rollHealDrop(e);
     const kh = (p.stats.kill_heal || 0) + (p.stats.heal_on_kill || 0) + (src.killHeal || 0);
     if (kh > 0) this.killHeal(kh);
+    if (!e.boss) { if (e.def.archetype === 'treasure') this.armBurst('treasure_imp'); else if (e.elite) this.armBurst('elite'); }   // v3.30 burst_rewards
     this.bus.emit('enemy:die', { id: e.id, type: e.type, x: e.x, y: e.y, z: e.z, elite: e.elite, boss: e.boss, skill: src.skill, name: e.def.name });
     this.enemies.release(e);
     // 中毒／標記擴散：死掉時傳給附近 3 公尺內的怪
@@ -765,8 +767,15 @@ export class Sim {
   sharedPick() { return !!this.cfg.no_downtime_rules?.pick_screen_shared_interval || !!this.cfg.pick_screen_shared_interval; }
   // v3.16 levelup_min_interval_jitter：每次選卡後，下一次的下限 = 11 ± jitter（均勻）
   pickGap() { return this.curGap ?? this.cfg.no_downtime_rules?.levelup_min_interval ?? 0; }
+  // v3.30 burst_rewards：菁英、寶藏小鬼死亡或魔王階段升級球之後的那次選卡，gap 秒後再額外送 picks-1 次（不受選卡下限）
+  armBurst(src) {
+    const br = this.cfg.no_downtime_rules?.burst_rewards;
+    if (!br || !(br.sources || []).includes(src) || (br.picks || 1) < 2) return;
+    this.burstArm = { left: (this.burstArm?.left || 0) + br.picks - 1, until: this.time + 45, gap: br.gap ?? 3 };
+  }
   markPick() {
     const nd = this.cfg.no_downtime_rules || {}, j = nd.levelup_min_interval_jitter || 0;
+    if (this.burstArm && this.burstAt == null) { if (this.time > this.burstArm.until) this.burstArm = null; else if (this.burstArm.left > 0) { this.burstArm.left--; this.burstAt = this.time + this.burstArm.gap; if (!this.burstArm.left) this.burstArm = null; } }
     this.lastGapUsed = this.pickGap(); this.lastPickT = this.time;
     this.curGap = (nd.levelup_min_interval ?? 0) + (j ? this.rng.range(-j, j) : 0);
   }

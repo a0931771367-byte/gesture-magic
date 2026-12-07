@@ -95,6 +95,7 @@ export const ACTIVE_SKILLS = {
   // ☄️ 隕石：大招，delay 秒後落地的超大範圍；meteor_count 多顆
   meteor: {
     cast(sim, st, { target }) {
+      if (st.invuln) sim.player.invuln = Math.max(sim.player.invuln || 0, st.invuln);   // v3.30：施放瞬間無敵
       const n = Math.max(1, Math.round(st.meteor_count || 1)), delay = st.delay ?? 0.9;
       for (let i = 0; i < n; i++) {
         const x = target.x + (i ? sim.rng.range(-8, 8) : 0), z = target.z + (i ? sim.rng.range(-8, 8) : 0), dl = delay + i * 0.25;

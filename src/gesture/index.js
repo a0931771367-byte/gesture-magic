@@ -59,7 +59,7 @@ export function createGestureInput({
   // 關掉選單時右手正比著的手勢（例如選第 2 張的 ✌️）：要先換成別的手勢，職業才開始辨識，免得選卡的手勢被當成預備或結印
   let menuHeld = null;
   const ULT = { sword: "dimension_sever", rogue: "booger_barrage", archer: "sun_arrow", priest: "angel_descent" }, ULT_HOLD = 2.5;
-  let ultT = 0, ultFired = false, ultOff = 0, ultOdd = 0, ultShown = false, lastCastSkill = null;
+  let ultT = 0, ultFired = false, ultOff = 0, ultOdd = 0, ultNone = 0, fistPure = 0, ultShown = false, lastCastSkill = null;
   let choose = newChoose();
   let fatigueSent = { L: false, R: false }, fatigueHint = null;
   let move = { forward: 0, strafe: 0, turn: 0 };
@@ -172,20 +172,21 @@ export function createGestureInput({
     if (ult) {
       // 第 13 輪：飛賊上膛（拇指壓食指）也是拳頭，照樣在背後累積，只是進度環延到 1 秒才顯示；彈出鼻屎時才歸零。
       const rogueLoad = recog.id === "rogue" && !!recog.state?.().loaded;
-      if (lastCastSkill === "booger") { lastCastSkill = null; ultT = 0; ultOff = 0; ultOdd = 0; }
+      if (lastCastSkill === "booger") { lastCastSkill = null; ultT = 0; ultOff = 0; ultOdd = 0; fistPure = 0; if (ultShown) emit({ type: "charge", skill: "ult", ult, power: 0 }); ultShown = false; }
       const fistNow = H.R.present && !menuHeld && (H.R.stable === "fist" || (ultT > 0 && H.R.raw === "fist"));
       // 寬限：手追丟最多 0.35 秒（只算看不到的時間）；握超過 0.6 秒後短暫被認成比讚等其他手勢 0.2 秒內也只凍結
       let grace = false;
       if (!fistNow && ultT > 0 && !ultFired) {
         if (!H.R.present) { ultOff += dt; grace = ultOff < 0.35; }
-        else if (H.R.stable === "none") grace = true;
+        else if (H.R.stable === "none") { ultNone += dt; grace = ultNone < 0.5; }   // 第 14 輪：認不出手勢最多凍結 0.5 秒
         else if (ultT > 0.6 && !["open", "pinch", "point", "two", "three"].includes(H.R.stable)) { ultOdd += dt; grace = ultOdd < 0.2; }
       }
-      const showAt = rogueLoad ? 1.0 : 0.4;
+      const showAt = rogueLoad ? 1.6 : 0.4, need = recog.id === "rogue" && fistPure < 0.3 ? 3.5 : ULT_HOLD;   // 飛賊上膛中（拇指壓食指）要握 3.5 秒，等時機的 2–3 秒不會誤放
       if (fistNow) {
-        ultOff = 0; ultOdd = 0; ultT += dt;
-        if (ultT > showAt && !ultFired) { ultShown = true; emit({ type: "charge", skill: "ult", ult, power: Math.min(1, ultT / ULT_HOLD), ready: tuned?.ultReady !== false }); }
-        if (ultT >= ULT_HOLD && !ultFired) {
+        ultOff = 0; ultOdd = 0; ultNone = 0; ultT += dt;
+        fistPure = rogueLoad ? 0 : fistPure + dt;   // 飛賊：上膛等時機不算，拇指離開食指、真的握拳 0.3 秒才放大招
+        if (ultT > showAt && !ultFired) { ultShown = true; emit({ type: "charge", skill: "ult", ult, power: Math.min(1, ultT / need), ready: tuned?.ultReady !== false }); }
+        if (ultT >= need && !ultFired) {
           ultFired = true;
           if (tuned?.ultReady === false) emit({ type: "ultnotready", skill: ult });   // 能量不夠：不送施放、不打斷職業手勢，只提示
           else { ctx.cast(ult, { aim: H.R.palm, latencyMs: 0 }); recog.reset(); emit({ type: "reset", skill: recog.id }); }
@@ -194,8 +195,8 @@ export function createGestureInput({
       } else if (!grace && (ultT > 0 || ultFired)) {
         if (ultShown) emit({ type: "charge", skill: "ult", ult, power: 0 });
         // 只有能量夠、明顯在蓄大招（>1.2 秒）時才提示；職業手勢 3 秒內剛給過提示就不蓋掉
-        if (ultT > 1.2 && !ultFired && tuned?.ultReady !== false && !(hint.text && now - hint.t < 3000)) ctx.hint("握拳中斷了，大招要握滿 2.5 秒");
-        ultT = 0; ultFired = false; ultOff = 0; ultOdd = 0; ultShown = false;
+        if (ultT > 1.2 && !ultFired && tuned?.ultReady !== false && recog.id !== "rogue" && !(hint.text && now - hint.t < 3000)) ctx.hint("握拳中斷了，大招要握滿 2.5 秒");   // 飛賊放開多半是彈指，交給 rogue.js 自己提示
+        ultT = 0; ultFired = false; ultOff = 0; ultOdd = 0; ultNone = 0; fistPure = 0; ultShown = false;
       }
     }
     emit({ type: "aim", x: H.R.palm?.x ?? null, y: H.R.palm?.y ?? null, visible: !!H.R.palm });
