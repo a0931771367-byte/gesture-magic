@@ -139,7 +139,7 @@
       "width": 5,
       "burst_radius": 6,
       "burst_damage": 100,
-      "energy_cost": 60,
+      "energy_cost": 50,
       "delay": 0.6,
       "boss_damage_mul": 0.5,
       "slashes": 2
@@ -189,7 +189,7 @@
       "count": 20,
       "duration": 2.0,
       "area_radius": 12,
-      "energy_cost": 60,
+      "energy_cost": 80,
       "boss_damage_mul": 0.5
      },
      "role": "大招：2 秒內在周圍 12 公尺隨機落下 20 顆巨大鼻屎炸彈，擊殺 1 隻 +1 能量"
@@ -240,7 +240,7 @@
       "width": 7,
       "range": 60,
       "pierce": 99,
-      "energy_cost": 60,
+      "energy_cost": 70,
       "delay": 0.4,
       "boss_damage_mul": 0.5
      },
@@ -258,7 +258,7 @@
     "move_speed": 5.9,
     "armor": 1.0,
     "crit": 0.05,
-    "regen": 0.7,
+    "regen": 0.45,
     "boss_damage": 1.5,
     "heal_power": 1.0
    },
@@ -275,12 +275,12 @@
       "cooldown": 0.8,
       "radius": 7.0,
       "knockback": 5,
-      "heal_base": 1.5,
-      "heal_per_hit": 1.0,
-      "heal_cap": 8,
+      "heal_base": 1.0,
+      "heal_per_hit": 0.4,
+      "heal_cap": 3,
       "seal_hold_time": 0.4
      },
-     "role": "雙手合十，以自己為中心擴散聖光：傷害周圍的怪並擊退，每打中 1 隻回 1 HP（每次上限 8＋基礎 1.5）"
+     "role": "雙手合十，以自己為中心擴散聖光：傷害周圍的怪並擊退，每打中 1 隻回 0.4 HP（每次上限 3＋基礎 1）"
     },
     {
      "id": "lance",
@@ -310,14 +310,14 @@
      "ultimate": true,
      "stats": {
       "duration": 6,
-      "heal_pct": 0.3,
+      "heal_pct": 0.2,
       "dps": 25,
       "radius": 8,
       "invuln": 1.0,
-      "energy_cost": 70,
+      "energy_cost": 90,
       "boss_damage_mul": 0.5
      },
-     "role": "大招：6 秒內天使降臨，共回復 30% 最大生命，周圍 8 公尺每秒 25 傷害，開頭無敵 1 秒，擊殺 1 隻 +1 能量"
+     "role": "大招：6 秒內天使降臨，共回復 20% 最大生命，周圍 8 公尺每秒 25 傷害，開頭無敵 1 秒，擊殺 1 隻 +1 能量"
     }
    ]
   }

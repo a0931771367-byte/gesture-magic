@@ -1550,13 +1550,13 @@
      {
       "stat": "heal_per_hit",
       "op": "add",
-      "value": 0.5,
+      "value": 0.2,
       "target": "holy"
      },
      {
       "stat": "heal_cap",
       "op": "add",
-      "value": 2,
+      "value": 1,
       "target": "holy"
      }
     ],
@@ -1564,7 +1564,7 @@
      {
       "stat": "heal_base",
       "op": "add",
-      "value": 1,
+      "value": 0.5,
       "target": "holy"
      }
     ],
@@ -1572,13 +1572,13 @@
      {
       "stat": "heal_per_hit",
       "op": "add",
-      "value": 0.5,
+      "value": 0.2,
       "target": "holy"
      },
      {
       "stat": "heal_cap",
       "op": "add",
-      "value": 2,
+      "value": 1,
       "target": "holy"
      }
     ],
@@ -1586,7 +1586,7 @@
      {
       "stat": "heal_base",
       "op": "add",
-      "value": 1,
+      "value": 0.5,
       "target": "holy"
      }
     ],
@@ -1594,13 +1594,13 @@
      {
       "stat": "heal_per_hit",
       "op": "add",
-      "value": 1,
+      "value": 0.3,
       "target": "holy"
      },
      {
       "stat": "heal_cap",
       "op": "add",
-      "value": 4,
+      "value": 2,
       "target": "holy"
      }
     ]
