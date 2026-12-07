@@ -11,7 +11,7 @@
     "move_speed": 6.0,
     "armor": 0,
     "crit": 0.05,
-    "regen": 0.2,
+    "regen": 0.3,
     "boss_damage": 0
    },
    "skills": [
@@ -117,7 +117,7 @@
      "name": "空間斬",
      "key": "RMB",
      "stats": {
-      "damage": 48,
+      "damage": 54,
       "cooldown": 0.9,
       "max_length": 10,
       "width": 1.4,
@@ -167,7 +167,7 @@
      "name": "鼻屎炸彈",
      "key": "LMB",
      "stats": {
-      "damage": 15,
+      "damage": 18,
       "cooldown": 0.3,
       "radius": 2.2,
       "speed": 24,
@@ -254,7 +254,7 @@
    "unlock": "p_1",
    "difficulty": 1,
    "stats": {
-    "max_hp": 105,
+    "max_hp": 115,
     "move_speed": 5.9,
     "armor": 0.5,
     "crit": 0.05,
@@ -271,10 +271,10 @@
      ],
      "key": "LMB",
      "stats": {
-      "damage": 26,
-      "cooldown": 0.9,
-      "radius": 6.0,
-      "knockback": 4,
+      "damage": 34,
+      "cooldown": 0.8,
+      "radius": 7.0,
+      "knockback": 5,
       "heal_base": 1.5,
       "heal_per_hit": 0.85,
       "heal_cap": 7,
