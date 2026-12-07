@@ -1,4 +1,4 @@
-import"./preload-helper-DRvfxHwN.js";import{a as e,i as t,n,o as r,t as i}from"./gesture-C0GT07mL.js";import{i as a,o,t as s}from"./hand-preview-_IEaMXBs.js";import{n as c}from"./gesture-hint-BEF2XFuj.js";var l=`
+import"./preload-helper-DRvfxHwN.js";import{a as e,i as t,n,o as r,t as i}from"./gesture-Csj9FK8j.js";import{i as a,o,t as s}from"./hand-preview-_IEaMXBs.js";import{n as c}from"./gesture-hint-BEF2XFuj.js";var l=`
 .gcal{position:absolute;inset:0;background:rgba(6,10,20,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:16px;color:#fff;font:600 26px/1.4 system-ui,"Noto Sans TC",sans-serif;z-index:50;text-align:center}
 .gcal h2{margin:0;font-size:30px}
