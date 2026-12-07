@@ -54,7 +54,7 @@ export function endingLines(story, { stageId, firstClear, classId = 'mage' }) {
 }
 
 /** 城鎮旁白：解鎖職業那次＝unlock 句＋town 句都給；同一句看過就換 repeat 隨機句 */
-export function townLines(story, { lastCleared, newClass, seenTown = [], rand = Math.random, classId = 'mage' }) {
+export function townLines(story, { lastCleared, newClass, seenTown = [], rand = Math.random, classId = 'mage', joined = [] }) {
   const key = lastCleared || '_start';
   const tv = story?.town?.[key], perClass = key === '_start' && tv?.byClass?.[classId];
   const seenKey = perClass ? `_start:${classId}` : key;   // 第 13 輪：每個職業第一次被選時都講一次自己的開場
@@ -63,7 +63,8 @@ export function townLines(story, { lastCleared, newClass, seenTown = [], rand = 
   if (newClass && story?.classes?.[newClass]?.unlock) out.push(story.classes[newClass].unlock);
   if (main && (!seenTown.includes(seenKey) || out.length)) out.push(main);
   if (!out.length) {
-    const r = (story?.town?.repeat || []).map((l) => pickLine(l, 'keyboard', classId)).filter(Boolean);   // 依職業分池：byClass 為空字串＝這個職業不抽這句
+    const r = (story?.town?.repeat || []).filter((l) => !l?.party || (l.party !== classId && joined.includes(l.party)))   // party：這位夥伴已加入、又不是正在玩的職業時才抽（艾德對主角講夥伴）
+      .map((l) => pickLine(l, 'keyboard', classId)).filter(Boolean);   // byClass 為空字串＝這個職業不抽這句
     out.push(r.length ? r[Math.floor(rand() * r.length)] : main || '');
   }
   return { lines: out, markSeen: seenKey };
@@ -84,8 +85,10 @@ export function defeatLine(story, { chapter = 0, vars = {}, last = '', rand = Ma
   // withVars：字串或 {text, min, max}（bossHp 在範圍內才用）
   const withVars = (d.withVars || []).map((t) => (typeof t === 'string' ? { text: t } : t))
     .filter((t) => hasAll(t.text, vars) && (vars.bossHp == null || ((t.min ?? 0) <= vars.bossHp && vars.bossHp <= (t.max ?? 100))));
-  if (withVars.length) return fill(pickNot(withVars.map((t) => t.text), last, rand), vars);
-  return pickNot([d.byChapter?.[chapter], ...(d.any || []), ...(d.byClass?.[classId] || [])].filter(Boolean), last, rand);   // byClass：夥伴各有安慰句，混進共用池
+  const own = [].concat(d.byClass?.[classId] || []).filter(Boolean);   // byClass：字串或陣列，每個職業自己的艾德安慰
+  if (withVars.length) { const t = fill(pickNot(withVars.map((x) => x.text), last, rand), vars); return own.length ? `${t}　${pickNot(own, '', rand)}` : t; }   // 死在魔王手上：血量句後面接一句安慰
+  if (own.length && rand() < 0.5) return pickNot(own, last, rand);   // 一半機率先抽自己的安慰句
+  return pickNot([d.byChapter?.[chapter], ...(d.any || [])].filter(Boolean), last, rand);
 }
 
 /** 無盡模式死亡。vars: time, delta（比上次多幾秒，>0 才給）, gap（離紀錄差幾秒，沒破才給）；record＝新紀錄 */

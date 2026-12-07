@@ -87,7 +87,7 @@ describe('結算與城鎮', () => {
   });
   it('解鎖職業時 unlock 與主線句都給；看過改抽 repeat', () => {
     expect(townLines(story, { lastCleared: 'c1_boss', newClass: 'rogue' }).lines).toHaveLength(2);
-    expect(townLines(story, { lastCleared: 'c1_boss', seenTown: ['c1_boss'], rand: () => 0 }).lines[0]).toBe(story.town.repeat.map((l) => pickLine(l, 'keyboard', 'mage')).filter(Boolean)[0]);
+    expect(townLines(story, { lastCleared: 'c1_boss', seenTown: ['c1_boss'], rand: () => 0 }).lines[0]).toBe(story.town.repeat.filter((l) => !l.party).map((l) => pickLine(l, 'keyboard', 'mage')).filter(Boolean)[0]);
   });
   it('死亡句：打到魔王報血量；魔王前不連續同一句', () => {
     expect(defeatLine(story, { vars: { bossHp: 12 } })).toContain('再一次就倒了');
@@ -145,8 +145,11 @@ describe('提示佇列', () => {
     expect(partyLine(story, 'boss_void_lord', { classId: 'sword', joined: ['sword'] })).toBe(null);
     expect(partyLine(story, 'boss_void_lord', { classId: 'mage', joined: ['sword'] })).toMatchObject({ speaker: '雷恩' });
     expect(partyLine(story, 'boss_slime_king', { classId: 'mage', joined: ['priest'] })).toBe(null);
-    const pool = new Set(); for (let i = 0; i < 40; i++) pool.add(townLines(story, { lastCleared: 'c1_s1', seenTown: ['c1_s1'], classId: 'rogue', rand: () => i / 40 }).lines[0]);
-    expect([...pool].some((l) => l.includes('阿飛'))).toBe(true);
+    const pool = (cid, joined) => { const p = new Set(); for (let i = 0; i < 60; i++) p.add(townLines(story, { lastCleared: 'c1_s1', seenTown: ['c1_s1'], classId: cid, joined, rand: () => i / 60 }).lines[0]); return [...p]; };
+    expect(pool('mage', ['priest']).some((l) => l.includes('諾雅'))).toBe(true);    // 主角聽得到夥伴閒聊
+    expect(pool('priest', ['priest']).some((l) => /^諾雅(說|每天)/.test(l))).toBe(false); // 不對諾雅本人講諾雅
+    expect(pool('mage', []).some((l) => l.includes('諾雅'))).toBe(false);            // 還沒加入就不提
+    expect(defeatLine(story, { classId: 'rogue', vars: { bossHp: 12 } })).toMatch(/再一次就倒了.*艾德/);
     const ds = new Set(); for (let i = 0; i < 40; i++) ds.add(defeatLine(story, { classId: 'archer', rand: () => i / 40 }));
     expect([...ds].some((l) => l.includes('莎菈'))).toBe(true);
   });

@@ -56,6 +56,8 @@ async function boot() {
   requestAnimationFrame(frame);
 }
 
+// 劇情部 v17：劇情上已經加入的夥伴＝打通過他在 classes.json 的 unlock 關（城鎮閒聊、魔王喊話共用）
+const joinedParty = (sv) => [...game.data.classes.values()].filter((c) => c.unlock && c.unlock !== 'start' && (sv.clearedStages || []).includes(c.unlock)).map((c) => c.id);
 function showTown() {
   game.hud.root.hidden = true;
   game.view.clearScene();
@@ -64,11 +66,11 @@ function showTown() {
   { const s0 = game.store.get(), add = [...game.data.classes.values()].filter((c) => !s0.unlockedClasses.includes(c.id))   /* 罐子要求：所有職業一開始就開放 */.map((c) => c.id); if (add.length) game.store.update((s) => { s.unlockedClasses = [...s.unlockedClasses, ...add]; }); }
   const sv = game.store.get(), story = game.data.story;
   const lastCleared = [...(game.data.stageOrder || [])].reverse().find((id) => sv.clearedStages.includes(id));
-  const tl = townLines(story, { lastCleared, newClass: game.pendingClassUnlock, seenTown: sv.storySeenTown || [], classId: game.runConfig?.classId || sv.selectedClass });
+  const tl = townLines(story, { lastCleared, newClass: game.pendingClassUnlock, seenTown: sv.storySeenTown || [], classId: game.runConfig?.classId || sv.selectedClass, joined: joinedParty(sv) });
   game.pendingClassUnlock = null;
   game.store.update((s) => { s.storySeenTown = [...new Set([...(s.storySeenTown || []), tl.markSeen])]; });
   const townLinesFor = (cid) => {   // 城鎮裡換職業：重算艾德那句（_start 依職業各一句）
-    const s1 = game.store.get(), t = townLines(story, { lastCleared, seenTown: s1.storySeenTown || [], classId: cid });
+    const s1 = game.store.get(), t = townLines(story, { lastCleared, seenTown: s1.storySeenTown || [], classId: cid, joined: joinedParty(s1) });
     game.store.update((s) => { s.storySeenTown = [...new Set([...(s.storySeenTown || []), t.markSeen])]; });
     return t.lines;
   };
@@ -102,7 +104,7 @@ async function startRun({ classId, stageId, input }) {
   const taught = save.taught || [], moveMode = save.settings?.moveMode || 'proto';
   const seen = (save.storySeenIntro || []).includes(stageId);
   const firstClear = !save.clearedStages.includes(stageId);
-  game.hud.partyJoined = [...data.classes.values()].filter((c) => c.unlock && c.unlock !== 'start' && save.clearedStages.includes(c.unlock)).map((c) => c.id);   // 劇情部 v16：劇情上已經加入的夥伴（打通過他的加入關），魔王登場時會喊話
+  game.hud.partyJoined = joinedParty(save);   // 劇情部 v16：劇情上已經加入的夥伴（打通過他的加入關），魔王登場時會喊話
   const tutFor = (inp) => pendingTutorial(data.story, { classId, input: inp, taught, moveMode });
   game.hud.onStoryDone = (key) => store.update((s) => { s.taught = [...new Set([...(s.taught || []), key])]; });
   // 第 6 輪：每章第一關先出章節卡（例如「第一章・會呼吸的霧」）
