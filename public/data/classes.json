@@ -259,9 +259,9 @@
     "move_speed": 5.9,
     "armor": 1.0,
     "crit": 0.05,
-    "regen": 0.45,
+    "regen": 0.3,
     "boss_damage": 1.0,
-    "heal_power": 1.0,
+    "heal_power": 0.8,
     "pickup_radius_mul": 0.8
    },
    "skills": [

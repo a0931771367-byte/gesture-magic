@@ -1957,13 +1957,13 @@
    ],
    "skills": {
     "sword_wave": {
-     "damage": 19,
+     "damage": 21,
      "speed": 12,
      "telegraph": 1.1,
      "cooldown": 5
     },
     "charge": {
-     "damage": 26,
+     "damage": 28,
      "windup": 1.3,
      "dash_speed": 16,
      "cooldown": 8

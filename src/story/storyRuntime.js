@@ -5,6 +5,7 @@
 export function pickLine(l, input = 'keyboard', classId = 'mage') {
   if (l == null) return '';
   if (typeof l === 'string') return l;
+  if (l.text != null && l.speaker) return l;   // 第 15 輪：{speaker, text} 名牌格式原樣傳給畫面
   const c = l.byClass?.[classId];
   if (c != null) return typeof c === 'string' ? c : (c[input] || c.keyboard || c.gesture || '');
   return l[input] || l.keyboard || l.gesture || '';
@@ -205,3 +206,6 @@ export class ToastQueue {
     return this.showing;
   }
 }
+
+// {speaker, text} 或字串 → 純文字（給只能顯示字串的地方，例如 toast）
+export const lineText = (l) => (l && typeof l === 'object' ? `${l.speaker}：「${l.text}」` : l || '');

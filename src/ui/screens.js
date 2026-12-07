@@ -47,7 +47,8 @@ export class Screens {
     const sel = D.classes.get(s.selectedClass);
     const lastCleared = [...(D.stageOrder || [])].reverse().find((id) => s.clearedStages.includes(id));
     // 第 7 輪：本身帶「」的句子（例如新夥伴加入句）是第三人稱旁白，另起一行、不包進艾德的引號
-    const tls = opts.townLines || [], said = tls.filter((t) => !/「/.test(t)), told = tls.filter((t) => /「/.test(t));
+    const isObj = (t) => t && typeof t === 'object';   // {speaker, text}：另起一行顯示名牌
+    const tls = opts.townLines || [], said = tls.filter((t) => !isObj(t) && !/「/.test(t)), told = tls.filter((t) => isObj(t) || /「/.test(t));
     const tv = D.story?.town?.[lastCleared || '_start'], narr = tls.length ? said.join('　') : typeof tv === 'string' ? tv : (tv?.byClass?.[s.selectedClass] || tv?.keyboard || '');   // town 句可能是 {keyboard, byClass}
     const branches = D.branches?.length ? D.branches : [{ id: '_', name: '天賦', nodes: [...D.talents.values()] }];
     const capNeed = D.talentRules?.capstone_requires_points_in_branch ?? 15;
@@ -59,7 +60,7 @@ export class Screens {
     const el = this.mount(h(`<div class="screen town ui-block">
       <div class="edbox">
         <div class="edname">🥷 ${esc(D.story?.narrator || '老忍者・艾德')}</div>
-        ${narr || !told.length ? `<div class="edline">「${esc(narr || '孩子，先暖暖身子吧。')}」</div>` : ''}${told.map((t) => `<div class="edline told">${esc(t)}</div>`).join('')}
+        ${narr || !told.length ? `<div class="edline">「${esc(narr || '孩子，先暖暖身子吧。')}」</div>` : ''}${told.map((t) => isObj(t) ? `<div class="edline told"><b class="spk">${esc(t.speaker)}</b> ${esc(t.text)}</div>` : `<div class="edline told">${esc(t)}</div>`).join('')}
         ${campNew ? `<div class="campnew">🏕️ 營地多了：${esc(campNew)}</div>` : ''}
       </div>
       <div class="townpanel">
@@ -230,7 +231,7 @@ export class Screens {
     const unlockNames = (meta.newUnlocks || []).map((u) => D.classes.get(u)?.name || D.stages.get(u)?.name || u);
     const el = this.mount(h(`<div class="screen result ui-block"><div class="card">
       <h2 class="${result.victory ? 'win' : 'lose'}">${result.victory ? '🏆 通關！' : '💀 倒下了…'}</h2>
-      ${result.outro?.length ? `<div class="outro">${result.outro.map(esc).join('<br>')}</div>` : ''}
+      ${result.outro?.length ? `<div class="outro">${result.outro.map((l) => (l && typeof l === 'object' ? `<b class="spk">${esc(l.speaker)}</b>：「${esc(l.text)}」` : esc(l))).join('<br>')}</div>` : ''}
       ${!result.victory && result.bossTime ? (() => {
         const k = Math.min(1, result.time / result.bossTime), left = Math.max(0, Math.round(result.bossTime - result.time));
         return `<div class="prog"><div class="bar"><i style="width:${k * 100}%"></i><span class="boss" title="魔王">👑</span></div>
@@ -247,7 +248,7 @@ export class Screens {
       ${meta.levelsGained ? `<div class="gain">冒險者等級 +${meta.levelsGained}！獲得天賦點</div>` : ''}
       ${items.length ? `<div class="gain">🎁 裝備：${items.map(esc).join('、')}${meta.autoEquipped?.length ? `（已自動裝上：${meta.autoEquipped.map(esc).join('、')}）` : ''}</div>` : ''}
       ${unlockNames.length ? `<div class="gain">🔓 解鎖：${unlockNames.map(esc).join('、')}</div>` : ''}
-      ${result.edLines?.length ? `<div class="edres">${result.edLines.map((l) => `<p>${esc(/^艾德|：/.test(l) ? l : `艾德：「${l}」`)}</p>`).join('')}</div>` : ''}
+      ${result.edLines?.length ? `<div class="edres">${result.edLines.map((l) => l && typeof l === 'object' ? `<p><b class="spk">${esc(l.speaker)}</b>：「${esc(l.text)}」</p>` : `<p>${esc(/^艾德|：/.test(l) ? l : `艾德：「${l}」`)}</p>`).join('')}</div>` : ''}
       ${result.victory ? '' : '<div class="sub">死亡也保留全部金幣與已開寶箱的裝備</div>'}
       <div class="row">${nextSt ? `<button class="primary" data-next>下一關：${esc(nextSt.name)}（N）</button>` : ''}<button class="${nextSt ? '' : 'primary'}" data-c>回城（Enter）</button><button data-again>再來一局（R）</button></div>
     </div></div>`));
