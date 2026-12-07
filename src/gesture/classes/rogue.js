@@ -29,7 +29,7 @@ export function createRogue() {
     const curled = !ext[16] && !ext[20];
     const load = !curled ? 0 : dI < LOAD_RATIO ? 8 : dM < LOAD_RATIO ? 12 : 0;
     if (load) {
-      if (load !== f.finger) { f.loadT = 0; f.loadN = 0; }
+      if (load !== f.finger && f.loadT < 0.3) { f.loadT = 0; f.loadN = 0; }   // 第 15 輪：上膛 0.3 秒後換指（彈的時候拇指滑到中指）不重算
       f.finger = load; f.loadT += ctx.dt; f.loadN++; f.lastLoad = ctx.now;
       f.thumb = { x: P[4].x - P[0].x, y: P[4].y - P[0].y, size };
       f.loadRatio = load === 8 ? dI : dM; f.sinceLoad = 0;
@@ -53,7 +53,7 @@ export function createRogue() {
         return;
       }
     }
-    if (ctx.now - f.lastLoad > window) { if (f.finger) { ctx.emit({ type: "charge", skill: "booger", power: 0 }); if (f.loadT > 0.6 && R.stable !== "fist") ctx.hint("彈快一點！食指要一口氣彈直", "fail"); } unload(); }   // 第 14 輪：上膛後沒彈出去，告訴玩家怎麼彈
+    if (ctx.now - f.lastLoad > window) { if (f.finger) { ctx.emit({ type: "charge", skill: "booger", power: 0 }); if (f.loadT > 0.6 && (ext[8] || ext[12])) ctx.hint("彈快一點！食指要一口氣彈直", "fail"); } unload(); }   // 第 14 輪：上膛後沒彈出去，告訴玩家怎麼彈
   }
 
   return {

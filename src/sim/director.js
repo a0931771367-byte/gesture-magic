@@ -152,5 +152,6 @@ export class Director {
       if (m) ids.push(m.id);
     }
     sim.bus.emit('wave:squad', { enemy: e.enemy, count: ids.length });
+    if (ids.length) sim.trackSquad(ids);   // v3.32 squad_clear：整隊清光多送一次選卡
   }
 }

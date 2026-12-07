@@ -117,7 +117,7 @@ export const ACTIVE_SKILLS = {
         const cx = p.x + dx * dist, cz = p.z + dz * dist, L = Math.min(8, (st.max_length || 14) / 2);
         pts = [{ x: cx - dz * L, z: cz + dx * L }, { x: cx + dz * L, z: cz - dx * L }];
       }
-      const out = clipPathCentered(pts, st.max_length || 14);
+      const out = clipPathCentered(pts, st.max_length || 14, path ? p : null);
       const hits = riftCut(sim, st, out, st.damage, true);
       sim.bus.emit('fx:rift', { points: out, hits });
       for (let k = 1; k <= Math.round(st.echo_count || 0); k++) sim.later(0.3 * k, () => { const h = riftCut(sim, st, out, st.damage * (st.echo_damage ?? 0.5), false); sim.bus.emit('fx:rift', { points: out, hits: h, echo: true }); });
@@ -318,9 +318,17 @@ function holySmite(sim, st, n) {
 }
 
 // 第 13 輪：裂縫超過最長長度時，以筆畫弧長的中點為中心往兩邊各留一半（不管從哪邊劃，留下的都是中間那段）。畫面預覽也用這個。
-export function clipPathCentered(pts, max) {
+// 第 15 輪：給 origin（玩家位置）時，長度改算「橫向弧長＋四分之一深度變化」，劃過遠近不同的怪時深度來回不會吃掉長度
+export function clipPathCentered(pts, max, origin) {
   const cum = [0];
-  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
+  const seg = (a, b) => {
+    if (!origin) return Math.hypot(b.x - a.x, b.z - a.z);
+    const ra = Math.hypot(a.x - origin.x, a.z - origin.z), rb = Math.hypot(b.x - origin.x, b.z - origin.z);
+    let dt = Math.atan2(b.x - origin.x, b.z - origin.z) - Math.atan2(a.x - origin.x, a.z - origin.z);
+    while (dt > Math.PI) dt -= Math.PI * 2; while (dt < -Math.PI) dt += Math.PI * 2;
+    return Math.abs(dt) * (ra + rb) / 2 + Math.abs(rb - ra) * 0.25;
+  };
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + seg(pts[i - 1], pts[i]));
   const L = cum[cum.length - 1];
   if (L <= max) return pts.slice();
   const a = (L - max) / 2, b = a + max;

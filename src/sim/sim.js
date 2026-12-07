@@ -124,7 +124,7 @@ export class Sim {
     this._mods = [...this.metaMods, ...this.cards.mods()];
     const p = this.player, before = p.maxHp;
     const keys = ['max_hp', 'move_speed', 'turn_speed', 'pickup_radius', 'crit_chance', 'crit_damage', 'regen', 'armor', 'xp_gain', 'gold_gain', 'revive', 'invuln', 'low_hp_damage', 'heal_on_kill', 'kill_heal', 'heal_power', 'boss_damage'];
-    const base = { crit_damage: 1.5, ...p.base, pickup_radius: p.base.pickup_radius ?? this.cfg.pickup_radius ?? 2.5, xp_gain: 1, gold_gain: 1 };
+    const base = { crit_damage: 1.5, ...p.base, pickup_radius: (p.base.pickup_radius ?? this.cfg.pickup_radius ?? 2.5) * (p.base.pickup_radius_mul ?? 1), xp_gain: 1, gold_gain: 1 };
     for (const k of keys) p.stats[k] = computeStat(base[k] ?? 0, this._mods, k);
     p.maxHp = Math.round(p.stats.max_hp || 100);
     if (before > 1 && p.maxHp > before) p.hp += p.maxHp - before;   // 加血上限時同時補上增加的量
@@ -366,6 +366,7 @@ export class Sim {
     this.rollHealDrop(e);
     const kh = (p.stats.kill_heal || 0) + (p.stats.heal_on_kill || 0) + (src.killHeal || 0);
     if (kh > 0) this.killHeal(kh);
+    this.squadKilled(e.id);
     if (!e.boss) { if (e.def.archetype === 'treasure') this.armBurst('treasure_imp'); else if (e.elite) this.armBurst('elite'); }   // v3.30 burst_rewards
     this.bus.emit('enemy:die', { id: e.id, type: e.type, x: e.x, y: e.y, z: e.z, elite: e.elite, boss: e.boss, skill: src.skill, name: e.def.name });
     this.enemies.release(e);
@@ -390,7 +391,7 @@ export class Sim {
   clearField(keep = 20) {
     const p = this.player;
     const list = this.enemies.active.filter((e) => !e.boss && !e.elite).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
-    for (const e of list.slice(keep)) { this.bus.emit('enemy:vanish', { id: e.id, type: e.type, x: e.x, y: e.y, z: e.z }); this.enemies.release(e); }
+    for (const e of list.slice(keep)) { this.squads?.forEach((sq) => sq.delete(e.id)); this.bus.emit('enemy:vanish', { id: e.id, type: e.type, x: e.x, y: e.y, z: e.z }); this.enemies.release(e); }
   }
   // 場內的樹幹、大石頭：玩家不能穿過去（鏡頭不會進到模型裡）。障礙物清單由畫面層建場景時交給 sim（setObstacles）
   setObstacles(list) { this.obstacles = (list || []).map((o) => ({ x: o.x, z: o.z, r: o.r })); }
@@ -772,6 +773,19 @@ export class Sim {
     const br = this.cfg.no_downtime_rules?.burst_rewards;
     if (!br || !(br.sources || []).includes(src) || (br.picks || 1) < 2) return;
     this.burstArm = { left: (this.burstArm?.left || 0) + br.picks - 1, until: this.time + 45, gap: br.gap ?? 3 };
+  }
+  trackSquad(ids) { (this.squads ||= []).push(new Set(ids)); }
+  squadKilled(id) {
+    if (!this.squads?.length) return;
+    for (let i = this.squads.length - 1; i >= 0; i--) {
+      const sq = this.squads[i]; if (!sq.delete(id) || sq.size) continue;
+      this.squads.splice(i, 1);
+      const br = this.cfg.no_downtime_rules?.burst_rewards, cap = br?.squad_clear_per_stage ?? 1;
+      if (!br || !(br.sources || []).includes('squad_clear') || (this.squadClears || 0) >= cap) continue;
+      this.squadClears = (this.squadClears || 0) + 1;
+      if (this.burstAt == null) this.burstAt = this.time + 0.8;   // 整隊清光：短暫停頓後多送一次選卡（不受下限）
+      this.bus.emit('reward:squadclear', {});
+    }
   }
   markPick() {
     const nd = this.cfg.no_downtime_rules || {}, j = nd.levelup_min_interval_jitter || 0;

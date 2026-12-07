@@ -212,8 +212,10 @@
   "burst_rewards": {
    "sources": [
     "treasure_imp",
-    "boss_phase"
+    "boss_phase",
+    "squad_clear"
    ],
+   "squad_clear_per_stage": 1,
    "picks": 2,
    "gap": 3
   },

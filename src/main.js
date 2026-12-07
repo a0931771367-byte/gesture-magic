@@ -182,14 +182,16 @@ function riftPathToWorld(sim, pts0, view = game.view) {
   }
   const raw = pts.map((q) => {
     let best = null;
-    for (const b of bodies) if (Math.abs(q.x - b.x) < b.half && q.y >= b.top && q.y <= b.bot + 0.01 && (!best || b.d < best.d)) best = b;
+    for (const b of bodies) if (Math.abs(q.x - b.x) < b.half && q.y >= b.top && q.y <= b.bot + 0.025 && (!best || b.d < best.d)) best = b;
     const g = view.screenToWorld(q.x, q.y, { snapPx: 0 }) || { x: p.x, z: p.z - 14 };
     let dx = g.x - p.x, dz = g.z - p.z, d = Math.hypot(dx, dz);
     if (d < 1e-3) { dx = -Math.sin(p.yaw); dz = -Math.cos(p.yaw); d = 1; }
     return { ux: dx / d, uz: dz / d, hit: best ? best.d : null, ground: Math.max(4, Math.min(14, q.y < hy ? 14 : d)) };
   });
   // 有劃過怪物：沒碰到怪的點用前後打到的點內插距離（兩端延用最近的），裂縫不會變成凵形；完全沒碰到才用地面投影
-  const idx = raw.map((q, i) => (q.hit != null ? i : -1)).filter((i) => i >= 0);
+  let idx = raw.map((q, i) => (q.hit != null ? i : -1)).filter((i) => i >= 0);
+  // 第 15 輪：垂直或折線筆畫（打到的點橫向幾乎沒展開）不內插，沒碰到怪的點照地面投影，裂縫才不會縮成一點
+  if (idx.length) { const ang = raw.map((q) => Math.atan2(q.ux, q.uz)), span = (Math.max(...ang) - Math.min(...ang)) * 8; if (span < 1) { idx = []; raw.forEach((q) => { if (q.hit != null) q.ground = Math.max(4, Math.min(14, q.hit)); }); } }
   const r = raw.map((q, i) => {
     if (!idx.length) return q.ground;
     if (q.hit != null) return q.hit;
@@ -206,7 +208,7 @@ function riftPathToWorld(sim, pts0, view = game.view) {
 function riftHorizonY(view) { const c = view.camera; if (!c) return 0; const h = view.worldToScreen(c.position.x - Math.sin(game.sim.player.yaw) * 1e4, 0, c.position.z - Math.cos(game.sim.player.yaw) * 1e4); return h.y / innerHeight; }
 // 預覽：用跟施放一樣的落點與截斷，畫在地面上再投回畫面（看得出線落在怪物腳下還是後面）
 function riftPreviewPath(sim, pts) {
-  const w = clipPathCentered(riftPathToWorld(sim, pts), sim.skills.get('rift')?.stats?.max_length || 14);
+  const w = clipPathCentered(riftPathToWorld(sim, pts), sim.skills.get('rift')?.stats?.max_length || 14, sim.player);
   return w.map((q) => { const s = game.view.worldToScreen(q.x, 0.05, q.z); return { x: s.x / innerWidth, y: s.y / innerHeight }; });
 }
 function pauseGame(reason) {
@@ -239,7 +241,7 @@ function wireCommands() {
   b.on('aim', (c) => { game.aim = { x: c.x, y: c.y }; game.hud.aim = game.aim; });
   for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, unlockAudio, { passive: true });   // 瀏覽器要求使用者操作後才能出聲
   b.on('charge', (c) => {
-    if (c.skill === 'rift') game.hud.riftPreview = c.path && game.sim && c.path.length > 1 ? riftPreviewPath(game.sim, c.path) : null;
+    if (c.skill === 'rift') { game.riftPts = c.path && c.path.length > 1 ? c.path : null; game.hud.riftPreview = game.riftPts && game.sim ? riftPreviewPath(game.sim, game.riftPts) : null; }
     else if (c.skill === 'arrow') game.hud.chargePower = c.power ?? 0;
     else if (c.skill === 'ult') {   // v3.20：握拳 2.5 秒放大招的進度；第 13 輪：環出現、蓄滿各一聲
       const prev = game.hud.ultCharge || 0, k = c.power ?? 0; game.hud.ultCharge = k;
@@ -335,7 +337,6 @@ function frame(now) {
     if (game.sim?.skills?.has('holy')) game.gesture.tune?.({ cdLeft: game.sim.skills.get('holy').cd, lanceCd: game.sim.skills.get('lance')?.cd ?? 0 });
     { const ul = game.sim && [...game.sim.skills.values()].find((k) => k.def?.ultimate); if (ul) game.gesture.tune?.({ ultReady: game.sim.canCast(ul.id) === true || game.sim.canCast(ul.id) === 'lock' }); }   // 第 12 輪：能量不夠就不送大招、不打斷職業手勢
     game.gesture.update(now);
-    if (game.riftPts && game.sim?.state === 'playing' && game.view.ready) game.hud.riftPreview = riftPreviewPath(game.sim, game.riftPts);   // 第 14 輪：轉身或怪物移動，預覽跟著更新
     const gs = game.gesture.state; if (gs && game.gestureUi) { game.gestureUi.preview.draw(gs); game.gestureUi.hint.update(gs); }
   }
   const sim = game.sim;
@@ -371,6 +372,7 @@ function frame(now) {
     if (steps >= maxSteps) game.acc = 0;
     const m = game.lastMove, moving = sim.state === 'playing' ? Math.min(1, Math.hypot(m.forward, m.strafe)) : 0;
     game.view.render(dt, moving, game.store.get().settings);
+    if (game.riftPts && sim.state === 'playing') game.hud.riftPreview = riftPreviewPath(sim, game.riftPts);   // 第 15 輪：畫面更新後用同一幀的鏡頭重算預覽（滑鼠、手勢都一樣）
     game.hud.update(dt, game.view, game.aim, steps * STEP);   // 劇情部：字幕與提示用 sim 真正前進的時間（倍速、慢動作、掉幀都對得上）
   }
   if (Q.has('debug') && (debugT += dt) > 0.25) {
