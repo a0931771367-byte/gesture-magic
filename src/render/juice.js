@@ -6,8 +6,8 @@
 // 光敏安全：衝擊畫格有冷卻（1.4 秒內只出一次），黑白反相只有 2 幀；「特效與閃光強度」低於 50% 時只留淡淡的色彩閃光。
 import * as THREE from 'three';
 
-export const PCELL = { rune: 0, runeInner: 1, star: 2, flare: 3, shock: 4, slash: 5, burst: 6, glyphs: 7 };
-const CELL = 128, GX = 4, GY = 2;
+export const PCELL = { rune: 0, runeInner: 1, star: 2, flare: 3, shock: 4, slash: 5, burst: 6, glyphs: 7, angel: 8, booger: 9, feather: 10, beam: 11 };
+const CELL = 128, GX = 4, GY = 3;
 
 // ---------- 程式畫的特效圖集（白色，顏色由實例決定） ----------
 function drawAtlas() {
@@ -40,19 +40,61 @@ function drawAtlas() {
   cell(6, (g, R) => { g.shadowBlur = 6; g.beginPath(); const n = 18; for (let i = 0; i <= n * 2; i++) { const a = i / (n * 2) * Math.PI * 2, r = i % 2 ? R * (0.35 + rnd() * 0.12) : R * (0.7 + rnd() * 0.28); i ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); });
   // 7 符文環：只有一圈符文（疊在魔法陣外面慢慢反轉）
   cell(7, (g, R) => { g.shadowBlur = 3; runeBand(R - 12, 16, 12, 2.2); ring(R - 2, 1.2); });
+  // 8 天使虛影：光環＋展開的雙翼＋長袍輪廓（白色，實例染金）
+  cell(8, (g, R) => {
+    g.shadowBlur = 10;
+    g.lineWidth = 3; g.beginPath(); g.ellipse(0, -R * 0.78, R * 0.2, R * 0.06, 0, 0, Math.PI * 2); g.stroke();   // 光環
+    g.beginPath(); g.arc(0, -R * 0.56, R * 0.1, 0, Math.PI * 2); g.fill();                                         // 頭
+    g.beginPath(); g.moveTo(-R * 0.1, -R * 0.44); g.lineTo(R * 0.1, -R * 0.44); g.lineTo(R * 0.26, R * 0.9); g.lineTo(-R * 0.26, R * 0.9); g.closePath(); g.globalAlpha = 0.85; g.fill();   // 長袍
+    for (const sd of [-1, 1]) for (let i = 0; i < 6; i++) {                                                       // 羽翼：一片片羽毛往外上方展開
+      const a = -0.6 - i * 0.16, L = R * (1.0 - i * 0.08);
+      g.globalAlpha = 0.9 - i * 0.08; g.beginPath(); g.save(); g.translate(sd * R * 0.08, -R * 0.36); g.rotate(sd * (Math.PI / 2 + a));
+      g.ellipse(0, -L / 2, R * 0.07, L / 2, 0, 0, Math.PI * 2); g.fill(); g.restore();
+    }
+    g.globalAlpha = 1;
+  });
+  // 9 巨大鼻屎彈：歪歪的綠色團塊＋亮點＋賊笑表情（這格自帶顏色，實例用白色）
+  cell(9, (g, R) => {
+    g.shadowBlur = 0; g.fillStyle = '#7fd43a'; g.beginPath();
+    for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI * 2, r = R * (0.72 + 0.12 * Math.sin(i * 2.7) + 0.06 * Math.cos(i * 5.1)); i ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.9) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r * 0.9); }
+    g.closePath(); g.fill(); g.lineWidth = 5; g.strokeStyle = '#3e7a16'; g.stroke();
+    g.fillStyle = '#b8f070'; g.beginPath(); g.ellipse(-R * 0.25, -R * 0.3, R * 0.18, R * 0.1, -0.5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#1d2a10'; g.beginPath(); g.arc(-R * 0.18, R * 0.02, R * 0.07, 0, Math.PI * 2); g.arc(R * 0.22, R * 0.02, R * 0.07, 0, Math.PI * 2); g.fill();
+    g.lineWidth = 4; g.strokeStyle = '#1d2a10'; g.beginPath(); g.arc(0, R * 0.15, R * 0.22, 0.2, Math.PI - 0.2); g.stroke();
+  });
+  // 10 羽毛
+  cell(10, (g, R) => { g.shadowBlur = 6; g.rotate(0.5); g.beginPath(); g.ellipse(0, 0, R * 0.16, R * 0.62, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 0.5; g.lineWidth = 2; g.strokeStyle = '#000'; g.beginPath(); g.moveTo(0, -R * 0.6); g.lineTo(0, R * 0.7); g.stroke(); });
+  // 11 光束：中間一條亮芯、往兩側柔和衰減、頭尾淡出（直的，長度方向＝上下）
+  cell(11, (g, R) => {
+    const im = g.createImageData(CELL, CELL);
+    for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) {
+      const u = Math.abs(x - CELL / 2 + 0.5) / (CELL / 2), v = Math.abs(y - CELL / 2 + 0.5) / (CELL / 2);
+      const a = (Math.exp(-u * u * 18) * 0.9 + Math.exp(-u * u * 3) * 0.45) * Math.min(1, (1 - v) * 6);
+      const o = (y * CELL + x) * 4; im.data[o] = im.data[o + 1] = im.data[o + 2] = 255; im.data[o + 3] = Math.min(255, a * 255);
+    }
+    g.putImageData(im, (11 % GX) * CELL, Math.floor(11 / GX) * CELL);
+  });
   return cv;
 }
 
 const VERT = /* glsl */`
 attribute vec4 aData; attribute vec2 aSize; attribute vec3 aColor;
-varying vec2 vUv; varying vec3 vCol; varying float vNear;
+varying vec2 vUv; varying vec3 vCol; varying float vNear; varying float vA;
 void main(){
   vec3 c = instanceMatrix[3].xyz;
   float cs = cos(aData.y), sn = sin(aData.y);
   vec2 p = vec2(position.x * aSize.x, position.y * aSize.y);
   p = vec2(p.x * cs - p.y * sn, p.x * sn + p.y * cs);
   vec3 wp;
-  if (aData.z > 0.5) wp = c + vec3(p.x, 0.0, p.y);            // 平放（魔法陣、衝擊波）
+  vec2 tuv = uv;
+  if (aData.z > 2.5) {                                         // 繞軸看板（光箭、斬擊線）：長度沿水平軸 (cos rot, sin rot)，寬度永遠朝鏡頭攤開
+    vec2 q = vec2(position.x * aSize.x, position.y * aSize.y);
+    vec3 ax = vec3(cs, 0.0, sn), side = normalize(cross(ax, normalize(cameraPosition - c)) + vec3(0.0, 1e-4, 0.0));
+    wp = c + ax * q.x + side * q.y; tuv = vec2(uv.y, uv.x);
+  } else if (aData.z > 1.5) {                                         // 直立的長條（光束側面）：長度沿 (cos rot, sin rot) 水平方向
+    vec2 q = vec2(position.x * aSize.x, position.y * aSize.y);
+    wp = c + vec3(cs * q.x, q.y, sn * q.x); tuv = vec2(uv.y, uv.x);
+  } else if (aData.z > 0.5) wp = c + vec3(p.x, 0.0, p.y);     // 平放（魔法陣、衝擊波）
   else {
     vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
     vec3 u = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
@@ -60,26 +102,34 @@ void main(){
   }
   vec4 mv = viewMatrix * vec4(wp, 1.0);
   gl_Position = projectionMatrix * mv;
-  vNear = clamp((-(viewMatrix * vec4(c, 1.0)).z - 1.0) / 3.0, 0.2, 1.0);   // 貼臉時變淡，不糊住視線
+  vNear = aData.z > 0.5 ? clamp((length(mv.xyz) - 0.6) / 2.0, 0.0, 1.0)       // 平放／直立的大面：逐點淡化（腳下那一塊淡、遠處照亮）
+                       : clamp((-(viewMatrix * vec4(c, 1.0)).z - 1.0) / 3.0, 0.2, 1.0);   // 貼臉時變淡，不糊住視線
   float cell = aData.x; vec2 cr = vec2(mod(cell, ${GX}.0), floor(cell / ${GX}.0));
-  vUv = vec2((cr.x + uv.x) / ${GX}.0, 1.0 - (cr.y + 1.0 - uv.y) / ${GY}.0);
-  vCol = aColor * aData.w;
+  vUv = vec2((cr.x + tuv.x) / ${GX}.0, 1.0 - (cr.y + 1.0 - tuv.y) / ${GY}.0);
+  vCol = aColor; vA = aData.w;
 }`;
 const FRAG = /* glsl */`
-uniform sampler2D uMap; uniform float uGain; varying vec2 vUv; varying vec3 vCol; varying float vNear;
-void main(){ float a = texture2D(uMap, vUv).a * vNear * uGain; if (a < 0.004) discard; gl_FragColor = vec4(vCol * a, a); }`;
+uniform sampler2D uMap; uniform float uGain; varying vec2 vUv; varying vec3 vCol; varying float vNear; varying float vA;
+void main(){
+#ifdef NORMAL_BLEND
+  vec4 t = texture2D(uMap, vUv); float a = t.a * vA; if (a < 0.02) discard; gl_FragColor = vec4(t.rgb * vCol, a);
+#else
+  float a = texture2D(uMap, vUv).a * vNear * uGain * vA; if (a < 0.004) discard; gl_FragColor = vec4(vCol * a, a);
+#endif
+}`;
 
+let sharedTex = null;
 export class ProcFX {
-  constructor(scene, cap = 320) {
+  constructor(scene, cap = 320, { normal = false } = {}) {
     this.cap = cap; this.items = []; this.uGain = { value: 1 };
     const geo = new THREE.PlaneGeometry(1, 1);
     this.aData = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(THREE.DynamicDrawUsage);
     this.aSize = new THREE.InstancedBufferAttribute(new Float32Array(cap * 2), 2).setUsage(THREE.DynamicDrawUsage);
     this.aColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3).setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aData', this.aData); geo.setAttribute('aSize', this.aSize); geo.setAttribute('aColor', this.aColor);
-    let tex = null;
-    try { tex = new THREE.CanvasTexture(drawAtlas()); tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; } catch { /* 測試環境沒有 canvas */ }
-    this.mat = new THREE.ShaderMaterial({ uniforms: { uMap: { value: tex }, uGain: this.uGain }, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    let tex = sharedTex;
+    if (!tex) try { tex = sharedTex = new THREE.CanvasTexture(drawAtlas()); tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; } catch { /* 測試環境沒有 canvas */ }
+    this.mat = new THREE.ShaderMaterial({ uniforms: { uMap: { value: tex }, uGain: this.uGain }, defines: normal ? { NORMAL_BLEND: 1 } : {}, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: normal ? THREE.NormalBlending : THREE.AdditiveBlending, side: THREE.DoubleSide });
     this.mesh = new THREE.InstancedMesh(geo, this.mat, cap);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.mesh.frustumCulled = false; this.mesh.count = 0; this.mesh.renderOrder = 6; this.mesh.visible = !!tex;
     scene.add(this.mesh);
@@ -106,7 +156,7 @@ export class ProcFX {
       it.upd?.(it, k, dt);
       if (it.a <= 0.003) continue;
       this.m.makeTranslation(it.x, it.y, it.z); this.mesh.setMatrixAt(n, this.m);
-      const d = this.aData.array; d[n * 4] = it.cell; d[n * 4 + 1] = it.rot; d[n * 4 + 2] = it.flat ? 1 : 0; d[n * 4 + 3] = it.a;
+      const d = this.aData.array; d[n * 4] = it.cell; d[n * 4 + 1] = it.rot; d[n * 4 + 2] = it.ribbon ? 3 : it.vertical ? 2 : it.flat ? 1 : 0; d[n * 4 + 3] = it.a;
       this.aSize.array[n * 2] = it.w; this.aSize.array[n * 2 + 1] = it.h;
       this.aColor.array[n * 3] = it.col.r; this.aColor.array[n * 3 + 1] = it.col.g; this.aColor.array[n * 3 + 2] = it.col.b;
       n++;

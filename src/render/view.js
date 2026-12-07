@@ -26,6 +26,7 @@ import { buildCamp } from './camp.js';
 import { Effects } from './fx.js';
 import { ProcFX, Debris, ImpactFrame, PCELL } from './juice.js';
 
+const ULTS = new Set(['dimension_sever', 'booger_barrage', 'sun_arrow', 'angel_descent']);
 const SKILL_COLOR = { fire: 0xff8a3a, lightning: 0xcfe3ff, wind: 0x9fffd0, ice: 0x9fe6ff, meteor: 0xcfe8ff, rift: 0xd8b4ff, rift_wave: 0xd8b4ff, parry: 0xfff0c0, booger: 0x9be15d, poison: 0xb07aff, arrow: 0xffe27a, arrow_rain: 0x7ff0ff, orbit_orbs: 0xc89bff, wisp: 0x9fffe8, holy_aura: 0xfff0a0, holy: 0xfff3b0, holy_smite: 0xfff7d0, lance: 0xfff3b0, thundercloud: 0xcfe3ff, enemy_shot: 0xff4a6a, boss_shot: 0xff3aa0 };
 export const EYE_HEIGHT = 1.65;
 const hashStr = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 100000; };
@@ -72,6 +73,7 @@ export class GameView {
     this.glow = new GlowBatch(scene, 600);
     this.sfx = new SpriteFXBatch(scene, 256);   // 美術部技能貼圖（讀不到圖就不畫）
     this.proc = new ProcFX(scene, 320); this.debris = new Debris(scene, 160);
+    this.procN = new ProcFX(scene, 48, { normal: true }); this.spawners = []; this.ultSeen = {};   // 不透明的程式貼圖（巨大鼻屎彈）、大招持續效果
     this.gp = new GPUParticles(scene); this.burns = []; this.grade = { amt: 0, flash: 0, color: new THREE.Color(1, 1, 1) };   // GPU 粒子、地面持續燃燒、調色脈衝   // 美術部：程式畫的魔法陣／命中星／衝擊波、爆炸碎石
     // 經驗寶石
     this.gemMesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x3a5a90, emissiveIntensity: 0.8, flatShading: true }), 400);
@@ -144,6 +146,8 @@ export class GameView {
       b.on('player:hurt', (e) => { this.addShake(0.25); }),
       b.on('chest:open', () => this.fx.particles.burst(sim.player.x, 1, sim.player.z, 0xffd36b, 30, 6, 0.9, 0.8)),
       b.on('event:altar', (e) => { this.fx.ring(e.x, e.z, 4, 0x9fffb0, 0.8); this.fx.particles.burst(e.x, 1, e.z, 0x9fffb0, 30, 5, 1, 0.8); }),
+      b.on('fx:ult', (e) => { this.ultSeen[e.skill] = sim.time; this.ult(e); }),
+      b.on('skill:cast', (e) => { if (ULTS.has(e.skill) && !(sim.time - (this.ultSeen[e.skill] ?? -9) < 0.25)) this.ult({ skill: e.skill, target: e.target, fallback: true }); }),   // 程式部還沒送 fx:ult 時用預設參數演出
       b.on('player:levelup', () => { this.fx.ring(sim.player.x, sim.player.z, 4, 0x7fe3ff, 0.7); this.proc.add(0.9, { x: sim.player.x, y: 0.1, z: sim.player.z, cell: PCELL.rune, flat: true, color: 0x7fe3ff, spin: 1.5, upd: (it, k) => { it.x = sim.player.x; it.z = sim.player.z; it.y = 0.1 + k * 2.2; it.w = it.h = 3.2 + k * 1.5; it.a = 0.8 * (1 - k); } }); }),
     ];
     this.ready = true;
@@ -196,6 +200,117 @@ export class GameView {
       gp.emit(x, 1, z, { n: 6 + r * 3, kind: GP.smoke, color: 0x2e2e34, speed: 1.5, up: 2.5, life: 1.8, size: 2 + r * 0.6, spread: r * 0.5, drag: 0.8 });
       if (r >= 2.5) this.burns.push({ x, z, r: r * 0.6, color, until: this.sim.time + 1.4, rate: 60 + r * 20, height: 0.9, size: 0.8 });
     }
+  }
+  // ===== 四職業大招（美術部）=====
+  // fx:ult 事件格式見 art-src/README.md「大招特效事件」
+  ult(e) {
+    const sim = this.sim, p = sim.player, yaw = e.yaw ?? p.yaw;
+    if (e.skill === 'dimension_sever') {
+      const x = e.x ?? p.x, z = e.z ?? p.z, r = e.r ?? 14;
+      this.severSlash(x, z, yaw, r, e.slash ?? 0);
+      if (e.fallback) this.spawners.push({ at: sim.time + 0.35, once: () => this.severSlash(x, z, yaw, r, 1) });
+    } else if (e.skill === 'booger_barrage') {
+      const r = e.r ?? 12, drops = e.drops || Array.from({ length: 20 }, (_, i) => { const a = Math.random() * 6.283, d = 2.5 + Math.sqrt(Math.random()) * (r - 2.5); return { x: p.x + Math.cos(a) * d, z: p.z + Math.sin(a) * d, delay: 0.5 + i * 0.09 + Math.random() * 0.15, r: 2.6 }; });
+      for (const d of drops) this.boogerDrop(d.x, d.z, d.r ?? 2.6, d.delay ?? 0.8);
+      this.gradePulse(0xb8ff7a, 0.25, 0.1);
+    } else if (e.skill === 'sun_arrow') {
+      this.sunArrow(e.x ?? p.x, e.z ?? p.z, yaw, e.w ?? 5, e.len ?? 60);
+    } else if (e.skill === 'angel_descent') {
+      this.angelDescent(e.life ?? 6, e.r ?? 8);
+    }
+  }
+  // 次元斷界：一刀「＋」、第二刀「×」，每道都是一條直立的紫色空間裂縫
+  severSlash(x, z, yaw, r, slash) {
+    const col = 0xc48aff, base = yaw + (slash ? Math.PI / 4 : 0);
+    for (let q = 0; q < 4; q++) {   // 十字的四條臂：從玩家身旁 1.5 公尺往外裂開
+      const a = base + q * Math.PI / 2, dx = Math.cos(a), dz = Math.sin(a), A = { x: x + dx * 1.5, z: z + dz * 1.5 }, B = { x: x + dx * r, z: z + dz * r };
+      this.fx.rift([A, B], 0.7, 0.9);
+      // 直立光幕（mode 2）＋地面裂縫帶（mode 1），從身邊往外長
+      this.proc.add(0.65, { x, y: 1.2, z, cell: PCELL.beam, ribbon: true, rot: a, color: col, upd: (it, k) => { const L = 1.5 + (r - 1.5) * Math.min(1, k * 8); it.x = x + dx * (1.5 + L) / 2; it.z = z + dz * (1.5 + L) / 2; it.w = L - 1.5 + 2; it.h = 3.2 * (1 - k * 0.6); it.a = (1 - k) * 1.3; } });
+      this.proc.add(0.4, { x, y: 1.2, z, cell: PCELL.beam, ribbon: true, rot: a, color: 0xffffff, upd: (it, k) => { const L = 1.5 + (r - 1.5) * Math.min(1, k * 10); it.x = x + dx * (1.5 + L) / 2; it.z = z + dz * (1.5 + L) / 2; it.w = L - 1.5 + 2; it.h = 0.9 * (1 - k); it.a = 1 - k; } });
+      this.proc.add(0.9, { x, y: 0.15, z, cell: PCELL.beam, flat: true, rot: Math.PI / 2 - a, color: 0xe8d4ff, upd: (it, k) => { const L = 1.5 + (r - 1.5) * Math.min(1, k * 6); it.x = x + dx * (1.5 + L) / 2; it.z = z + dz * (1.5 + L) / 2; it.w = 2.4 * (1 - k * 0.5); it.h = L - 1.5 + 2; it.a = 1 - k; } });
+      for (let i = 0; i <= 5; i++) { const t = 0.1 + i / 5 * 0.9; this.gp.emit(x + dx * r * t, 1 + Math.random() * 3, z + dz * r * t, { n: 22, kind: GP.glow, color: col, speed: 3, up: 1.5, life: 0.8, size: 0.7, spread: 0.8, drag: 2 }); }
+      this.gp.emit(x, 1.5, z, { n: 80, kind: GP.spark, color: 0xffffff, speed: 18, up: 3, life: 0.6, size: 0.25, grav: 10, drag: 1 });
+    }
+    this.proc.pop(x, 0.15, z, PCELL.shock, r * 2.2, col, 0.5, { flat: true, grow: 1.2 });
+    this.magicCircles(x, z, 3, 0.5, col, 1, true);
+    this.addShake(0.5); this.addKick(slash ? 3 : 4); this.addHitStop(0.06); this.gradePulse(0xb48aff, 0.45, 0.25);
+    if (!slash) this.impactAt(x - Math.sin(yaw) * 6, 1.5, z - Math.cos(yaw) * 6, { tint: '#dcc0ff' });
+  }
+  // 鼻屎流星雨：一顆顆巨大鼻屎彈旋轉著掉下來，落地「噗！」壓扁彈一下、噴出綠色黏液
+  boogerDrop(x, z, r, delay) {
+    const H = 26, S = 2.2 + r * 0.6, spin = (Math.random() - 0.5) * 8, words = ['噗！', '啵！', '咕嘰！', '噗嘰！', '啪！'];
+    this.fx.rings.take(delay, x, 0.09, z, 0x7fc040, (it, k) => { it.s = r * (1.2 - k * 0.2); it.a = 0.12 + 0.2 * k; });
+    let landed = false;
+    this.procN.add(delay + 0.45, { x, y: H, z, cell: PCELL.booger, color: 0xffffff, size: S, spin, upd: (it, k, dt) => {
+      const tt = it.t;
+      if (tt < delay) { const u = tt / delay; it.y = H * (1 - u * u) + S * 0.4; it.w = S * (1 - 0.15 * u); it.h = S * (1 + 0.25 * u); it.a = Math.min(1, tt * 6); return; }   // 下墜時拉長
+      if (!landed) {
+        landed = true; it.spin = 0; it.rot = 0;
+        this.gp.emit(x, 0.5, z, { n: 70, kind: GP.glow, color: 0x8be04a, speed: 9, up: 6, life: 0.9, size: 0.6, grav: 16, drag: 0.8 });
+        this.gp.emit(x, 0.3, z, { n: 30, kind: GP.smoke, color: 0x6a8a3a, speed: 3, up: 1, life: 1.2, size: 2.2, spread: r * 0.6, drag: 1.5 });
+        this.proc.pop(x, 0.12, z, PCELL.shock, r * 2.4, 0x9be15d, 0.4, { flat: true, grow: 1.3 });
+        this.proc.pop(x, 1.0, z, PCELL.burst, r * 1.6, 0x9be15d, 0.25);
+        this.debris.burst(x, 0.3, z, 4, 6, 0x6aa83a, 0.9);
+        if (this.damageTexts.length < 60) this.damageTexts.push({ x, y: 2.6, z, v: words[Math.floor(Math.random() * words.length)], crit: true, t: 0 });
+        this.addShake(0.18);
+      }
+      const q = (tt - delay) / 0.45;   // 落地：壓扁→彈回→淡出
+      it.y = S * 0.3 * (1 - Math.abs(Math.sin(q * Math.PI * 2)) * 0.4);
+      it.w = S * (1 + 0.5 * Math.sin(q * Math.PI) * (1 - q)); it.h = S * (1 - 0.45 * Math.sin(q * Math.PI) * (1 - q));
+      it.a = q > 0.6 ? (1 - q) / 0.4 : 1;
+    } });
+  }
+  // 天弓貫日：手上先聚一顆金光，0.25 秒後射出寬 w、長 len 的光箭，整條直線同時亮起再收細淡出
+  sunArrow(x, z, yaw, w, len) {
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), col = 0xffd86a;
+    this.proc.add(0.3, { x: x + fx * 1.6, y: 1.4, z: z + fz * 1.6, cell: PCELL.flare, color: 0xfff2c0, upd: (it, k) => { it.w = it.h = 0.5 + k * 3; it.a = 0.4 + k * 0.6; } });
+    this.proc.add(0.3, { x: x + fx * 1.8, y: 1.4, z: z + fz * 1.8, cell: PCELL.runeInner, color: col, spin: 6, upd: (it, k) => { it.w = it.h = 1 + k * 2.5; it.a = k; } });
+    this.gp.emit(x + fx * 1.6, 1.4, z + fz * 1.6, { n: 60, kind: GP.glow, color: col, speed: -3, life: 0.3, size: 0.4, spread: 3, drag: 0 });
+    const fire = () => {
+      const T = 1.0, grow = 0.12, y = 1.3, yb = 0.55;
+      const place = (it, k) => { const L = 4 + (len - 4) * Math.min(1, (k * T) / grow); it.x = x + fx * (4 + L) / 2; it.z = z + fz * (4 + L) / 2; return L - 4; };   // 從前方 4 公尺開始，腳下不會一片白
+      const thin = (k) => (k < 0.3 ? 1 : Math.max(0, 1 - (k - 0.3) * 1.3));
+      // 光箭朝正前方飛，任何平面都會被看成一條線：用「地面光帶＋一串面向鏡頭的光球」組成有體積的光柱
+      this.proc.add(T, { y: yb, cell: PCELL.beam, flat: true, rot: Math.PI - yaw, color: col, upd: (it, k) => { it.h = place(it, k); it.w = w * 1.2 * thin(k); it.a = (1 - k * k) * 1.2; } });
+      this.proc.add(T * 0.7, { y: yb + 0.02, cell: PCELL.beam, flat: true, rot: Math.PI - yaw, color: 0xffffff, upd: (it, k) => { it.h = place(it, k); it.w = w * 0.3 * thin(k); it.a = 0.7 * (1 - k); } });
+      for (let i = 0; i < 22; i++) {
+        const d = 5 + (i / 21) ** 1.3 * (len - 5), born = d / len * grow, near = Math.min(1, d / 18);
+        this.proc.add(T, { x: x + fx * d, y, z: z + fz * d, cell: PCELL.flare, color: i % 3 ? col : 0xfff6d8, upd: (it, k) => { const tt = it.t - born; it.w = it.h = tt < 0 ? 0 : w * (0.5 + 0.6 * near) * thin(k) * (0.85 + 0.15 * Math.sin(it.t * 30 + i)); it.a = tt < 0 ? 0 : (1 - k) * (0.35 + 0.5 * near); } });
+      }
+      this.proc.add(grow, { y, cell: PCELL.star, color: 0xffffff, size: w * 1.4, upd: (it, k) => { it.x = x + fx * len * k; it.z = z + fz * len * k; it.rot += 0.3; } });   // 箭頭衝出去
+      for (let i = 0; i < 24; i++) { const d = (i + Math.random()) / 24 * len; this.gp.emit(x + fx * d, y, z + fz * d, { n: 16, kind: GP.spark, color: col, speed: 7, up: 3, life: 0.7, size: 0.3, spread: w * 0.6, grav: 6, drag: 1.2, stagger: d / len * grow }); }
+      this.proc.pop(x + fx * 3, y, z + fz * 3, PCELL.flare, w * 1.1, 0xfff2c0, 0.3, { a: 0.7 });
+      this.addShake(0.4); this.addKick(5); this.addHitStop(0.07); this.gradePulse(0xffe08a, 0.5, 0.3);
+      this.impactAt(x + fx * 12, y, z + fz * 12, { tint: '#fff0b0' });
+    };
+    this.spawners.push({ at: this.sim.time + 0.25, once: fire });
+  }
+  // 天使降臨：天使虛影從天而降（第一人稱看不到身後，所以停在前上方、半透明），腳下聖光領域、落羽與光柱持續 life 秒
+  angelDescent(life, r) {
+    const sim = this.sim, p = sim.player, gold = 0xffe9a0, t0 = sim.time;
+    const fwd = () => ({ x: -Math.sin(p.yaw), z: -Math.cos(p.yaw) });
+    this.proc.add(life, { cell: PCELL.angel, color: gold, upd: (it, k) => {
+      const tt = it.t, f = fwd(), d = Math.min(1, tt / 1.0), ease = 1 - (1 - d) * (1 - d);
+      it.x = p.x + f.x * 14; it.z = p.z + f.z * 14; it.y = 22 - ease * 17.8 + Math.sin(tt * 1.6) * 0.25;
+      it.w = it.h = 10.5; it.a = (tt < 1 ? 1 : 0.8) * Math.min(1, (life - tt) / 0.6);
+    } });
+    this.proc.add(life, { cell: PCELL.flare, color: gold, upd: (it) => { const f = fwd(), d = Math.min(1, it.t); it.x = p.x + f.x * 14.1; it.z = p.z + f.z * 14.1; it.y = 22 - (1 - (1 - d) * (1 - d)) * 17.8 + 3.6; it.w = it.h = 3.6; it.a = 0.5 * Math.min(1, (life - it.t) / 0.6); } });   // 光環後的光
+    this.proc.add(life, { cell: PCELL.rune, flat: true, color: gold, spin: 0.6, upd: (it, k) => { it.x = p.x; it.z = p.z; it.y = 0.1; it.w = it.h = r * 2.2; it.a = 0.55 * Math.min(1, it.t * 3, (life - it.t) / 0.5); } });
+    this.proc.add(life, { cell: PCELL.glyphs, flat: true, color: 0xfff6d0, spin: -0.4, upd: (it) => { it.x = p.x; it.z = p.z; it.y = 0.12; it.w = it.h = r * 2.6; it.a = 0.45 * Math.min(1, it.t * 3, (life - it.t) / 0.5); } });
+    this.proc.add(0.9, { x: p.x, y: 0.1, z: p.z, cell: PCELL.shock, flat: true, color: gold, upd: (it, k) => { it.x = p.x; it.z = p.z; it.w = it.h = r * 2.6 * (0.3 + k); it.a = 1 - k; } });
+    this.spawners.push({ until: t0 + life, every: 0.07, acc: 0, fn: () => {   // 落羽
+      const a = Math.random() * 6.283, d = 1.5 + Math.random() * r, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, sx = (Math.random() - 0.5) * 2;
+      this.proc.add(2.2, { x, y: 7, z, cell: PCELL.feather, color: 0xfff8e0, size: 0.7, rot: Math.random() * 6, upd: (it, k) => { it.y = 7 - k * 6.8; it.x = x + Math.sin(it.t * 2.5) * 0.6 + sx * k; it.rot = Math.sin(it.t * 3) * 0.8; it.a = Math.min(1, it.t * 4) * (1 - k * k) * 0.9; } });
+    } });
+    this.spawners.push({ until: t0 + life, every: 0.45, acc: 0, fn: () => {   // 光柱
+      const a = Math.random() * 6.283, d = 2 + Math.random() * (r - 2), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d;
+      this.proc.add(0.8, { x, y: 5, z, cell: PCELL.beam, rot: 0, color: gold, upd: (it, k) => { it.w = 1.2; it.h = 10; it.a = Math.sin(k * Math.PI) * 0.9; } });
+      this.gp.emit(x, 0.3, z, { n: 20, kind: GP.glow, color: gold, speed: 0.6, up: 5, life: 1.2, size: 0.4, spread: 0.6, drag: 0.5 });
+    } });
+    this.gp.emit(p.x, 3, p.z, { n: 300, kind: GP.glow, color: gold, speed: 10, up: 2, life: 1.4, size: 0.6, drag: 1.2 });
+    this.impactAt(p.x - Math.sin(p.yaw) * 7, 8, p.z - Math.cos(p.yaw) * 7, { tint: '#fff2c8', invert: false });
+    this.gradePulse(0xfff0c0, 0.4, 0.35); this.addKick(3);
   }
   gradePulse(color, amt, flash = 0) { this.grade.color.set(color); this.grade.amt = Math.max(this.grade.amt, amt); this.grade.flash = Math.max(this.grade.flash, flash); }
   juiceKill(e, def) {
@@ -411,7 +526,13 @@ export class GameView {
     if (altar) { this.altarMesh.position.set(altar.x, 0.6, altar.z); this.altarMesh.rotation.y = t * 0.6; }
 
     this.fx.update(dt, cam.position);
-    this.proc.update(dt); this.debris.update(dt); this.impact.update(dt);
+    this.proc.update(dt); this.procN.update(dt); this.debris.update(dt); this.impact.update(dt);
+    for (let i = this.spawners.length - 1; i >= 0; i--) {
+      const S = this.spawners[i];
+      if (S.once) { if (sim.time >= S.at) { this.spawners.splice(i, 1); S.once(); } continue; }
+      if (sim.time > S.until) { this.spawners.splice(i, 1); continue; }
+      S.acc += dt; while (S.acc >= S.every) { S.acc -= S.every; S.fn(); }
+    }
     this.gp.off = !!this.noBloom; this.gp.setGain(this.autoLow ? fxk * 0.6 : fxk); this.gp.setViewport(this.renderer.getSize(this.tmpV2 || (this.tmpV2 = new THREE.Vector2())).y, cam.fov); this.gp.update(dt);
     this.grade.amt = Math.max(0, this.grade.amt - dt * 0.9); this.grade.flash = Math.max(0, this.grade.flash - dt * 2.5);
     for (let i = this.damageTexts.length - 1; i >= 0; i--) { const d = this.damageTexts[i]; d.t += dt; d.y += dt * 1.6; if (d.t > 0.7) this.damageTexts.splice(i, 1); }
