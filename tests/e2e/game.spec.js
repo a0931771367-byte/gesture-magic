@@ -67,11 +67,10 @@ test('打倒魔王 → 勝利演出 → 結算有「下一關」→ 進下一關
   await page.waitForFunction(() => window.__game.sim?.stageId === 'c1_s1' && window.__game.sim.state === 'playing');
 });
 
-test('城鎮：沒通關前只看得到序章，鎖住的職業顯示解鎖條件，測試關與舊版連結不出現', async ({ page }) => {
+test('城鎮：沒通關前只看得到序章，所有職業一開始就開放，測試關與舊版連結不出現', async ({ page }) => {
   await page.goto('./');
   await expect(page.locator('[data-stage]')).toHaveCount(1);
-  await expect(page.locator('[data-class="rogue"]')).toBeDisabled();
-  await expect(page.locator('[data-class="rogue"]')).toContainText('通關');
+  for (const c of ['mage', 'rogue', 'archer', 'sword', 'priest']) await expect(page.locator(`[data-class="${c}"]`)).toBeEnabled();   // 罐子要求：開放所有職業
   await expect(page.getByText('空白關卡')).toHaveCount(0);
   await expect(page.getByText('舊版原型')).toHaveCount(0);
   await expect(page.locator('.edline')).not.toBeEmpty();          // 老巫師艾德的對話框
