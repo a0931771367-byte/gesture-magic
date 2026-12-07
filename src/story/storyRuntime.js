@@ -77,7 +77,7 @@ const pickNot = (pool, last, rand) => { const p = pool.length > 1 ? pool.filter(
  * 死亡結算一句。打到魔王才死：vars.bossHp（魔王剩餘 %）→ 用帶數字的句子。
  * 魔王前死：結算畫面已有進度條，不再講「差幾秒」，改抽章節提示或打氣，且不和上一句重複（last）。
  */
-export function defeatLine(story, { chapter = 0, vars = {}, last = '', rand = Math.random }) {
+export function defeatLine(story, { chapter = 0, vars = {}, last = '', rand = Math.random, classId } = {}) {
   const d = story?.defeat;
   if (!d) return '';
   if (Array.isArray(d)) return pickNot(d, last, rand);
@@ -85,7 +85,7 @@ export function defeatLine(story, { chapter = 0, vars = {}, last = '', rand = Ma
   const withVars = (d.withVars || []).map((t) => (typeof t === 'string' ? { text: t } : t))
     .filter((t) => hasAll(t.text, vars) && (vars.bossHp == null || ((t.min ?? 0) <= vars.bossHp && vars.bossHp <= (t.max ?? 100))));
   if (withVars.length) return fill(pickNot(withVars.map((t) => t.text), last, rand), vars);
-  return pickNot([d.byChapter?.[chapter], ...(d.any || [])].filter(Boolean), last, rand);
+  return pickNot([d.byChapter?.[chapter], ...(d.any || []), ...(d.byClass?.[classId] || [])].filter(Boolean), last, rand);   // byClass：夥伴各有安慰句，混進共用池
 }
 
 /** 無盡模式死亡。vars: time, delta（比上次多幾秒，>0 才給）, gap（離紀錄差幾秒，沒破才給）；record＝新紀錄 */
@@ -97,6 +97,18 @@ export function endlessDefeatLine(story, { vars = {}, record = false, rand = Mat
   const plain = L.filter((t) => !/\{/.test(t));
   const pool = ok.length ? ok : plain;
   return pool.length ? fill(pool[Math.floor(rand() * pool.length)], vars) : '';
+}
+
+/**
+ * 夥伴喊話：魔王登場時，已經在劇情中加入的夥伴（不含正在玩的職業）隨機一人喊一句。
+ * story.party_lines[bossId][classId] = 句子；joined＝已加入的夥伴 id 陣列。回傳 {speaker, text} 或 null。
+ */
+export function partyLine(story, bossId, { classId, joined = [], rand = Math.random } = {}) {
+  const P = story?.party_lines?.[bossId]; if (!P) return null;
+  const ids = joined.filter((c) => c !== classId && P[c]);
+  if (!ids.length) return null;
+  const c = ids[Math.floor(rand() * ids.length)];
+  return { speaker: story.classes?.[c]?.name || c, text: P[c] };
 }
 
 /** 魔王台詞：{speaker?, text}。優先度 2.7（只低於存活警告 3），不丟。 */

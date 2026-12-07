@@ -102,6 +102,7 @@ async function startRun({ classId, stageId, input }) {
   const taught = save.taught || [], moveMode = save.settings?.moveMode || 'proto';
   const seen = (save.storySeenIntro || []).includes(stageId);
   const firstClear = !save.clearedStages.includes(stageId);
+  game.hud.partyJoined = [...data.classes.values()].filter((c) => c.unlock && c.unlock !== 'start' && save.clearedStages.includes(c.unlock)).map((c) => c.id);   // 劇情部 v16：劇情上已經加入的夥伴（打通過他的加入關），魔王登場時會喊話
   const tutFor = (inp) => pendingTutorial(data.story, { classId, input: inp, taught, moveMode });
   game.hud.onStoryDone = (key) => store.update((s) => { s.taught = [...new Set([...(s.taught || []), key])]; });
   // 第 6 輪：每章第一關先出章節卡（例如「第一章・會呼吸的霧」）
@@ -141,7 +142,7 @@ function endRun(result) {
   window.__lastResult = { ...result, perf: game.perf.report() };
   game.hud.setChoosing(false); game.hud.prayCharge = null;
   // 劇情部：勝利＝outro（第一次打倒最終魔王再接結局字幕）；死亡＝打到魔王報剩餘血量，否則章節提示（不連續同一句）
-  const defeat = result.victory ? '' : defeatLine(story, { chapter: stInfo?.chapter ?? 0, vars: bossAlive ? { bossHp: Math.max(1, Math.round(bossAlive.hp / bossAlive.maxHp * 100)) } : {}, last: game.lastDefeat });
+  const defeat = result.victory ? '' : defeatLine(story, { classId: rc.classId, chapter: stInfo?.chapter ?? 0, vars: bossAlive ? { bossHp: Math.max(1, Math.round(bossAlive.hp / bossAlive.maxHp * 100)) } : {}, last: game.lastDefeat });
   if (defeat) game.lastDefeat = defeat;
   // 第 6 輪：按「下一關」直接走的人也看得到艾德的串場句與新夥伴加入句
   // 劇情部 v15：用夥伴本人打通他的加入關，不播「某某追上來」，改播艾德對他說的 self_clear

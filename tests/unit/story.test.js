@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
-import { pickLine, introLines, outroLines, endingLines, townLines, defeatLine, endlessDefeatLine, bossToast, eventToast, ToastQueue, pendingTutorial, tutorialLines, triggerTutorials } from '../../src/story/storyRuntime.js';
+import { partyLine, pickLine, introLines, outroLines, endingLines, townLines, defeatLine, endlessDefeatLine, bossToast, eventToast, ToastQueue, pendingTutorial, tutorialLines, triggerTutorials } from '../../src/story/storyRuntime.js';
 import { Hud } from '../../src/ui/hud.js';
 const story = JSON.parse(fs.readFileSync(new URL('../../public/data/story.json', import.meta.url)));
 const waves = JSON.parse(fs.readFileSync(new URL('../../public/data/waves.json', import.meta.url)));
@@ -87,7 +87,7 @@ describe('結算與城鎮', () => {
   });
   it('解鎖職業時 unlock 與主線句都給；看過改抽 repeat', () => {
     expect(townLines(story, { lastCleared: 'c1_boss', newClass: 'rogue' }).lines).toHaveLength(2);
-    expect(townLines(story, { lastCleared: 'c1_boss', seenTown: ['c1_boss'], rand: () => 0 }).lines[0]).toBe(pickLine(story.town.repeat[0], 'keyboard', 'mage'));
+    expect(townLines(story, { lastCleared: 'c1_boss', seenTown: ['c1_boss'], rand: () => 0 }).lines[0]).toBe(story.town.repeat.map((l) => pickLine(l, 'keyboard', 'mage')).filter(Boolean)[0]);
   });
   it('死亡句：打到魔王報血量；魔王前不連續同一句', () => {
     expect(defeatLine(story, { vars: { bossHp: 12 } })).toContain('再一次就倒了');
@@ -140,6 +140,15 @@ describe('提示佇列', () => {
     const t = triggerTutorials(story, { classId: 'sword', input: 'keyboard' })[0];
     expect(t.speaker).toBe('雷恩'); expect(t.text).not.toContain('雷恩');
     for (const c of ['priest', 'rogue', 'archer', 'sword']) expect(story.classes[c].self_clear).toBeTruthy();
+  });
+  it('夥伴喊話只來自已加入且不是自己的夥伴；夥伴有專屬閒聊與死亡句', () => {
+    expect(partyLine(story, 'boss_void_lord', { classId: 'sword', joined: ['sword'] })).toBe(null);
+    expect(partyLine(story, 'boss_void_lord', { classId: 'mage', joined: ['sword'] })).toMatchObject({ speaker: '雷恩' });
+    expect(partyLine(story, 'boss_slime_king', { classId: 'mage', joined: ['priest'] })).toBe(null);
+    const pool = new Set(); for (let i = 0; i < 40; i++) pool.add(townLines(story, { lastCleared: 'c1_s1', seenTown: ['c1_s1'], classId: 'rogue', rand: () => i / 40 }).lines[0]);
+    expect([...pool].some((l) => l.includes('阿飛'))).toBe(true);
+    const ds = new Set(); for (let i = 0; i < 40; i++) ds.add(defeatLine(story, { classId: 'archer', rand: () => i / 40 }));
+    expect([...ds].some((l) => l.includes('莎菈'))).toBe(true);
   });
   it('結局依職業換成第一人稱', () => {
     const e = endingLines(story, { stageId: story.ending_stage, firstClear: true, classId: 'sword' });

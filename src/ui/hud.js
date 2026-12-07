@@ -1,4 +1,4 @@
-import { ToastQueue, bossToast, eventToast } from '../story/storyRuntime.js';
+import { ToastQueue, bossToast, partyLine, eventToast } from '../story/storyRuntime.js';
 // HUD：血量、經驗、計時、技能欄冷卻、能量、魔王血條、受擊方向、背後來襲箭頭、雷達、傷害數字。
 // DOM 只在數值改變時更新；箭頭／雷達／傷害數字畫在一張 2D 疊加畫布。UI／UX 部之後可以整個換掉，只要吃同樣的 snapshot。
 const $ = (s, r = document) => r.querySelector(s);
@@ -47,6 +47,7 @@ export class Hud {
     const b = sim.bus;
     b.on('player:hurt', (e) => { this.hurtA = 0.8 * (this.settings.hurtVignette ?? 1); this.hurtFrom = e.fromX != null ? { x: e.fromX, z: e.fromZ } : null; });
     const story = sim.data?.story;
+    b.on('boss:spawn', (e) => { const pl = partyLine(story, e.enemy, { classId: sim.classId, joined: this.partyJoined || [] }); if (pl) this.tq.push({ ...pl, delay: 6, priority: 2, life: 12 }); });   // 劇情部 v16：夥伴喊話（魔王台詞之後）
     b.on('boss:spawn', (e) => { this.tq.drop('preboss'); this.tq.suspend(); const bt = bossToast(story, e.enemy, 'spawn', { classId: sim.classId }); if (bt) this.tq.push({ ...bt, delay: 2.2 }); });   // 大字「XXX 出現了！」演完再出台詞（遊戲時間）
     b.on('boss:defeated', () => { this.dropToast('enrage'); this.dropToast('half'); });   // 第 7 輪：擊敗畫面不再掛著狂暴／半血台詞
     b.on('boss:half', (e) => { const bt = bossToast(story, e.enemy, 'half', { classId: sim.classId }); if (bt) this.tq.push({ ...bt, tag: 'half', boss: e.id }); });   // 第 6 輪：魔王半血台詞
