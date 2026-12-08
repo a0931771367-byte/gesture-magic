@@ -44,7 +44,7 @@ button.mini { padding: 3px 10px; font-size: .85rem; }
 @keyframes splash { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); } 75% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; } }
 #hud .toast { position: absolute; left: 50%; top: 110px; transform: translateX(-50%) translateY(-10px); background: var(--bg); border: 2px solid var(--gold); padding: 10px 20px; border-radius: 14px; font-size: 1.2rem; font-weight: 700; opacity: 0; transition: all .25s; max-width: 80vw; text-align: center; }
 #hud .toast.show { opacity: 1; transform: translateX(-50%); }
-#hud.aiming .toast.show { opacity: .25; }
+#hud.aiming .toast.show, #hud.aiming .story { opacity: .25; transition: opacity .2s; }
 #hud .hurt { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(255,0,0,0) 50%, rgba(255,0,0,.6) 100%); opacity: 0; }
 #hud .overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
 #hud .crosshair { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 2px solid rgba(255,255,255,.9); border-radius: 50%; box-shadow: 0 0 6px #000; left: 50%; top: 50%; }

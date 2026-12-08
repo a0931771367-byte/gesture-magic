@@ -190,7 +190,9 @@ export function createGestureInput({
       if (fistNow) {
         ultOff = 0; ultOdd = 0; ultNone = 0; ultT += dt; ultFrac += dt / need;
         fistPure = rogueLoad ? 0 : fistPure + dt;   // 飛賊：上膛等時機不算，拇指離開食指、真的握拳 0.3 秒才放大招
-        if (ultT > showAt && !ultFired) { ultShown = true; emit({ type: "charge", skill: "ult", ult, power: Math.min(1, ultFrac), ready: tuned?.ultReady !== false }); }
+        // 第 17 輪複審：正在上膛（拇指壓食指）時不出環；已經出了就主動收掉，不會停在 12% 不動
+        if (ultShown && !ultFired && (rogueLoad || ultT <= showAt)) { emit({ type: "charge", skill: "ult", ult, power: 0 }); ultShown = false; }
+        else if (ultT > showAt && !ultFired && !rogueLoad) { ultShown = true; emit({ type: "charge", skill: "ult", ult, power: Math.min(1, ultFrac), ready: tuned?.ultReady !== false }); }
         if (ultFrac >= 1 && !ultFired) {
           ultFired = true;
           if (tuned?.ultReady === false) emit({ type: "ultnotready", skill: ult });   // 能量不夠：不送施放、不打斷職業手勢，只提示
