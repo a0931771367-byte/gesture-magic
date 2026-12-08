@@ -14,7 +14,7 @@ const THUMB_STILL = 0.4;
 const SNAP = 0.3;
 
 export function createRogue() {
-  const f = { finger: 0, loadT: 0, loadN: 0, lastLoad: -1e9, cd: 0, thumb: null, loadRatio: 0, sinceLoad: 0 };
+  const f = { finger: 0, loadT: 0, loadN: 0, lastLoad: -1e9, cd: 0, thumb: null, loadRatio: 0, sinceLoad: 0, failUntil: 0 };
   const unload = () => { f.finger = 0; f.loadT = 0; f.loadN = 0; };
 
   function update(ctx) {
@@ -29,6 +29,7 @@ export function createRogue() {
     const curled = !ext[16] && !ext[20];
     const load = !curled ? 0 : dI < LOAD_RATIO ? 8 : dM < LOAD_RATIO ? 12 : 0;
     if (load) {
+      f.failUntil = 0;   // 又回到上膛＝還在等時機，不提示
       if (load !== f.finger && f.loadT < 0.3) { f.loadT = 0; f.loadN = 0; }   // 第 15 輪：上膛 0.3 秒後換指（彈的時候拇指滑到中指）不重算
       f.finger = load; f.loadT += ctx.dt; f.loadN++; f.lastLoad = ctx.now;
       f.thumb = { x: P[4].x - P[0].x, y: P[4].y - P[0].y, size };
@@ -37,6 +38,9 @@ export function createRogue() {
       return;
     }
     f.sinceLoad++;
+    // 第 17 輪：上膛後慢慢放開，手指常常在窗口過後 0.1–0.4 秒才伸直；0.5 秒內看到伸直再提示
+    if (f.failUntil && ctx.now <= f.failUntil && (ext[8] || ext[12])) { f.failUntil = 0; ctx.hint("彈快一點！食指要一口氣彈直", "fail"); }
+    else if (f.failUntil && ctx.now > f.failUntil) f.failUntil = 0;
     const window = Math.max(WINDOW_MS, ctx.dt * 1000 * 2.5);
     if (f.finger && f.loadN >= MIN_LOAD_FRAMES && f.loadT >= MIN_LOAD && ctx.now - f.lastLoad <= window && f.cd <= 0) {
       const tip = f.finger;
@@ -53,12 +57,12 @@ export function createRogue() {
         return;
       }
     }
-    if (ctx.now - f.lastLoad > window) { if (f.finger) { ctx.emit({ type: "charge", skill: "booger", power: 0 }); if (f.loadT > 0.6 && (ext[8] || ext[12])) ctx.hint("彈快一點！食指要一口氣彈直", "fail"); } unload(); }   // 第 14 輪：上膛後沒彈出去，告訴玩家怎麼彈
+    if (ctx.now - f.lastLoad > window) { if (f.finger) { ctx.emit({ type: "charge", skill: "booger", power: 0 }); if (f.loadT > 0.3) { if (ext[8] || ext[12]) ctx.hint("彈快一點！食指要一口氣彈直", "fail"); else f.failUntil = ctx.now + 500; } } unload(); }   // 第 14 輪：上膛後沒彈出去，告訴玩家怎麼彈
   }
 
   return {
     id: "rogue", update,
-    reset: unload,
+    reset: () => { unload(); f.failUntil = 0; },
     fast: () => null,
     state: () => ({ loaded: f.loadN >= MIN_LOAD_FRAMES, loadProgress: Math.min(1, f.loadT / MIN_LOAD) }),
   };

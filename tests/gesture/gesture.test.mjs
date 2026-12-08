@@ -1089,3 +1089,13 @@ test("大招（第 14 輪）：飛賊上膛等 2.9 秒再放開，不會誤放�
   const a = run(timeline([{ R: "open", secs: 0.3 }, { R: "fistLow", secs: 2.9 }, { R: "open", secs: 0.3 }]), { classId: "rogue" });
   assert.equal(a.casts.filter(c => c.skill === "booger_barrage").length, 0);
 });
+
+test("大招（第 17 輪）：飛賊快速握拳時拇指擦過食指 0.1 秒，不算上膛，環照常 0.4 秒出現", () => {
+  const a = run(timeline([{ R: "open", secs: 0.3 }, { R: "fistLow", secs: 0.1 }, { R: "fist", secs: 1.0 }]), { classId: "rogue" });
+  assert.ok(a.of("charge").some(c => c.skill === "ult" && c.power > 0));
+});
+
+test("大招（第 17 輪）：飛賊上膛 1.8 秒後彈失敗，環不會閃出來", () => {
+  const a = run(timeline([{ R: "open", secs: 0.3 }, { R: "fistLow", secs: 1.8 }, { R: "open", secs: 0.5 }]), { classId: "rogue" });
+  assert.equal(a.of("charge").filter(c => c.skill === "ult" && c.power > 0).length, 0);
+});

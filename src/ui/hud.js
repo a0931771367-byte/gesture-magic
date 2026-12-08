@@ -348,11 +348,16 @@ export class Hud {
       g.strokeStyle = 'rgba(216,180,255,.9)'; g.lineWidth = 6; g.shadowColor = '#d8b4ff'; g.shadowBlur = 16; g.beginPath();
       this.riftPreview.forEach((q, i) => (i ? g.lineTo(q.x * W, q.y * H) : g.moveTo(q.x * W, q.y * H))); g.stroke(); g.shadowBlur = 0;
     }
+    { const aim = !!this.riftPreview?.length; if (aim !== this._aimCls) { this._aimCls = aim; this.root.classList.toggle('aiming', aim); } }   // 第 17 輪：畫裂縫時字卡淡出，不蓋住落點
+    if (!(this.ultCharge > 0)) this._ultT0 = 0;
     if (this.ultCharge > 0) {   // v3.20：握拳蓄大招
+      const now = performance.now(); if (!this._ultT0) this._ultT0 = now;
+      g.save(); g.globalAlpha = Math.min(1, (now - this._ultT0) / 250);   // 第 17 輪：環 0.25 秒淡入，不會突然跳出來
       const cx = W / 2, cy = H * 0.5, k = this.ultCharge, ready = (this.sim?.player.energy ?? 0) >= (this.sim?.energyMax?.() ?? 1);
       g.strokeStyle = ready ? '#ffb347' : 'rgba(180,180,180,.8)'; g.lineWidth = 6; g.shadowColor = '#ffb347'; g.shadowBlur = ready ? 18 : 0;
       g.beginPath(); g.arc(cx, cy, 60, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); g.stroke(); g.shadowBlur = 0;
-      g.fillStyle = '#fff'; g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.fillText(ready ? `✊ 大招 ${Math.round(k * 100)}%` : '✊ 能量還沒滿', cx, cy - 78); g.textAlign = 'left';   // 第 13 輪：字放在環上方，不跟提示字幕疊 g.textAlign = 'left';
+      g.fillStyle = '#fff'; g.font = 'bold 15px sans-serif'; g.textAlign = 'center'; g.fillText(ready ? `✊ 大招 ${Math.round(k * 100)}%` : '✊ 能量還沒滿', cx, cy - 78); g.textAlign = 'left';   // 第 13 輪：字放在環上方，不跟提示字幕疊
+      g.restore();
     }
     // 第 11 輪：牧師合十／推掌的畫面中央回饋（金色光環＝聖光環蓄力；往上長的光矛＝推掌進度；藍色閃爍＝聖光矛冷卻中等待）
     const pc = this.prayCharge;

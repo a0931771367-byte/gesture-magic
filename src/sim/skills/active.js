@@ -319,6 +319,14 @@ function holySmite(sim, st, n) {
 
 // 第 13 輪：裂縫超過最長長度時，以筆畫弧長的中點為中心往兩邊各留一半（不管從哪邊劃，留下的都是中間那段）。畫面預覽也用這個。
 // 第 15 輪：給 origin（玩家位置）時，長度改算「橫向弧長＋四分之一深度變化」，劃過遠近不同的怪時深度來回不會吃掉長度
+// 第 17 輪：一串方向（ux,uz）相對玩家朝向的角度展開（弧度）。先轉成相對朝向的角度再取 max−min，
+// 避免 atan2 在 ±π 接縫（yaw=0 時正前方剛好在接縫上）把一條豎線算成接近 2π 的大展開。
+export function angularSpan(dirs, yaw) {
+  const f = Math.atan2(-Math.sin(yaw), -Math.cos(yaw));
+  let lo = Infinity, hi = -Infinity;
+  for (const q of dirs) { const t = Math.atan2(q.ux, q.uz) - f, a = Math.atan2(Math.sin(t), Math.cos(t)); if (a < lo) lo = a; if (a > hi) hi = a; }
+  return dirs.length ? hi - lo : 0;
+}
 export function clipPathCentered(pts, max, origin) {
   const cum = [0];
   const seg = (a, b) => {

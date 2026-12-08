@@ -55,7 +55,7 @@ export function endingLines(story, { stageId, firstClear, classId = 'mage' }) {
 }
 
 /** 城鎮旁白：解鎖職業那次＝unlock 句＋town 句都給；同一句看過就換 repeat 隨機句 */
-export function townLines(story, { lastCleared, newClass, seenTown = [], rand = Math.random, classId = 'mage', joined = [] }) {
+export function townLines(story, { lastCleared, newClass, seenTown = [], rand = Math.random, classId = 'mage', joined = [], greet = null }) {
   const key = lastCleared || '_start';
   const tv = story?.town?.[key], perClass = key === '_start' && tv?.byClass?.[classId];
   const seenKey = perClass ? `_start:${classId}` : key;   // 第 13 輪：每個職業第一次被選時都講一次自己的開場
@@ -64,9 +64,15 @@ export function townLines(story, { lastCleared, newClass, seenTown = [], rand = 
   if (newClass && story?.classes?.[newClass]?.unlock) out.push(story.classes[newClass].unlock);
   if (main && (!seenTown.includes(seenKey) || out.length)) out.push(main);
   if (!out.length) {
-    const r = (story?.town?.repeat || []).filter((l) => !l?.party || (l.party !== classId && joined.includes(l.party)))   // party：這位夥伴已加入、又不是正在玩的職業時才抽（艾德對主角講夥伴）
-      .map((l) => pickLine(l, 'keyboard', classId)).filter(Boolean);   // byClass 為空字串＝這個職業不抽這句
-    out.push(r.length ? r[Math.floor(rand() * r.length)] : main || '');
+    // 第 17 輪：本人版（只有 byClass 有字、或標 self）要等這位夥伴在劇情上加入後才抽，開局用雷恩不會聽到「冰在退」
+    const selfOnly = (l) => l && typeof l === 'object' && (l.self || (!l.keyboard && !l.gesture && l.byClass?.[classId]));
+    const ok = (l) => (!l?.party || (l.party !== classId && joined.includes(l.party))) && (!selfOnly(l) || joined.includes(classId));   // party：這位夥伴已加入、又不是正在玩的職業時才抽（艾德對主角講夥伴）
+    const reps = (story?.town?.repeat || []).filter(ok);
+    // 第 17 輪：夥伴剛加入後第一次回城，固定講一句這位新夥伴在營地的事
+    const g = greet && greet !== classId ? reps.filter((l) => l?.party === greet).map((l) => pickLine(l, 'keyboard', classId)).filter(Boolean) : [];
+    const r = reps.map((l) => pickLine(l, 'keyboard', classId)).filter(Boolean);   // byClass 為空字串＝這個職業不抽這句
+    const pool = g.length ? g : r;
+    out.push(pool.length ? pool[Math.floor(rand() * pool.length)] : main || '');
   }
   return { lines: out, markSeen: seenKey };
 }
@@ -79,6 +85,7 @@ const pickNot = (pool, last, rand) => { const p = pool.length > 1 ? pool.filter(
  * 死亡結算一句。打到魔王才死：vars.bossHp（魔王剩餘 %）→ 用帶數字的句子。
  * 魔王前死：結算畫面已有進度條，不再講「差幾秒」，改抽章節提示或打氣，且不和上一句重複（last）。
  */
+const GUARDIAN_DEFAULT = [{ text: '守關者只剩 {guardianHp}%，下次一口氣推過去！', max: 40 }, { text: '守關者還有 {guardianHp}%，先把小怪清乾淨再打它！', min: 41 }];
 export function defeatLine(story, { chapter = 0, vars = {}, last = '', rand = Math.random, classId } = {}) {
   const d = story?.defeat;
   if (!d) return '';
@@ -87,7 +94,14 @@ export function defeatLine(story, { chapter = 0, vars = {}, last = '', rand = Ma
   const withVars = (d.withVars || []).map((t) => (typeof t === 'string' ? { text: t } : t))
     .filter((t) => hasAll(t.text, vars) && (vars.bossHp == null || ((t.min ?? 0) <= vars.bossHp && vars.bossHp <= (t.max ?? 100))));
   const own = [].concat(d.byClass?.[classId] || []).filter(Boolean);   // byClass：字串或陣列，每個職業自己的艾德安慰
-  if (withVars.length) { const t = fill(pickNot(withVars.map((x) => x.text), last, rand), vars); return own.length ? `${t}　${pickNot(own, '', rand)}` : t; }   // 死在魔王手上：血量句後面接一句安慰
+  // 第 17 輪：死在守關者手上也報血量（guardianVars，劇情部沒給就用內建句）
+  if (vars.guardianHp != null && vars.bossHp == null) {
+    const gv = (d.guardianVars?.length ? d.guardianVars : GUARDIAN_DEFAULT).map((t) => (typeof t === 'string' ? { text: t } : t))
+      .filter((t) => hasAll(t.text, vars) && (t.min ?? 0) <= vars.guardianHp && vars.guardianHp <= (t.max ?? 100));
+    if (gv.length) { const t = fill(pickNot(gv.map((x) => x.text), last, rand), vars); return own.length ? `${t}\n${pickNot(own, '', rand)}` : t; }
+  }
+  // 死在魔王手上：血量句（戰況）和安慰句分兩行（第 17 輪：兩半說話人不同，不再擠同一行）
+  if (withVars.length) { const t = fill(pickNot(withVars.map((x) => x.text), last, rand), vars); return own.length ? `${t}\n${pickNot(own, '', rand)}` : t; }
   if (own.length && rand() < 0.5) return pickNot(own, last, rand);   // 一半機率先抽自己的安慰句
   return pickNot([d.byChapter?.[chapter], ...(d.any || [])].filter(Boolean), last, rand);
 }

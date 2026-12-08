@@ -8,7 +8,7 @@ import { loadData } from './data/loader.js';
 import { createCommandBus } from './input/commandBus.js';
 import { createKeyboardInput } from './input/keyboard.js';
 import { Sim } from './sim/sim.js';
-import { clipPathCentered } from './sim/skills/active.js';
+import { clipPathCentered, angularSpan } from './sim/skills/active.js';
 import { createBot } from './sim/bot.js';
 import { GameView } from './render/view.js';
 import { Hud } from './ui/hud.js';
@@ -66,8 +66,8 @@ function showTown() {
   { const s0 = game.store.get(), add = [...game.data.classes.values()].filter((c) => !s0.unlockedClasses.includes(c.id))   /* 罐子要求：所有職業一開始就開放 */.map((c) => c.id); if (add.length) game.store.update((s) => { s.unlockedClasses = [...s.unlockedClasses, ...add]; }); }
   const sv = game.store.get(), story = game.data.story;
   const lastCleared = [...(game.data.stageOrder || [])].reverse().find((id) => sv.clearedStages.includes(id));
-  const tl = townLines(story, { lastCleared, newClass: game.pendingClassUnlock, seenTown: sv.storySeenTown || [], classId: game.runConfig?.classId || sv.selectedClass, joined: joinedParty(sv) });
-  game.pendingClassUnlock = null;
+  const tl = townLines(story, { lastCleared, newClass: game.pendingClassUnlock, seenTown: sv.storySeenTown || [], classId: game.runConfig?.classId || sv.selectedClass, joined: joinedParty(sv), greet: game.pendingPartyGreet });
+  game.pendingClassUnlock = null; game.pendingPartyGreet = null;
   game.store.update((s) => { s.storySeenTown = [...new Set([...(s.storySeenTown || []), tl.markSeen])]; });
   const townLinesFor = (cid) => {   // 城鎮裡換職業：重算艾德那句（_start 依職業各一句）
     const s1 = game.store.get(), t = townLines(story, { lastCleared, seenTown: s1.storySeenTown || [], classId: cid, joined: joinedParty(s1) });
@@ -138,13 +138,15 @@ function endRun(result) {
   let metaOut = { levelsGained: 0, newUnlocks: [] };
   const firstClear = result.victory && !game.store.get().clearedStages.includes(result.stage);
   const bossAlive = game.sim?.enemies?.active?.find?.((e) => e.boss && !e.def?.guardian && e.hp > 0);
+  const guardAlive = !bossAlive && game.sim?.enemies?.active?.find?.((e) => e.def?.guardian && !e.dying && e.hp > 0);   // 第 17 輪：死在守關者手上另外處理
   if (!Q.has('stress')) game.store.update((s) => { metaOut = applyRunResult(s, result, game.data); });
   game.pendingClassUnlock = metaOut.newUnlocks?.find((u) => game.data.classes.has(u)) || null;
+  if (firstClear) game.pendingPartyGreet = [...game.data.classes.values()].find((c) => c.unlock === result.stage)?.id || game.pendingPartyGreet;   // 第 17 輪：這關讓夥伴加入→下次回城艾德先講他（所有職業一開始就開放，不能靠 newUnlocks）
   const rc = game.runConfig || {}, story = game.data.story, stInfo = game.data.stages.get(result.stage);
   window.__lastResult = { ...result, perf: game.perf.report() };
   game.hud.setChoosing(false); game.hud.prayCharge = null;
   // 劇情部：勝利＝outro（第一次打倒最終魔王再接結局字幕）；死亡＝打到魔王報剩餘血量，否則章節提示（不連續同一句）
-  const defeat = result.victory ? '' : defeatLine(story, { classId: rc.classId, chapter: stInfo?.chapter ?? 0, vars: bossAlive ? { bossHp: Math.max(1, Math.round(bossAlive.hp / bossAlive.maxHp * 100)) } : {}, last: game.lastDefeat });
+  const defeat = result.victory ? '' : defeatLine(story, { classId: rc.classId, chapter: stInfo?.chapter ?? 0, vars: bossAlive ? { bossHp: Math.max(1, Math.round(bossAlive.hp / bossAlive.maxHp * 100)) } : guardAlive ? { guardianHp: Math.max(1, Math.round(guardAlive.hp / guardAlive.maxHp * 100)) } : {}, last: game.lastDefeat });
   if (defeat) game.lastDefeat = defeat;
   // 第 6 輪：按「下一關」直接走的人也看得到艾德的串場句與新夥伴加入句
   // 劇情部 v15：用夥伴本人打通他的加入關，不播「某某追上來」，改播艾德對他說的 self_clear
@@ -153,7 +155,7 @@ function endRun(result) {
   if (edLines.length && !ending.length) { game.store.update((s) => { s.storySeenTown = [...new Set([...(s.storySeenTown || []), result.stage])]; }); game.pendingClassUnlock = null; }   // 結算真的顯示了艾德句（和夥伴加入句）才記看過，回城不再整段重讀
   const rcNow = { ...rc, input: game.inputMode || rc.input };   // 攝影機失敗退回鍵盤的人，看鍵盤版句子
   // 第 14 輪：結算畫面出現時收掉魔王大寶箱橫幅和提示
-  const show = () => { game.hud.root.querySelector('.chestbanner')?.classList.remove('go'); game.hud.el?.toast?.classList.remove('show'); return game.screens.showResult({ ...result, edLines: ending.length ? [] : edLines, outro: ending.length ? [] : result.victory ? outroLines(story, result.stage, rc) : [defeat].filter(Boolean) }, metaOut, (again) => {   // 播過全螢幕結局：結算只留數據，不再重讀
+  const show = () => { game.hud.root.querySelector('.chestbanner')?.classList.remove('go'); game.hud.el?.toast?.classList.remove('show'); return game.screens.showResult({ ...result, edLines: ending.length ? [] : edLines, outro: ending.length ? [] : result.victory ? outroLines(story, result.stage, rc) : defeat.split('\n').filter(Boolean), foe: bossAlive ? 'boss' : guardAlive ? 'guardian' : null }, metaOut, (again) => {   // 播過全螢幕結局：結算只留數據，不再重讀
     if (again === 'next' && result.nextStage) startRun({ ...game.runConfig, stageId: result.nextStage });
     else if (again) startRun(game.runConfig);
     else { game.sim = null; game.view.detach(); showTown(); }
@@ -193,7 +195,8 @@ function riftPathToWorld(sim, pts0, view = game.view) {
   // 有劃過怪物：沒碰到怪的點用前後打到的點內插距離（兩端延用最近的），裂縫不會變成凵形；完全沒碰到才用地面投影
   let idx = raw.map((q, i) => (q.hit != null ? i : -1)).filter((i) => i >= 0);
   // 第 15 輪：垂直或折線筆畫（打到的點橫向幾乎沒展開）不內插，沒碰到怪的點照地面投影，裂縫才不會縮成一點
-  if (idx.length) { const ang = raw.map((q) => Math.atan2(q.ux, q.uz)), span = (Math.max(...ang) - Math.min(...ang)) * 8; if (span < 1) { idx = []; raw.forEach((q) => { if (q.hit != null) q.ground = Math.max(4, Math.min(14, q.hit)); }); } }
+  // 第 17 輪：以玩家朝向為基準算相對角度，yaw=0 時正前方剛好在 atan2 的 ±π 接縫，豎劈會被誤判成橫劃
+  if (idx.length) { const span = angularSpan(raw, p.yaw) * 8; if (span < 1) { idx = []; raw.forEach((q) => { if (q.hit != null) q.ground = Math.max(4, Math.min(14, q.hit)); }); } }
   const r = raw.map((q, i) => {
     if (!idx.length) return q.ground;
     if (q.hit != null) return q.hit;

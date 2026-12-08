@@ -153,7 +153,7 @@ describe('提示佇列', () => {
     expect(pool('mage', ['priest']).some((l) => l.includes('諾雅'))).toBe(true);    // 主角聽得到夥伴閒聊
     expect(pool('priest', ['priest']).some((l) => /^諾雅(說|每天)/.test(l))).toBe(false); // 不對諾雅本人講諾雅
     expect(pool('mage', []).some((l) => l.includes('諾雅'))).toBe(false);            // 還沒加入就不提
-    expect(defeatLine(story, { classId: 'rogue', vars: { bossHp: 12 } })).toMatch(/再一次就倒了.*艾德/);
+    expect(defeatLine(story, { classId: 'rogue', vars: { bossHp: 12 } })).toMatch(/再一次就倒了[\s\S]*艾德/);
     const ds = new Set(); for (let i = 0; i < 40; i++) ds.add(defeatLine(story, { classId: 'archer', rand: () => i / 40 }));
     expect([...ds].some((l) => l.includes('莎菈'))).toBe(true);
   });
@@ -207,5 +207,28 @@ describe('提示佇列', () => {
   it('半血與狂暴相隔太近只留狂暴', () => {
     const q = new ToastQueue(); q.push({ text: '半血', tag: 'half', boss: 1, priority: 2.5 }); q.push({ text: '狂暴', tag: 'enrage', boss: 1, priority: 2.5 });
     expect(q.q.map((x) => x.text)).toEqual(['狂暴']);
+  });
+});
+
+describe('第 17 輪：守關者死亡、兩半句分行', () => {
+  it('死在守關者手上報守關者血量，不說魔王', () => {
+    const t = defeatLine(story, { vars: { guardianHp: 30 }, rand: () => 0 });
+    expect(t).toContain('守關者'); expect(t).toContain('30'); expect(t).not.toContain('魔王');
+  });
+  it('魔王血量句和職業安慰句分兩行', () => {
+    const t = defeatLine(story, { classId: 'rogue', vars: { bossHp: 12 } });
+    const [a, b] = t.split('\n'); expect(a).toContain('再一次就倒了'); expect(b).toContain('艾德');
+  });
+});
+
+describe('第 17 輪：城鎮閒聊進度', () => {
+  const lines = (opts) => { const set = new Set(); for (let i = 0; i < 60; i++) for (const l of townLines(story, { lastCleared: 'f_1', seenTown: ['f_1'], rand: () => i / 60, ...opts }).lines) set.add(l); return [...set]; };
+  it('雷恩還沒加入時，用雷恩玩不會聽到本人版「冰在退」', () => {
+    expect(lines({ classId: 'sword', joined: [] }).some((l) => /冰每天都在退/.test(l))).toBe(false);
+    expect(lines({ classId: 'sword', joined: ['sword'] }).some((l) => /冰每天都在退/.test(l))).toBe(true);
+  });
+  it('夥伴剛加入後第一次回城講這位夥伴', () => {
+    const l = lines({ classId: 'mage', joined: ['rogue'], greet: 'rogue' });
+    expect(l.length).toBeGreaterThan(0); expect(l.every((x) => /阿飛/.test(x))).toBe(true);
   });
 });
