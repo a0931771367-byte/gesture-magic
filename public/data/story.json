@@ -1,8 +1,8 @@
 {
  "schemaVersion": 1,
- "version": 18,
+ "version": 19,
  "narrator": "老忍者・艾德",
- "_note": "故事劇情部 v17。intro/outro 每行是字串，或 {gesture, keyboard, byClass?}；現有程式直接可讀（byClass 沒接時退回通用版）。其他欄位與串接規則見 story/STORY.md，參考實作 story/storyRuntime.js。",
+ "_note": "故事劇情部 v19。intro/outro 每行是字串，或 {gesture, keyboard, byClass?}；現有程式直接可讀（byClass 沒接時退回通用版）。其他欄位與串接規則見 story/STORY.md，參考實作 story/storyRuntime.js。",
  "title": "三印之誓",
  "chapters": {
   "0": {
@@ -312,6 +312,62 @@
     "keyboard": "",
     "byClass": {
      "priest": "諾雅，你的手不抖了。我看得出來。"
+    }
+   },
+   {
+    "gesture": "",
+    "keyboard": "",
+    "self": true,
+    "byClass": {
+     "priest": "諾雅，祈禱完記得吃飯。湯我留了一碗給你。"
+    }
+   },
+   {
+    "gesture": "",
+    "keyboard": "",
+    "self": true,
+    "byClass": {
+     "priest": "諾雅，你剛才是不是也替怪物祈禱了？"
+    }
+   },
+   {
+    "gesture": "",
+    "keyboard": "",
+    "self": true,
+    "byClass": {
+     "priest": "諾雅，鐘樓的人說，你走的時候頭都沒回。"
+    }
+   },
+   {
+    "gesture": "",
+    "keyboard": "",
+    "prejoin": true,
+    "byClass": {
+     "sword": "雷恩，你的印比你的身體先醒了。別急著逞強。"
+    }
+   },
+   {
+    "gesture": "",
+    "keyboard": "",
+    "prejoin": true,
+    "byClass": {
+     "archer": "莎菈，你的弓比你先醒了。它在等你回神殿。"
+    }
+   },
+   {
+    "gesture": "",
+    "keyboard": "",
+    "prejoin": true,
+    "byClass": {
+     "rogue": "小飛賊，古樹還在等你。先別偷我的湯，去救它。"
+    }
+   },
+   {
+    "gesture": "",
+    "keyboard": "",
+    "prejoin": true,
+    "byClass": {
+     "priest": "諾雅，鐘樓的鐘還在響。怕的話，就雙手合十。"
     }
    },
    {
@@ -925,7 +981,22 @@
   "defeat_rules": "{delta} 只在比上次久時用；{gap} 只在沒破紀錄時用；新紀錄句只在破紀錄時用；沒變數可用時抽最後兩句。"
  },
  "defeat": {
-  "_rule": "打到魔王才死：用 withVars（bossHp＝魔王剩餘 %）。魔王前死：從 byChapter＋any 抽，不和上一次同一句。",
+  "_rule": "打到魔王才死：用 withVars（bossHp＝魔王剩餘 %）；死在守關者手上：guardianVars（guardianHp）。魔王前死：從 byChapter＋any 抽，不和上一次同一句。",
+  "guardianVars": [
+   {
+    "text": "守關者只剩 {guardianHp}%，牠已經在搖了！下次一口氣推過去。",
+    "max": 30
+   },
+   {
+    "text": "守關者還有 {guardianHp}%。牠的招你看過一輪了，下次先躲再打。",
+    "min": 31,
+    "max": 70
+   },
+   {
+    "text": "守關者還有 {guardianHp}%，別急，多撿幾顆升級球再來。",
+    "min": 71
+   }
+  ],
   "withVars": [
    {
     "text": "魔王只剩 {bossHp}%！再一次就倒了！",
@@ -1004,7 +1075,7 @@
    "priest": "我不怕了，你也別怕！",
    "rogue": "最強的那顆鼻屎，留給你！",
    "archer": "一百年的箭，就為這一刻。",
-   "sword": "這次，我陪你撐到最後！"
+   "sword": "三年前我一個人扛，這次換我扛著你。"
   },
   "guardian_forest": {
    "priest": "霧裡有東西在動，小心！"

@@ -93,6 +93,15 @@ describe('結算與城鎮', () => {
     for (const [id, c] of Object.entries(story.classes)) if (c.unlock) { expect(c.unlock.speaker, id).toBe(c.name); expect(typeof c.unlock.text).toBe('string'); }
     expect(townLines(story, { lastCleared: 'c1_boss', newClass: 'rogue' }).lines[0]).toEqual(story.classes.rogue.unlock);
   });
+  it('v19：加入前的本人版只在加入前抽；守關者死亡用 guardianVars', () => {
+    const pool = (joined) => new Set(Array.from({ length: 400 }, (_, i) => townLines(story, { lastCleared: 'c1_boss', seenTown: ['c1_boss'], classId: 'sword', joined, rand: () => (i + 0.5) / 400 }).lines[0]));
+    const pre = pool([]), post = pool(['priest', 'rogue', 'archer', 'sword']);
+    expect([...pre].some((l) => l.includes('先醒了'))).toBe(true); expect([...pre].some((l) => l.includes('冰每天'))).toBe(false);
+    expect([...post].some((l) => l.includes('先醒了'))).toBe(false); expect([...post].some((l) => l.includes('冰每天'))).toBe(true);
+    expect(defeatLine(story, { vars: { guardianHp: 20 } })).toContain('一口氣推過去');
+    expect(defeatLine(story, { vars: { guardianHp: 90 } })).toContain('升級球');
+    expect(JSON.stringify(story.party_lines).match(/撐到最後/g)).toHaveLength(1);
+  });
   it('死亡句：打到魔王報血量；魔王前不連續同一句', () => {
     expect(defeatLine(story, { vars: { bossHp: 12 } })).toContain('再一次就倒了');
     expect(defeatLine(story, { vars: { bossHp: 90 } })).toContain('多升幾級');

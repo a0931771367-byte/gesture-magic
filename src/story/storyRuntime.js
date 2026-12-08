@@ -65,8 +65,10 @@ export function townLines(story, { lastCleared, newClass, seenTown = [], rand = 
   if (main && (!seenTown.includes(seenKey) || out.length)) out.push(main);
   if (!out.length) {
     // 第 17 輪：本人版（只有 byClass 有字、或標 self）要等這位夥伴在劇情上加入後才抽，開局用雷恩不會聽到「冰在退」
-    const selfOnly = (l) => l && typeof l === 'object' && (l.self || (!l.keyboard && !l.gesture && l.byClass?.[classId]));
-    const ok = (l) => (!l?.party || (l.party !== classId && joined.includes(l.party))) && (!selfOnly(l) || joined.includes(classId));   // party：這位夥伴已加入、又不是正在玩的職業時才抽（艾德對主角講夥伴）
+    const selfOnly = (l) => l && typeof l === 'object' && !l.prejoin && (l.self || (!l.keyboard && !l.gesture && l.byClass?.[classId]));
+    // 劇情部 v19：prejoin＝加入前的本人版（例如雷恩還在冰裡時「你的印比你的身體先醒了」），加入後就不再抽
+    const preOk = (l) => !l?.prejoin || !joined.includes(classId);
+    const ok = (l) => (!l?.party || (l.party !== classId && joined.includes(l.party))) && (!selfOnly(l) || joined.includes(classId)) && preOk(l);   // party：這位夥伴已加入、又不是正在玩的職業時才抽（艾德對主角講夥伴）
     const reps = (story?.town?.repeat || []).filter(ok);
     // 第 17 輪：夥伴剛加入後第一次回城，固定講一句這位新夥伴在營地的事
     const g = greet && greet !== classId ? reps.filter((l) => l?.party === greet).map((l) => pickLine(l, 'keyboard', classId)).filter(Boolean) : [];
