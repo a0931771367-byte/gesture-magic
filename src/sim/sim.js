@@ -124,7 +124,7 @@ export class Sim {
     this._mods = [...this.metaMods, ...this.cards.mods()];
     const p = this.player, before = p.maxHp;
     const keys = ['max_hp', 'move_speed', 'turn_speed', 'pickup_radius', 'crit_chance', 'crit_damage', 'regen', 'armor', 'xp_gain', 'gold_gain', 'revive', 'invuln', 'low_hp_damage', 'heal_on_kill', 'kill_heal', 'heal_power', 'boss_damage'];
-    const base = { crit_damage: 1.5, ...p.base, pickup_radius: (p.base.pickup_radius ?? this.cfg.pickup_radius ?? 2.5) * (p.base.pickup_radius_mul ?? 1), xp_gain: 1, gold_gain: 1 };
+    const base = { crit_damage: 1.5, ...p.base, pickup_radius: (p.base.pickup_radius ?? this.cfg.pickup_radius ?? 2.5) * (p.base.pickup_radius_mul ?? 1), xp_gain: p.base.xp_gain ?? 1, gold_gain: 1 };   // v3.35：職業經驗倍率（牧師 0.9）
     for (const k of keys) p.stats[k] = computeStat(base[k] ?? 0, this._mods, k);
     p.maxHp = Math.round(p.stats.max_hp || 100);
     if (before > 1 && p.maxHp > before) p.hp += p.maxHp - before;   // 加血上限時同時補上增加的量
@@ -347,7 +347,10 @@ export class Sim {
     p.kills++;
     { const cap = this.cfg.ult_energy_per_sec_cap, sec = Math.floor(this.time);   // v3.27：擊殺能量每秒上限（整數秒重置）
       if (this._eSec !== sec) { this._eSec = sec; this._eGot = 0; }
-      if (!cap || this._eGot < cap) { this._eGot++; p.energy = Math.min(this.energyMax(), p.energy + 1); } }
+      // v3.35：大招 boss_hit_energy_mul——魔王在場時（小怪少）擊殺能量 ×倍率（魔劍士 1.4）
+      let em = 1; if (this._bossEMul == null) { this._bossEMul = 1; for (const s of this.skills.values()) if (s.def.stats?.boss_hit_energy_mul) this._bossEMul = s.def.stats.boss_hit_energy_mul; }
+      if (this._bossEMul !== 1 && this.enemies.active.some((x) => x.boss && !x.def.guardian && x.hp > 0)) em = this._bossEMul;
+      if (!cap || this._eGot < cap) { this._eGot++; p.energy = Math.min(this.energyMax(), p.energy + em); } }
     this.stats.lastActionT = this.time;
     const xp = (e.def.xp ?? 1) * (e.xpMul ?? 1), cfg = this.cfg;   // 設計部 xpMul：怪多的波次經驗打折
     this.stats.xpDropped = (this.stats.xpDropped || 0) + xp;

@@ -165,7 +165,7 @@ button.mini { padding: 3px 10px; font-size: .85rem; }
 #hud .dodgev.go { animation: dodgego .25s ease-out; }
 @keyframes dodgego { 0% { opacity: 1; } 100% { opacity: 0; } }
 #hud.choosing .danger { visibility: hidden; }
-#hud .splash.boss.go { animation: splashboss 3.2s ease-out; font-size: 4.4rem; }
+#hud .splash.boss.go { animation: splashboss 1.6s ease-out; font-size: 3.2rem; top: 15%; }   /* 第 17 輪：魔王名字放上緣、1.6 秒，不蓋住魔王的臉 */
 @keyframes splashboss { 0% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); } 10% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; } }
 #hud.boss-intro::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 40%, rgba(40,0,0,.65) 100%); animation: bossvig 2.6s ease-out forwards; }
 @keyframes bossvig { 0% { opacity: 0; } 15% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }

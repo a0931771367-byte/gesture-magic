@@ -242,7 +242,7 @@ function wireCommands() {
   b.on('charged', (c) => { if (c.skill === 'rift' && game.sim && c.path?.length > 1) { game.riftPts = c.path; game.hud.riftPreview = riftPreviewPath(game.sim, c.path); } });   // 劃好裂縫：存畫面路徑，每幀用當下鏡頭重算預覽（跟施放同一套）   // 手勢劃好裂縫也顯示預覽
   b.on('fail', (c) => { if (c.skill === 'rift' && c.reason === 'timeout') { game.hud.riftPreview = null; game.riftPts = null; } });
   b.on('reset', (c) => { if (c.skill === 'sword') { game.hud.riftPreview = null; game.riftPts = null; } });   // 第 13 輪：大招或選單清掉裂縫時，預覽線也收掉
-  b.on('ultnotready', () => { const p = game.sim?.player; if (!p) return; const need = game.sim.energyMax(); game.hud.tq?.push({ text: `✊ 能量 ${p.energy}/${need}，還差 ${Math.max(0, need - p.energy)}`, sec: 2.5, priority: 2, dedupe: 'ult_energy', dedupeWindow: 4 }); });
+  b.on('ultnotready', () => { const p = game.sim?.player; if (!p) return; const need = game.sim.energyMax(); game.hud.tq?.push({ text: `✊ 能量 ${Math.floor(p.energy)}/${need}，還差 ${Math.max(0, Math.ceil(need - p.energy))}`, sec: 2.5, priority: 2, dedupe: 'ult_energy', dedupeWindow: 4 }); });
   b.on('aim', (c) => { game.aim = { x: c.x, y: c.y }; game.hud.aim = game.aim; });
   for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, unlockAudio, { passive: true });   // 瀏覽器要求使用者操作後才能出聲
   b.on('charge', (c) => {

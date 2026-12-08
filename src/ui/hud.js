@@ -70,7 +70,7 @@ export class Hud {
     b.on('reward:overflow', (e) => { const now = performance.now(); if (now - (this._ovT || 0) < 4000) return; this._ovT = now; this.toast(`💪 ${e.toast || '滿溢之力'}（累計 +${Math.round(e.total * 100)}%）`, 1.6); });
     b.on('reward:guarantee', () => this.toast('✨ 升級球出現了！', 2));
     b.on('boss:fatigue', (ev) => ev.text && this.splash(ev.text, '#ffd84a'));
-    b.on('boss:summon', () => this.tq.push({ text: '👑 魔王召喚了手下！', sec: 1.8, dedupe: 'summon' }));   // 30 秒內只提示一次
+    b.on('boss:summon', () => this.tq.push({ text: '👑 魔王召喚了手下！', sec: 1.8, dedupe: 'summon', delay: this.root.classList.contains('boss-intro') ? 1.6 : 0 }));   // 第 17 輪：登場大字收掉後才出   // 30 秒內只提示一次
     b.on('event:spawn', (e) => {
       const st = eventToast(story, e.kind, { duration: e.duration ?? { altar: 40, merchant: 25 }[e.kind], classId: sim.classId });   // 劇情部的一句話取代「名稱：說明」，不出兩則
       if (st) this.tq.push({ ...st, text: `${st.priority >= 3 ? '❗' : '✨'} ${st.text}` });
@@ -170,7 +170,7 @@ export class Hud {
     set('time', Math.floor(s.time), () => (el.timer.textContent = fmt(s.time)));
     set('kills', s.kills, (v) => (el.kills.textContent = `💀 ${v}`));
     set('hp', Math.ceil(s.hp) * 1000 + Math.ceil(s.shield || 0), () => { const v = Math.ceil(s.hp), sh = Math.ceil(s.shield || 0); el.hp.style.width = `${Math.max(0, v / s.maxHp * 100)}%`; el.hpTxt.textContent = `${Math.max(0, v)} / ${s.maxHp}${sh > 0 ? `  🛡${sh}` : ''}`; el.hp.parentElement.classList.toggle('low', v < s.maxHp * 0.3); });
-    set('energy', `${s.energy}|${this.getInput?.()}`, () => { const v = s.energy; { el.energyBar.style.width = `${v / s.energyMax * 100}%`; const ultSk = [...(this.sim?.skills?.values?.() || [])].find((k) => k.def?.ultimate || k.stats?.energy), uName = ultSk?.def?.name || ultSk?.name || '隕石', isMage = this.sim?.classDef?.id === 'mage'; const ne = this.root?.querySelector?.('.ultname'); if (ne) ne.textContent = `${ultSk?.def?.icon || '✨'} ${uName}`; el.energyTxt.textContent = v >= s.energyMax ? (this.getInput?.() === 'gesture' ? (isMage ? '✌️→✊ 握 2.5 秒＝隕石！' : `✊ 握拳 2.5 秒＝${uName}！`) : '空白鍵施放！') : `${v}/${s.energyMax}`; el.energy.classList.toggle('full', v >= s.energyMax); } });
+    set('energy', `${s.energy}|${this.getInput?.()}`, () => { const v = s.energy; { el.energyBar.style.width = `${v / s.energyMax * 100}%`; const ultSk = [...(this.sim?.skills?.values?.() || [])].find((k) => k.def?.ultimate || k.stats?.energy), uName = ultSk?.def?.name || ultSk?.name || '隕石', isMage = this.sim?.classDef?.id === 'mage'; const ne = this.root?.querySelector?.('.ultname'); if (ne) ne.textContent = `${ultSk?.def?.icon || '✨'} ${uName}`; el.energyTxt.textContent = v >= s.energyMax ? (this.getInput?.() === 'gesture' ? (isMage ? '✌️→✊ 握 2.5 秒＝隕石！' : `✊ 握拳 2.5 秒＝${uName}！`) : '空白鍵施放！') : `${Math.floor(v)}/${s.energyMax}`; el.energy.classList.toggle('full', v >= s.energyMax); } });
     for (const [id, c] of Object.entries(s.cooldowns)) {
       const e = this.skillEls.get(id); if (!e) continue;
       const k = c.max ? Math.min(1, c.cd / c.max) : 0;
@@ -231,9 +231,11 @@ export class Hud {
     // 傷害數字
     g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.7)';
     const dts = view.damageTexts.length > 28 ? view.damageTexts.slice(-28) : view.damageTexts;   // 太多就只畫最新的，避免糊成一片
+    // 第 17 輪：魔王登場 2.6 秒內和魔王蓄招時，傷害數字降到一半透明度，讓招式讀得出來
+    const bossTell = this.root.classList.contains('boss-intro') || (this.sim?.enemies?.active || []).some((e) => e.boss && (e.state === 'windup' || e.state === 'aim'));
     for (const d of dts) {
       const s = view.worldToScreen(d.x, d.y, d.z); if (!s.front) continue;
-      const a = 1 - d.t / 0.7; g.globalAlpha = a;
+      const a = (1 - d.t / 0.7) * (bossTell ? 0.5 : 1); g.globalAlpha = a;
       const pop = 1 + Math.max(0, (d.crit ? 0.9 : 0.4) - d.t * (d.crit ? 7 : 5));   // 美術部：數字跳出來時先放大再縮回
       g.font = `800 ${Math.round((d.crit ? 30 : 20) * pop)}px system-ui, sans-serif`; g.fillStyle = d.crit ? '#ffe066' : '#fff';
       g.strokeText(d.v, s.x, s.y); g.fillText(d.v, s.x, s.y);
