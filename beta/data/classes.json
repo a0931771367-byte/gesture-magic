@@ -141,6 +141,7 @@
       "burst_radius": 6,
       "burst_damage": 100,
       "energy_cost": 38,
+      "boss_hit_energy_mul": 1.4,
       "delay": 0.6,
       "boss_damage_mul": 0.5,
       "slashes": 2
@@ -238,7 +239,7 @@
      "ultimate": true,
      "stats": {
       "damage": 220,
-      "width": 9,
+      "width": 10,
       "range": 60,
       "pierce": 99,
       "energy_cost": 70,
@@ -261,8 +262,8 @@
     "crit": 0.05,
     "regen": 0.3,
     "boss_damage": 1.0,
-    "heal_power": 0.8,
-    "pickup_radius_mul": 0.8
+    "heal_power": 0.75,
+    "xp_gain": 0.9
    },
    "skills": [
     {
