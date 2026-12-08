@@ -2062,7 +2062,7 @@
    "theme": "void",
    "boss": true,
    "hp": 24000,
-   "contact_damage": 18,
+   "contact_damage": 22,
    "speed": 2.0,
    "radius": 4.0,
    "phases": [
@@ -2096,15 +2096,15 @@
    ],
    "skills": {
     "void_orbs": {
-     "damage": 12,
-     "count": 8,
-     "speed": 7,
+     "damage": 16,
+     "count": 10,
+     "speed": 7.5,
      "cooldown": 4
     },
     "summon_void": {
      "spawn": "void_spawn",
-     "count": 10,
-     "cooldown": 8
+     "count": 12,
+     "cooldown": 7
     },
     "floor_collapse": {
      "tiles": 4,
@@ -2112,16 +2112,16 @@
      "cooldown": 9
     },
     "beam": {
-     "damage_per_sec": 30,
+     "damage_per_sec": 38,
      "sweep_deg": 120,
      "duration": 3,
      "telegraph": 1.0,
      "cooldown": 12
     },
     "meteor_rain": {
-     "damage": 25,
+     "damage": 32,
      "radius": 3,
-     "count": 6,
+     "count": 8,
      "telegraph": 1.2,
      "cooldown": 10
     }

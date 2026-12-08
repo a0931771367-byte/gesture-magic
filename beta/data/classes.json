@@ -262,7 +262,7 @@
     "crit": 0.05,
     "regen": 0.3,
     "boss_damage": 1.0,
-    "heal_power": 0.75,
+    "heal_power": 0.85,
     "xp_gain": 0.9
    },
    "skills": [
